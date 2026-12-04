@@ -282,3 +282,35 @@ h1 { font-size: clamp(1.6rem, 2.3vw, 2rem); font-weight: 650; letter-spacing: -.
   .search-field { max-width: none; }
   .search-field svg { top: 14px; }
 }
+.session-loading { max-width: 420px; margin: 15vh auto; padding-inline: 16px; }
+.login-screen { max-width: 450px; margin: 9vh auto; padding: 20px; display: grid; gap: 20px; }
+.login-screen > header, .login-screen > header > span { display: flex; align-items: center; gap: 10px; }
+.login-screen > header { justify-content: space-between; font-weight: 650; }
+.login-card, .registry-card { padding: clamp(14px, 2vw, 22px); display: grid; gap: 12px; min-width: 0; }
+.login-card h1, .registry-card h2 { margin: 0; }
+.login-card p { color: var(--muted-foreground); margin: 0; }
+.workspace-form { display: grid; gap: 14px; max-width: 560px; }
+.workspace-form label { display: grid; gap: 5px; font-weight: 550; }
+.workspace-form .inline-field { display: flex; align-items: center; gap: 8px; }
+.workspace-form .field { min-width: 0; width: 100%; }
+.workspace-form .button { justify-self: start; }
+.button.primary-button { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.button.primary-button:hover:not(:disabled) { background: var(--primary-hover); }
+.registry-list { list-style: none; margin: 0; padding: 0; }
+.registry-list > li { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding-block: 12px; border-bottom: 1px solid var(--border); min-width: 0; }
+.registry-list > li > div { display: grid; gap: 5px; min-width: 0; }
+.registry-list code { overflow-wrap: anywhere; }
+.registry-disclosure { padding-block: 8px; }
+.registry-disclosure > summary { color: var(--primary); font-weight: 550; margin-bottom: 10px; }
+.section-links { display: flex; flex-wrap: wrap; gap: 12px; }
+.section-links a { padding-block: 6px; }
+.service-nav { margin: 10px 12px; }
+.registry-error { color: var(--destructive); margin-block: 10px; }
+
+@media (max-width: 520px) {
+  .topbar-authenticated { flex-wrap: wrap; padding-block: 6px; }
+  .topbar-authenticated .topbar-actions { flex-wrap: wrap; }
+}
+@media (max-width: 420px) {
+  .topbar-actions .field { max-width: 8rem; }
+}

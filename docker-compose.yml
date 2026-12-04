@@ -51,8 +51,10 @@ services:
 
   migrate:
     <<: *api-source
-    environment: *api-environment
-    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *api-environment
+      QG_RUNTIME_DB_PASSWORD: ${QG_RUNTIME_DB_PASSWORD:-quantumguard-runtime-local}
+    command: ["sh", "-ec", "alembic upgrade head && python -m app.provision runtime"]
     depends_on:
       db:
         condition: service_healthy
@@ -61,8 +63,12 @@ services:
 
   api:
     <<: *api-source
-    environment: *api-environment
-    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      <<: *api-environment
+      QG_DB_USER: quantumguard_api
+      QG_DB_PASSWORD: ${QG_RUNTIME_DB_PASSWORD:-quantumguard-runtime-local}
+      QG_BROWSER_ORIGIN: ${QG_BROWSER_ORIGIN:-http://127.0.0.1:${QG_WEB_PORT:-53000}}
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]
     ports:
       - "127.0.0.1:${QG_API_PORT:-58000}:8000"
     depends_on:
@@ -75,6 +81,14 @@ services:
       interval: 2s
       timeout: 7s
       retries: 20
+
+  provision:
+    <<: *api-source
+    profiles: [tools]
+    networks:
+      - database
+    environment: *api-environment
+    entrypoint: ["python", "-m", "app.provision"]
 
   db-test:
     profiles: [integration]

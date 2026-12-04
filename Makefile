@@ -17,7 +17,8 @@ help:
 		'recovery           Stop and restart the database to check API readiness' \
 		'security           Scan dependencies, secrets and Python source' \
 		'security-negative  Verify the secret gate blocks a synthetic credential' \
-		'seed / demo        Reserved for later blocks'
+		'seed               Provision two synthetic organizations in the local database' \
+		'demo               Start the local stack and seed synthetic organizations'
 
 bootstrap:
 	$(COMPOSE) pull db scanner
@@ -34,9 +35,11 @@ web-image:
 down:
 	$(COMPOSE) down
 
-seed demo:
-	@printf '%s\n' 'make $@ is unavailable in B03.' >&2
-	@exit 2
+seed:
+	$(RUN) provision demo
+
+demo: up
+	$(MAKE) seed
 
 lint: web-image
 	$(RUN) api-tools ruff check --no-cache app migrations tests integration

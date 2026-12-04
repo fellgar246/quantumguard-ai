@@ -1,13 +1,10 @@
 import { isReady, safeProblem } from "../../../src/health";
+import { apiOrigin } from "../../../src/api-origin";
 
 export async function GET() {
   const headers = { "Cache-Control": "no-store" };
   try {
-    const origin = new URL(process.env.QG_API_ORIGIN ?? "http://127.0.0.1:58000");
-    if (origin.protocol !== "http:" || !["127.0.0.1", "localhost", "api"].includes(origin.hostname)) {
-      return Response.json({ status: "failed", code: "api_unavailable" }, { status: 503, headers });
-    }
-    const result = await fetch(new URL("/health/ready", origin), {
+    const result = await fetch(new URL("/health/ready", apiOrigin()), {
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(5000),

@@ -5,20 +5,22 @@ import { Sidebar, SidebarNav } from "./sidebar";
 import { MobileNav } from "./mobile-nav";
 import { ThemeToggle } from "./theme-toggle";
 
-export function AppShell({ activeRoute, children }: { activeRoute: string; children: ReactNode }) {
+export function AppShell({ activeRoute, children, workspace, section = "Overview", controls }: {
+  activeRoute: string; children: ReactNode; workspace?: string; section?: string; controls?: ReactNode;
+}) {
   return (
     <div className="shell">
       <a href="#main" className="skip-link">Skip to content</a>
-      <Sidebar activeRoute={activeRoute} />
+      <Sidebar activeRoute={activeRoute} workspace={workspace} />
       <div className="workspace">
-        <header className="topbar">
+        <header className={`topbar${workspace ? " topbar-authenticated" : ""}`}>
           <div className="breadcrumbs">
-            <MobileNav><SidebarNav activeRoute={activeRoute} /></MobileNav>
+            <MobileNav><SidebarNav activeRoute={activeRoute} authenticated={Boolean(workspace)} /></MobileNav>
             <span className="breadcrumb-parent">Workspace</span><ChevronRight className="breadcrumb-separator" size={14} aria-hidden="true" />
-            <span>Overview</span>
+            <span>{section}</span>
           </div>
           <div className="topbar-actions">
-            <Badge className="tone-simulation"><FlaskConical size={14} aria-hidden="true" />Fixture mode</Badge>
+            {workspace ? controls : <Badge className="tone-simulation"><FlaskConical size={14} aria-hidden="true" />Fixture mode</Badge>}
             <ThemeToggle />
           </div>
         </header>

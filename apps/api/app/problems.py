@@ -20,6 +20,16 @@ class ProblemDetails(BaseModel):
     timestamp: AwareDatetime
 
 
+def problem_contract(*statuses: int) -> dict[int | str, dict[str, object]]:
+    return {
+        status: {
+            "description": HTTPStatus(status).phrase,
+            "content": {PROBLEM_MEDIA_TYPE: {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}},
+        }
+        for status in statuses
+    }
+
+
 def problem_response(
     request: Request,
     status: int,

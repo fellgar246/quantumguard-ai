@@ -1,6 +1,6 @@
 # QuantumGuard AI
 
-QuantumGuard AI is a local-first workspace for assessing post-quantum cryptography readiness. The foundation includes a Next.js fixture console, a local FastAPI service and PostgreSQL with pgvector.
+QuantumGuard AI is a local-first workspace for assessing post-quantum cryptography readiness. The foundation includes a Next.js fixture console and a protected application registry backed by FastAPI and PostgreSQL with pgvector.
 
 ## Local setup
 
@@ -20,14 +20,18 @@ PostgreSQL listens on `127.0.0.1:54329`, and the API listens on `127.0.0.1:58000
 
 Open the [local web console](http://127.0.0.1:53000/overview) after `make up`. Override the loopback port with `QG_WEB_PORT`. The overview uses synthetic data. **Check API** performs a read-only API readiness check. After editing web source, run `make web-image` before restarting the console.
 
-`make up` applies Alembic migrations before starting the API. The baseline creates the `quantumguard` schema and activates pgvector. If those objects already exist outside Alembic, migration fails and leaves them in place. `make down` retains the data volume.
+`make up` applies Alembic migrations before starting the API. The migration service provisions a separate `quantumguard_api` database role for the running API. To set its local password, set `QG_RUNTIME_DB_PASSWORD` in `.env` to a value distinct from `QG_DB_PASSWORD`. The default credentials are intended for disposable loopback development. Open the console using the exact configured web origin. Set `QG_BROWSER_ORIGIN` only if it differs from `http://127.0.0.1:<QG_WEB_PORT>`.
+
+To try the protected registry in a disposable database, run `make demo` and use the generated local credentials at [Sign in](http://127.0.0.1:53000/login). The admin can switch between two synthetic organizations. The viewer can read the first organization. `make seed` creates those records once in an already running stack. To create your own first organization and admin instead, run `docker compose run --rm --no-deps provision admin "Local workspace" admin@example.test` and enter a password at the prompt.
+
+`make down` retains the database volume. Export or retain the database before downgrading across the identity and asset migration because its downgrade removes those records.
 
 - `GET /health/live` reports that the API process can respond.
 - `GET /health/ready` checks PostgreSQL and returns HTTP 503 while it is unavailable.
 - `GET /api/v1/openapi.json` serves the versioned [OpenAPI contract](packages/contracts/v1/openapi.json). `make contracts` checks that the committed contract matches the API.
 
-`make integration` uses disposable PostgreSQL to check fresh and incremental migration, downgrade and rollback. `make recovery` stops and restarts the active Compose database to check readiness transitions. Run it against a disposable development environment or in CI. `make seed` and `make demo` remain reserved for their owning blocks.
+`make integration` uses disposable PostgreSQL to check fresh and incremental migration, rollback, and access restrictions using the runtime database role. `make recovery` stops and restarts the active Compose database to check readiness transitions. Run it against a disposable development environment or in CI.
 
 Language checks and security scans use isolated containers. The Python requirements lock contains runtime dependencies and development tooling. `make bootstrap` refreshes the vulnerability data before offline scans. CI checks both architectures with repository read permissions and no AWS credentials. For local staged secret checks, enable the included hook after bootstrap with `git config core.hooksPath .githooks`.
 
-For browser checks with Node 24.23.0, run `npm ci` and `npm exec -- playwright install --only-shell chromium` from `apps/web`. With the console running, use `QG_TEST_URL=http://127.0.0.1:53000 npm run test:e2e`.
+For browser checks with Node 24.23.0, run `npm ci` and `npm exec -- playwright install --only-shell chromium` from `apps/web`. With the console running, use `QG_TEST_URL=http://127.0.0.1:53000 npm run test:e2e`. For the protected workflow, also set `QG_DEMO_ADMIN_PASSWORD` to the disposable admin password produced by `make seed`.

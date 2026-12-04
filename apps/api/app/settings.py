@@ -4,8 +4,16 @@ import os
 import sys
 from collections.abc import Mapping
 from typing import Annotated
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    ValidationError,
+    field_validator,
+)
 from sqlalchemy import URL
 
 from app.local_profile import validate_local_profile
@@ -21,6 +29,21 @@ class Settings(BaseModel):
     db_user: DbIdentifier
     db_name: DbIdentifier
     db_password: Annotated[SecretStr, Field(min_length=1)]
+    browser_origin: str = "http://127.0.0.1:53000"
+
+    @field_validator("browser_origin")
+    @classmethod
+    def valid_browser_origin(cls, value: str) -> str:
+        url = urlsplit(value)
+        if (
+            not url.hostname or not url.netloc or url.username is not None
+            or url.path or url.query or url.fragment or value != f"{url.scheme}://{url.netloc}"
+            or (url.scheme != "https" and not (
+                url.scheme == "http" and url.hostname in {"127.0.0.1", "localhost", "::1"}
+            ))
+        ):
+            raise ValueError("Expected an HTTPS or HTTP loopback origin.")
+        return value
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
@@ -36,6 +59,7 @@ class Settings(BaseModel):
                     "db_password": values.get(
                         "QG_DB_PASSWORD", "quantumguard-local-only"
                     ),
+                    "browser_origin": values.get("QG_BROWSER_ORIGIN", "http://127.0.0.1:53000"),
                 }
             )
         except ValidationError as error:

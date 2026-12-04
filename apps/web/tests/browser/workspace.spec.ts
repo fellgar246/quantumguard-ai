@@ -1,0 +1,80 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test.use({ trace: "off" });
+
+test("a workspace switch clears protected views and logout protects deep links", async ({ page, context }) => {
+  const password = process.env.QG_DEMO_ADMIN_PASSWORD;
+  test.skip(!password, "Provision the disposable demo to exercise workspace isolation.");
+  await page.goto("/applications");
+  await expect(page).toHaveURL(/\/login$/);
+  const login = await page.reload();
+  expect(login?.headers()["content-security-policy"]).toContain("'strict-dynamic'");
+  const rules = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+  expect((await new AxeBuilder({ page }).withTags(rules).analyze()).violations).toEqual([]);
+  await page.getByLabel("Email").fill("admin@demo.example");
+  await page.getByLabel("Password").fill(password as string);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("link", { name: "Alpha Ledger" })).toBeVisible();
+  await expect(page.getByText("Beta Gateway")).toHaveCount(0);
+  await page.getByRole("link", { name: "Alpha Ledger" }).click();
+  await expect(page.getByRole("heading", { name: "Alpha Ledger" })).toBeVisible();
+  const alphaUrl = page.url();
+  await expect(page.getByRole("button", { name: /Run scan/ })).toBeDisabled();
+
+  const otherTab = await context.newPage();
+  await otherTab.goto(alphaUrl);
+  await expect(otherTab.getByRole("heading", { name: "Alpha Ledger" })).toBeVisible();
+  await page.getByLabel("Active organization").selectOption({ label: "Demo Beta" });
+  await expect(page.getByRole("link", { name: "Beta Gateway" })).toBeVisible();
+  await expect(page.getByText("Alpha Ledger")).toHaveCount(0);
+  await expect(otherTab.getByRole("link", { name: "Beta Gateway" })).toBeVisible();
+  await expect(otherTab.getByText("Alpha Ledger")).toHaveCount(0);
+  await page.goto(alphaUrl);
+  await expect(page.getByRole("alert").filter({ hasText: "The requested resource was not found." })).toBeVisible();
+  await expect(page.getByText("Alpha Ledger")).toHaveCount(0);
+
+  await page.setViewportSize({ width: 375, height: 820 });
+  expect((await new AxeBuilder({ page }).withTags(rules).analyze()).violations).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 820 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const theme = page.getByRole("button", { name: "Switch to dark theme" });
+  await theme.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect((await new AxeBuilder({ page }).withTags(rules).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto(alphaUrl);
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("an admin can register an endpoint and grant and revoke its scope", async ({ page }) => {
+  const password = process.env.QG_DEMO_ADMIN_PASSWORD;
+  test.skip(!password, "Provision the disposable demo to exercise authorization controls.");
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("admin@demo.example");
+  await page.getByLabel("Password").fill(password ?? "");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const name = `Fixture ${crypto.randomUUID().slice(0, 8)}`;
+  await page.getByLabel("Application name").fill(name);
+  await page.getByLabel("Owner", { exact: true }).fill("Fixture Team");
+  await page.getByLabel("Environment").fill("lab");
+  await page.getByLabel("Confidentiality end date").fill("2035-01-01");
+  await page.getByRole("button", { name: "Register application" }).click();
+  await page.getByRole("link", { name }).click();
+  await page.locator("summary").filter({ hasText: /^Register endpoint$/ }).click();
+  await page.getByLabel("Hostname or IP address").fill("fixture.example");
+  await page.getByRole("button", { name: "Register endpoint" }).click();
+  await expect(page.getByText("fixture.example · Port 443")).toBeVisible();
+  await page.locator("summary").filter({ hasText: /^Grant authorization$/ }).click();
+  await page.getByLabel("Target type").selectOption("endpoint");
+  await page.getByLabel("Registered endpoint").selectOption({ label: "fixture.example:443" });
+  await page.getByLabel("Expiry (local time)").fill("2035-01-01T12:00");
+  await page.getByRole("button", { name: "Grant authorization" }).click();
+  await expect(page.getByText("active", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Run scan/ })).toBeDisabled();
+  await page.getByRole("button", { name: "Revoke authorization" }).click();
+  await expect(page.getByText("revoked", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Run scan/ })).toBeDisabled();
+});

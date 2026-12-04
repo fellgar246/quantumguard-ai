@@ -10,7 +10,7 @@ from app.database import Database
 from app.settings import Settings
 
 BASE_REVISION = "0001_application_schema"
-HEAD_REVISION = "0002_pgvector"
+HEAD_REVISION = "0003_identity_and_assets"
 
 
 class PostgreSQLTests(TestCase):

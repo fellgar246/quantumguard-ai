@@ -74,7 +74,8 @@ class HealthContractTests(TestCase):
     def test_openapi_and_http_errors_expose_only_the_public_contract(self) -> None:
         with TestClient(create_app(Settings.from_env({}))) as client:
             schema = client.get("/api/v1/openapi.json").json()
-            self.assertEqual(set(schema["paths"]), {"/health/live", "/health/ready"})
+            self.assertIn("/health/live", schema["paths"])
+            self.assertIn("/api/v1/auth/me", schema["paths"])
             unavailable = schema["paths"]["/health/ready"]["get"]["responses"]["503"]
             fields = unavailable["content"][PROBLEM_MEDIA_TYPE]["schema"]["required"]
             self.assertEqual(

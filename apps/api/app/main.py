@@ -3,24 +3,39 @@
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
+from app.access import AccessError, audit_denial
+from app.assets import router as assets_router
+from app.auth import router as auth_router
 from app.contracts import API_PREFIX, CORRELATION_HEADER
 from app.database import Database
 from app.health import router as health_router
-from app.problems import problem_response
+from app.members import router as members_router
+from app.problems import ProblemDetails, problem_contract, problem_response
 from app.settings import Settings
 
 logger = logging.getLogger("quantumguard.api")
 
 
+class QuantumGuardAPI(FastAPI):
+    def openapi(self) -> dict[str, Any]:
+        schema = super().openapi()
+        schema["components"]["schemas"]["ProblemDetails"] = ProblemDetails.model_json_schema()
+        return schema
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
-    database = Database(settings if settings is not None else Settings.from_env())
+    settings = settings if settings is not None else Settings.from_env()
+    database = Database(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -29,7 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             database.engine.dispose()
 
-    app = FastAPI(
+    app = QuantumGuardAPI(
         title="QuantumGuard API",
         version="1.0.0",
         openapi_url=f"{API_PREFIX}/openapi.json",
@@ -44,7 +59,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         },
     )
     app.state.database = database
+    app.state.settings = settings
     app.include_router(health_router)
+    app.include_router(auth_router, responses=problem_contract(401, 403, 404, 409, 422, 429))
+    app.include_router(assets_router, responses=problem_contract(401, 403, 404, 409, 422))
+    app.include_router(members_router, responses=problem_contract(401, 403, 404, 409, 422))
 
     @app.middleware("http")
     async def correlate(
@@ -61,7 +80,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 request, 500, "internal_error", "The request failed."
             )
         response.headers[CORRELATION_HEADER] = correlation_id
+        if request.url.path.startswith(f"{API_PREFIX}/") and request.url.path != app.openapi_url:
+            response.headers["Cache-Control"] = "private, no-store"
         return response
+
+    @app.exception_handler(AccessError)
+    async def handle_access_error(request: Request, error: AccessError) -> Response:
+        try:
+            await run_in_threadpool(audit_denial, request, error)
+        except SQLAlchemyError:
+            logger.warning("audit_unavailable correlation_id=%s", request.state.correlation_id)
+        headers = {"Retry-After": "60"} if error.status == 429 else None
+        return problem_response(request, error.status, error.code, error.detail, headers)
 
     @app.exception_handler(HTTPException)
     async def handle_http_error(request: Request, error: HTTPException) -> Response:

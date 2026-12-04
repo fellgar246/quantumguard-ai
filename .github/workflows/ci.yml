@@ -43,6 +43,8 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm exec -- playwright install --with-deps --only-shell chromium
+          export QG_DEMO_ADMIN_PASSWORD="$(make -s -C ../.. seed | awk '/^Disposable local demo admin / { print $NF }')"
+          test -n "$QG_DEMO_ADMIN_PASSWORD"
           npm run test:e2e
       - name: Check security gates
         run: make security security-negative

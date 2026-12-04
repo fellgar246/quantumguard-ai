@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, Boxes, ClipboardCheck, FileText, LayoutDashboard, LockKeyhole, Network, ScanLine, ShieldCheck, TriangleAlert } from "lucide-react";
+import { BookOpen, Boxes, ClipboardCheck, FileText, LayoutDashboard, LockKeyhole, LogIn, Network, ScanLine, Settings, ShieldCheck, TriangleAlert } from "lucide-react";
 
 const groups = [
   { label: "Workspace", items: [
@@ -18,17 +18,19 @@ const groups = [
   ] },
 ];
 
-export function SidebarNav({ activeRoute }: { activeRoute: string }) {
+export function SidebarNav({ activeRoute, authenticated = false }: { activeRoute: string; authenticated?: boolean }) {
   return (
     <nav aria-label="Workspace">
       {groups.map((group) => (
         <div className="nav-group" key={group.label}>
           <p>{group.label}</p>
           <ul>
-            {group.items.map(({ label, icon: Icon, href }) => (
+            {group.items.map(({ label, icon: Icon, href }) => {
+              const route = href ?? (label === "Applications" && authenticated ? "/applications" : undefined);
+              return (
               <li key={label}>
-                {href ? (
-                  <Link className="nav-link" href={href} aria-current={activeRoute === href ? "page" : undefined}>
+                {route ? (
+                  <Link className="nav-link" href={route} prefetch={false} aria-current={activeRoute === route ? "page" : undefined}>
                     <Icon aria-hidden="true" size={17} />{label}
                   </Link>
                 ) : (
@@ -39,25 +41,28 @@ export function SidebarNav({ activeRoute }: { activeRoute: string }) {
                   </span>
                 )}
               </li>
-            ))}
+            ); })}
           </ul>
         </div>
       ))}
+      {authenticated ? <Link className="nav-link service-nav" href="/settings" prefetch={false} aria-current={activeRoute === "/settings" ? "page" : undefined}>
+        <Settings aria-hidden="true" size={17} />Settings
+      </Link> : <a className="nav-link service-nav" href="/login"><LogIn aria-hidden="true" size={17} />Sign in</a>}
     </nav>
   );
 }
 
-export function Sidebar({ activeRoute }: { activeRoute: string }) {
+export function Sidebar({ activeRoute, workspace }: { activeRoute: string; workspace?: string }) {
   return (
     <aside className="sidebar" aria-label="Main sidebar">
       <div className="brand">
         <span className="brand-mark"><ShieldCheck aria-hidden="true" size={23} /></span>
         <div><strong>QuantumGuard</strong><span>Security workspace</span></div>
       </div>
-      <SidebarNav activeRoute={activeRoute} />
+      <SidebarNav activeRoute={activeRoute} authenticated={Boolean(workspace)} />
       <div className="sidebar-footer">
         <LockKeyhole aria-hidden="true" size={16} />
-        <div><strong>Demo workspace</strong><span>Read-only fixtures</span></div>
+        <div><strong>{workspace ?? "Demo workspace"}</strong><span>{workspace ? "Active organization" : "Read-only fixtures"}</span></div>
       </div>
     </aside>
   );
