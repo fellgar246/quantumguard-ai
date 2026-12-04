@@ -31,6 +31,19 @@ jobs:
         run: make lint typecheck test contracts
       - name: Verify local database
         run: make integration up smoke recovery
+      - name: Set up Node for browser checks
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/web/package.json
+          package-manager-cache: false
+      - name: Run browser and accessibility checks
+        working-directory: apps/web
+        env:
+          QG_TEST_URL: http://127.0.0.1:53000
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm exec -- playwright install --with-deps --only-shell chromium
+          npm run test:e2e
       - name: Check security gates
         run: make security security-negative
       - name: Stop local services

@@ -2,6 +2,11 @@
 /.planning/
 /.env
 /apps/web/node_modules/
+/apps/web/.next/
+/apps/web/next-env.d.ts
+/apps/web/playwright-report/
+/apps/web/test-results/
+/apps/web/*.tsbuildinfo
 /apps/api/.venv/
 __pycache__/
 .mypy_cache/

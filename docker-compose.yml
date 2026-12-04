@@ -109,13 +109,26 @@ services:
       - test-database
 
   web:
-    profiles: [tools]
+    image: quantumguard-web:local
     build: apps/web
-    working_dir: /workspace
-    volumes:
-      - ./apps/web:/workspace:ro
+    environment:
+      QG_API_ORIGIN: http://api:8000
+    command: ["npm", "run", "start", "--", "--hostname", "0.0.0.0", "--port", "3000"]
+    ports:
+      - "127.0.0.1:${QG_WEB_PORT:-53000}:3000"
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/overview').then(response => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  web-tools:
+    profiles: [tools]
+    image: quantumguard-web:local
     network_mode: none
-    command: ["node", "--test"]
+    command: ["npm", "test"]
 
   scanner:
     profiles: [tools]

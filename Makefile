@@ -2,15 +2,16 @@
 COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm --no-deps --pull never
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
-		'up                 Migrate PostgreSQL and start the local API' \
+		'up                 Migrate PostgreSQL and start the local API and web console' \
+		'web-image          Rebuild the Next.js console from the current source' \
 		'down               Stop services and retain the database volume' \
 		'lint / typecheck   Check the initial language modules' \
 		'test               Run baseline unit tests without network access' \
-		'smoke              Check the running API and migrated database' \
+		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
 		'recovery           Stop and restart the database to check API readiness' \
@@ -25,27 +26,30 @@ bootstrap:
 
 up:
 	$(RUN) api-tools python -m app.settings
-	$(COMPOSE) up --detach --wait --wait-timeout 90 --pull never api
+	$(COMPOSE) up --detach --wait --wait-timeout 90 --pull never api web
+
+web-image:
+	$(COMPOSE) build web
 
 down:
 	$(COMPOSE) down
 
 seed demo:
-	@printf '%s\n' 'make $@ is unavailable in B02.' >&2
+	@printf '%s\n' 'make $@ is unavailable in B03.' >&2
 	@exit 2
 
-lint:
+lint: web-image
 	$(RUN) api-tools ruff check --no-cache app migrations tests integration
 	$(RUN) scanner sh -ec 'files=$$(gofmt -l .); if [ -n "$$files" ]; then printf "%s\n" "$$files"; exit 1; fi; go vet ./...'
-	$(RUN) web node --check test/bootstrap.test.mjs
+	$(RUN) web-tools npm run lint
 
-typecheck:
+typecheck: web-image
 	$(RUN) api-tools mypy --cache-dir /tmp/mypy app migrations tests integration
-	$(RUN) web node /tools/node_modules/typescript/bin/tsc --noEmit
+	$(RUN) web-tools npm run typecheck
 
-test:
+test: web-image
 	$(RUN) api-tools
-	$(RUN) web
+	$(RUN) web-tools npm test
 	$(RUN) scanner
 
 smoke:
@@ -53,6 +57,7 @@ smoke:
 	@address=$$($(COMPOSE) port db 5432) && bash -c 'exec 3<>"/dev/tcp/127.0.0.1/$$1"' quantumguard-smoke "$${address##*:}"
 	$(COMPOSE) exec -T db psql -X -v ON_ERROR_STOP=1 -U quantumguard -d quantumguard -Atc "SELECT current_setting('server_version_num')::integer / 10000 || ':' || extversion FROM pg_extension WHERE extname = 'vector'" | grep -Fx '17:0.8.7'
 	@address=$$($(COMPOSE) port api 8000) && curl --noproxy '*' -fsS --max-time 8 "http://$$address/health/live" && printf '\n' && curl --noproxy '*' -fsS --max-time 8 "http://$$address/health/ready" && printf '\n'
+	@address=$$($(COMPOSE) port web 3000) && curl --noproxy '*' -fsS --max-time 8 -o /dev/null "http://$$address/overview" && curl --noproxy '*' -fsS --max-time 8 "http://$$address/api/health" && printf '\n'
 
 contracts:
 	$(RUN) -T api-tools python -m app.openapi | diff - packages/contracts/v1/openapi.json
