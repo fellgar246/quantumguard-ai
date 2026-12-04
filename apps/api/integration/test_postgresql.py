@@ -1,0 +1,97 @@
+from unittest import TestCase
+
+from alembic import command
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+
+from app.database import Database
+from app.settings import Settings
+
+BASE_REVISION = "0001_application_schema"
+HEAD_REVISION = "0002_pgvector"
+
+
+class PostgreSQLTests(TestCase):
+    def setUp(self) -> None:
+        settings = Settings.from_env()
+        self.assertEqual(
+            (settings.db_host, settings.db_name), ("db-test", "quantumguard_test")
+        )
+        self.database = Database(settings)
+        self.addCleanup(self.database.engine.dispose)
+        self.config = Config("alembic.ini")
+        self.addCleanup(command.downgrade, self.config, "base")
+        self.assertIsNone(self.current_revision())
+
+    def current_revision(self) -> str | None:
+        with self.database.engine.connect() as connection:
+            return MigrationContext.configure(connection).get_current_revision()
+
+    def scalar(self, statement: str) -> object:
+        with self.database.engine.connect() as connection:
+            return connection.scalar(text(statement))
+
+    def test_empty_database_migrates_to_head(self) -> None:
+        command.upgrade(self.config, "head")
+        self.assertEqual(self.current_revision(), HEAD_REVISION)
+        self.assertEqual(self.scalar("SELECT '[1,2]'::vector::text"), "[1,2]")
+        self.assertEqual(self.scalar("SHOW TimeZone"), "UTC")
+
+    def test_previous_revision_upgrades_and_downgrades(self) -> None:
+        command.upgrade(self.config, BASE_REVISION)
+        self.assertEqual(self.current_revision(), BASE_REVISION)
+        self.assertTrue(
+            self.scalar("SELECT to_regnamespace('quantumguard') IS NOT NULL")
+        )
+        self.assertFalse(
+            self.scalar(
+                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname = 'vector')"
+            )
+        )
+        command.upgrade(self.config, "head")
+        self.assertEqual(self.current_revision(), HEAD_REVISION)
+        command.downgrade(self.config, BASE_REVISION)
+        self.assertEqual(self.current_revision(), BASE_REVISION)
+        self.assertFalse(
+            self.scalar(
+                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname = 'vector')"
+            )
+        )
+        command.downgrade(self.config, "base")
+        self.assertIsNone(self.current_revision())
+        self.assertFalse(
+            self.scalar("SELECT to_regnamespace('quantumguard') IS NOT NULL")
+        )
+
+    def test_failed_transaction_preserves_only_previously_committed_data(self) -> None:
+        command.upgrade(self.config, "head")
+        with self.database.engine.begin() as connection:
+            connection.execute(
+                text(
+                    "CREATE TABLE quantumguard.transaction_probe (id integer PRIMARY KEY)"
+                )
+            )
+        self.addCleanup(self.drop_transaction_probe)
+        with self.database.transaction() as session:
+            session.execute(
+                text("INSERT INTO quantumguard.transaction_probe VALUES (1)")
+            )
+        with self.assertRaises(IntegrityError), self.database.transaction() as session:
+            session.execute(
+                text("INSERT INTO quantumguard.transaction_probe VALUES (2)")
+            )
+            session.execute(
+                text("INSERT INTO quantumguard.transaction_probe VALUES (1)")
+            )
+        self.assertEqual(
+            self.scalar(
+                "SELECT array_agg(id ORDER BY id) FROM quantumguard.transaction_probe"
+            ),
+            [1],
+        )
+
+    def drop_transaction_probe(self) -> None:
+        with self.database.engine.begin() as connection:
+            connection.execute(text("DROP TABLE quantumguard.transaction_probe"))

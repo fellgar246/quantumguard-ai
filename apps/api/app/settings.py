@@ -1,0 +1,68 @@
+"""Validate local settings without exposing submitted values."""
+
+import os
+import sys
+from collections.abc import Mapping
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
+from sqlalchemy import URL
+
+from app.local_profile import validate_local_profile
+
+DbIdentifier = Annotated[str, Field(pattern=r"^[a-zA-Z_][a-zA-Z0-9_]{0,62}$")]
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
+
+    db_host: Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$")]
+    db_port: Annotated[int, Field(ge=1, le=65535)]
+    db_user: DbIdentifier
+    db_name: DbIdentifier
+    db_password: Annotated[SecretStr, Field(min_length=1)]
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
+        values = os.environ if env is None else env
+        validate_local_profile(values)
+        try:
+            return cls.model_validate(
+                {
+                    "db_host": values.get("QG_DB_HOST", "db"),
+                    "db_port": values.get("QG_DB_INTERNAL_PORT", "5432"),
+                    "db_user": values.get("QG_DB_USER", "quantumguard"),
+                    "db_name": values.get("QG_DB_NAME", "quantumguard"),
+                    "db_password": values.get(
+                        "QG_DB_PASSWORD", "quantumguard-local-only"
+                    ),
+                }
+            )
+        except ValidationError as error:
+            fields = (
+                str(item["loc"][0]).upper()
+                for item in error.errors(include_input=False)
+            )
+            variables = ", ".join(
+                f"QG_{'DB_INTERNAL_PORT' if field == 'DB_PORT' else field}"
+                for field in fields
+            )
+            raise ValueError(f"Invalid database settings: {variables}.") from None
+
+    def database_url(self) -> URL:
+        return URL.create(
+            "postgresql+psycopg",
+            username=self.db_user,
+            password=self.db_password.get_secret_value(),
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+        )
+
+
+if __name__ == "__main__":
+    try:
+        Settings.from_env()
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        raise SystemExit(2) from None

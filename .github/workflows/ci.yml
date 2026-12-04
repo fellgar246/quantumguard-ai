@@ -28,9 +28,9 @@ jobs:
       - name: Fetch pinned dependencies
         run: make bootstrap
       - name: Check source and run tests
-        run: make lint typecheck test
+        run: make lint typecheck test contracts
       - name: Verify local database
-        run: make up smoke
+        run: make integration up smoke recovery
       - name: Check security gates
         run: make security security-negative
       - name: Stop local services

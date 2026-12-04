@@ -1,5 +1,26 @@
 name: quantumguard
 
+x-api-source: &api-source
+  image: quantumguard-api:local
+  working_dir: /workspace
+  volumes:
+    - ./apps/api:/workspace:ro
+
+x-api-environment: &api-environment
+  APP_ENV: ${APP_ENV-local}
+  AWS_ENABLED: ${AWS_ENABLED-false}
+  BEDROCK_ENABLED: ${BEDROCK_ENABLED-false}
+  EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER-mock}
+  KMS_ENABLED: ${KMS_ENABLED-false}
+  S3_ENABLED: ${S3_ENABLED-false}
+  SQS_ENABLED: ${SQS_ENABLED-false}
+  SCANNER_NETWORK_ENABLED: ${SCANNER_NETWORK_ENABLED-false}
+  TLS_LAB_ENABLED: ${TLS_LAB_ENABLED-false}
+  GITHUB_WRITE_ENABLED: ${GITHUB_WRITE_ENABLED-false}
+  HUMAN_APPROVAL_REQUIRED: ${HUMAN_APPROVAL_REQUIRED-true}
+  PYTHONDONTWRITEBYTECODE: "1"
+  QG_DB_PASSWORD: ${QG_DB_PASSWORD:-quantumguard-local-only}
+
 services:
   db:
     image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
@@ -14,33 +35,78 @@ services:
     networks:
       - database
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 2s
       timeout: 2s
       retries: 20
       start_period: 5s
 
-  api:
+  api-tools:
+    <<: *api-source
     profiles: [tools]
     build: apps/api
-    working_dir: /workspace
-    volumes:
-      - ./apps/api:/workspace:ro
     network_mode: none
-    environment:
-      APP_ENV: ${APP_ENV-local}
-      AWS_ENABLED: ${AWS_ENABLED-false}
-      BEDROCK_ENABLED: ${BEDROCK_ENABLED-false}
-      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER-mock}
-      KMS_ENABLED: ${KMS_ENABLED-false}
-      S3_ENABLED: ${S3_ENABLED-false}
-      SQS_ENABLED: ${SQS_ENABLED-false}
-      SCANNER_NETWORK_ENABLED: ${SCANNER_NETWORK_ENABLED-false}
-      TLS_LAB_ENABLED: ${TLS_LAB_ENABLED-false}
-      GITHUB_WRITE_ENABLED: ${GITHUB_WRITE_ENABLED-false}
-      HUMAN_APPROVAL_REQUIRED: ${HUMAN_APPROVAL_REQUIRED-true}
-      PYTHONDONTWRITEBYTECODE: "1"
+    environment: *api-environment
     command: ["python", "-m", "unittest", "discover", "-s", "tests"]
+
+  migrate:
+    <<: *api-source
+    environment: *api-environment
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - database
+
+  api:
+    <<: *api-source
+    environment: *api-environment
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    ports:
+      - "127.0.0.1:${QG_API_PORT:-58000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=6).close()"]
+      interval: 2s
+      timeout: 7s
+      retries: 20
+
+  db-test:
+    profiles: [integration]
+    image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    environment:
+      POSTGRES_DB: quantumguard_test
+      POSTGRES_USER: quantumguard
+      POSTGRES_PASSWORD: quantumguard-test-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks:
+      - test-database
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "quantumguard", "-d", "quantumguard_test"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  api-db-test:
+    <<: *api-source
+    profiles: [integration]
+    environment:
+      <<: *api-environment
+      QG_DB_HOST: db-test
+      QG_DB_NAME: quantumguard_test
+      QG_DB_PASSWORD: quantumguard-test-only
+    command: ["python", "-m", "unittest", "discover", "-s", "integration"]
+    depends_on:
+      db-test:
+        condition: service_healthy
+    networks:
+      - test-database
 
   web:
     profiles: [tools]
@@ -67,6 +133,8 @@ services:
 networks:
   database:
     driver: bridge
+  test-database:
+    internal: true
 
 volumes:
   postgres-data:
