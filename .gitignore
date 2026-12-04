@@ -1,0 +1,8 @@
+# Private planning documents and source specifications
+/.planning/
+/.env
+/apps/web/node_modules/
+/apps/api/.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/

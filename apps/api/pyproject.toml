@@ -1,0 +1,11 @@
+[project]
+name = "quantumguard-api"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["bandit==1.9.4", "mypy==2.4.1", "ruff==0.17.6"]
+
+[tool.mypy]
+strict = true

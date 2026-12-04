@@ -1,0 +1,72 @@
+name: quantumguard
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    environment:
+      POSTGRES_DB: quantumguard
+      POSTGRES_USER: quantumguard
+      POSTGRES_PASSWORD: ${QG_DB_PASSWORD:-quantumguard-local-only}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${QG_DB_PORT:-54329}:5432"
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 5s
+
+  api:
+    profiles: [tools]
+    build: apps/api
+    working_dir: /workspace
+    volumes:
+      - ./apps/api:/workspace:ro
+    network_mode: none
+    environment:
+      APP_ENV: ${APP_ENV-local}
+      AWS_ENABLED: ${AWS_ENABLED-false}
+      BEDROCK_ENABLED: ${BEDROCK_ENABLED-false}
+      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER-mock}
+      KMS_ENABLED: ${KMS_ENABLED-false}
+      S3_ENABLED: ${S3_ENABLED-false}
+      SQS_ENABLED: ${SQS_ENABLED-false}
+      SCANNER_NETWORK_ENABLED: ${SCANNER_NETWORK_ENABLED-false}
+      TLS_LAB_ENABLED: ${TLS_LAB_ENABLED-false}
+      GITHUB_WRITE_ENABLED: ${GITHUB_WRITE_ENABLED-false}
+      HUMAN_APPROVAL_REQUIRED: ${HUMAN_APPROVAL_REQUIRED-true}
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: ["python", "-m", "unittest", "discover", "-s", "tests"]
+
+  web:
+    profiles: [tools]
+    build: apps/web
+    working_dir: /workspace
+    volumes:
+      - ./apps/web:/workspace:ro
+    network_mode: none
+    command: ["node", "--test"]
+
+  scanner:
+    profiles: [tools]
+    image: golang:1.26.11-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
+    working_dir: /workspace
+    volumes:
+      - ./services/scanner:/workspace:ro
+    network_mode: none
+    environment:
+      GOTOOLCHAIN: local
+      GOPROXY: "off"
+      GOSUMDB: "off"
+    command: ["go", "test", "./..."]
+
+networks:
+  database:
+    driver: bridge
+
+volumes:
+  postgres-data:
