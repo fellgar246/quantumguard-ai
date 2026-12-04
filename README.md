@@ -35,3 +35,11 @@ To try the protected registry in a disposable database, run `make demo` and use 
 Language checks and security scans use isolated containers. The Python requirements lock contains runtime dependencies and development tooling. `make bootstrap` refreshes the vulnerability data before offline scans. CI checks both architectures with repository read permissions and no AWS credentials. For local staged secret checks, enable the included hook after bootstrap with `git config core.hooksPath .githooks`.
 
 For browser checks with Node 24.23.0, run `npm ci` and `npm exec -- playwright install --only-shell chromium` from `apps/web`. With the console running, use `QG_TEST_URL=http://127.0.0.1:53000 npm run test:e2e`. For the protected workflow, also set `QG_DEMO_ADMIN_PASSWORD` to the disposable admin password produced by `make seed`.
+
+## Local scanner fixture
+
+After `make bootstrap`, run `make scanner-fixture` for a JSON report from the included synthetic Go source. `make scanner-verify` checks the container policy, validates the report against the version-one contract and compares two runs. Both commands work with the API and database stopped. [Scanner report schema](packages/contracts/v1/scanner-report.schema.json).
+
+The fixture runner mounts only the synthetic snapshot and runs without networking. The scanner uses the Go parser to identify cryptographic imports. Its evidence uses relative source aliases and physical line numbers. An `imported` result describes a reference in source. The report records skipped files and coverage limits. The snapshot digest describes the processed scan manifest. Workspace authorization and attempts against approved snapshots belong to the worker workflow.
+
+The CLI is `quantumguard scan --path DIRECTORY --format json --output -`. Use `--timeout` to lower the default 120-second deadline. For a new output file, use `--output FILE` outside the input directory. Exit codes are `0` for a completed report, `1` for failure without a usable report, `2` for invalid input or policy rejection and `3` for a partial report with usable coverage.

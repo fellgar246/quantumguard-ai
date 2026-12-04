@@ -2,7 +2,7 @@
 COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm --no-deps --pull never
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-fixture scanner-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -11,6 +11,8 @@ help:
 		'down               Stop services and retain the database volume' \
 		'lint / typecheck   Check the initial language modules' \
 		'test               Run baseline unit tests without network access' \
+		'scanner-fixture    Inventory Go crypto imports in the isolated synthetic fixture' \
+		'scanner-verify     Verify the runner policy, reference evidence and scanner contract' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -22,7 +24,7 @@ help:
 
 bootstrap:
 	$(COMPOSE) pull db scanner
-	$(COMPOSE) build --pull api-tools web
+	$(COMPOSE) build --pull api-tools web scanner-fixture
 	bash scripts/security.sh bootstrap
 
 up:
@@ -31,6 +33,15 @@ up:
 
 web-image:
 	$(COMPOSE) build web
+
+scanner-image:
+	$(COMPOSE) build scanner-fixture
+
+scanner-fixture:
+	@$(RUN) -T scanner-fixture
+
+scanner-verify: scanner-image
+	bash scripts/verify-scanner-fixture.sh
 
 down:
 	$(COMPOSE) down
@@ -64,6 +75,7 @@ smoke:
 
 contracts:
 	$(RUN) -T api-tools python -m app.openapi | diff - packages/contracts/v1/openapi.json
+	$(RUN) -T api-tools python -m app.scanner_contract schema | diff - packages/contracts/v1/scanner-report.schema.json
 
 integration:
 	@project=qg-b02-test-$$$$; \

@@ -1,2 +1,2 @@
-// Package scanner reserves the scanner module for the discovery foundation.
+// Package scanner inventories cryptographic imports in a bounded local snapshot.
 package scanner

@@ -157,6 +157,27 @@ services:
       GOSUMDB: "off"
     command: ["go", "test", "./..."]
 
+  scanner-fixture:
+    profiles: [tools]
+    image: quantumguard-scanner:local
+    build: services/scanner
+    user: "65532:65532"
+    read_only: true
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 1.0
+    mem_limit: 192m
+    pids_limit: 64
+    volumes:
+      - type: bind
+        source: ./labs/legacy-go-app
+        target: /snapshot
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["scan", "--path", "/snapshot", "--format", "json", "--output", "-"]
+
 networks:
   database:
     driver: bridge
