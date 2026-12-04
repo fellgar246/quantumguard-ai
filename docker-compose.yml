@@ -147,20 +147,23 @@ services:
   scanner:
     profiles: [tools]
     image: golang:1.26.11-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
-    working_dir: /workspace
+    working_dir: /workspace/services/scanner
     volumes:
-      - ./services/scanner:/workspace:ro
+      - ./services/scanner:/workspace/services/scanner:ro
+      - ./packages/crypto-registry:/workspace/packages/crypto-registry:ro
     network_mode: none
     environment:
       GOTOOLCHAIN: local
       GOPROXY: "off"
       GOSUMDB: "off"
-    command: ["go", "test", "./..."]
+    command: ["go", "test", "./...", "quantumguard/crypto-registry"]
 
   scanner-fixture:
     profiles: [tools]
     image: quantumguard-scanner:local
-    build: services/scanner
+    build:
+      context: .
+      dockerfile: services/scanner/Dockerfile
     user: "65532:65532"
     read_only: true
     network_mode: none

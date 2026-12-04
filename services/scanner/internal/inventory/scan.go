@@ -14,6 +14,8 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"quantumguard/crypto-registry"
 )
 
 const MaxTimeout = 120 * time.Second
@@ -43,6 +45,7 @@ type scanner struct {
 	ctx      context.Context
 	limits   limits
 	parser   sourceParser
+	catalog  *registry.Registry
 	device   uint64
 	entries  int
 	stopped  bool
@@ -60,6 +63,10 @@ func Scan(ctx context.Context, path string, timeout time.Duration) (Report, erro
 }
 
 func collect(ctx context.Context, path string, configured limits, parser sourceParser) (Report, error) {
+	catalog, err := registry.Default()
+	if err != nil {
+		return Report{}, err
+	}
 	started := time.Now()
 	info, err := os.Lstat(filepath.Clean(path))
 	if err != nil || !info.IsDir() {
@@ -79,10 +86,14 @@ func collect(ctx context.Context, path string, configured limits, parser sourceP
 		return Report{}, ErrInvalidRoot
 	}
 	state := scanner{
-		ctx: ctx, limits: configured, parser: parser, device: uint64(stat.Dev),
+		ctx: ctx, limits: configured, parser: parser, catalog: catalog, device: uint64(stat.Dev),
 		warnings: make(map[string]int), manifest: make([]manifestEntry, 0),
 		report: Report{SchemaVersion: SchemaVersion, ScannerVersion: ScannerVersion,
-			ConfigHash: normalizedHash(configured), StartedAt: started.UTC(), Status: "completed",
+			RegistryVersion: catalog.Version(), RegistryDigest: catalog.Digest(),
+			ConfigHash: normalizedHash(struct {
+				Limits         limits `json:"limits"`
+				RegistryDigest string `json:"registry_digest"`
+			}{configured, catalog.Digest()}), StartedAt: started.UTC(), Status: "completed",
 			Coverage: Coverage{TraversalComplete: true}, Evidence: []Evidence{}, Warnings: []Warning{}},
 	}
 	state.walk(root, "", 0)
@@ -90,6 +101,13 @@ func collect(ctx context.Context, path string, configured limits, parser sourceP
 		return state.report, ErrNoResult
 	}
 	state.report.SnapshotID = normalizedHash(state.manifest)
+	for index := range state.report.Evidence {
+		record := &state.report.Evidence[index]
+		record.EvidenceHash = normalizedHash(struct {
+			SnapshotID string   `json:"snapshot_id"`
+			Evidence   Evidence `json:"evidence"`
+		}{state.report.SnapshotID, *record})
+	}
 	state.report.DurationMS = time.Since(started).Milliseconds()
 	for code, count := range state.warnings {
 		state.report.Warnings = append(state.report.Warnings, Warning{Code: code, Count: count})
@@ -257,7 +275,7 @@ func (s *scanner) readSource(root *os.Root, name, relative string, expected os.F
 		s.skip("binary_file")
 		return
 	}
-	results, truncated, err := s.parser.Parse("source/"+pathID+".go", data, s.limits.Evidence-len(s.report.Evidence))
+	results, truncated, err := s.parser.Parse(s.catalog, "source/"+pathID+".go", data, s.limits.Evidence-len(s.report.Evidence))
 	if err != nil {
 		s.report.Coverage.FilesSkipped++
 		s.incomplete("parse_error")

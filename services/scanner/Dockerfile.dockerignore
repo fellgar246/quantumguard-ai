@@ -1,0 +1,11 @@
+**
+!packages/
+!packages/crypto-registry/
+!packages/crypto-registry/**
+!services/
+!services/scanner/
+!services/scanner/go.mod
+!services/scanner/cmd/
+!services/scanner/cmd/**
+!services/scanner/internal/
+!services/scanner/internal/**

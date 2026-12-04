@@ -14,6 +14,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"quantumguard/crypto-registry"
 )
 
 func sourceAt(t testing.TB, directory, name string, source []byte) {
@@ -41,10 +43,21 @@ func TestInventoryIsReproducibleAndUsesImportSemantics(t *testing.T) {
 	if len(first.Evidence) != 2 || first.Evidence[0].EvidenceHash == first.Evidence[1].EvidenceHash {
 		t.Fatal("the scanner must retain both distinct import locations")
 	}
+	if first.Evidence[0].AssetID != first.Evidence[1].AssetID || first.RegistryVersion != "1.0.0" || first.RegistryDigest == "" {
+		t.Fatal("imports should share an asset identity and retain registry provenance")
+	}
 	for _, item := range first.Evidence {
 		if item.AlgorithmID != "rsa" || item.UsageLevel != "imported" || item.Operation != "unknown" || item.KeySizeBits != nil || item.LineStart > 3 {
 			t.Fatal("an import must not be reported as execution or use an embedded source location")
 		}
+	}
+	sourceAt(t, root, "plain.go", []byte("package demo\n"))
+	changed, err := Scan(t.Context(), root, MaxTimeout)
+	if err != nil || changed.SnapshotID == first.SnapshotID || len(changed.Evidence) != len(first.Evidence) {
+		t.Fatal("changing the processed snapshot should only affect snapshot and evidence identity")
+	}
+	if changed.Evidence[0].AssetID != first.Evidence[0].AssetID || changed.Evidence[0].EvidenceHash == first.Evidence[0].EvidenceHash {
+		t.Fatal("semantic asset ID should persist while evidence is bound to its snapshot")
 	}
 }
 
@@ -96,8 +109,8 @@ func TestUnsafeInputsAreSkippedAndOutputIsRedacted(t *testing.T) {
 
 type deadlineParser struct{ ctx context.Context }
 
-func (p deadlineParser) Parse(path string, source []byte, remaining int) ([]Evidence, bool, error) {
-	results, truncated, err := (goImports{}).Parse(path, source, remaining)
+func (p deadlineParser) Parse(catalog *registry.Registry, path string, source []byte, remaining int) ([]Evidence, bool, error) {
+	results, truncated, err := (goImports{}).Parse(catalog, path, source, remaining)
 	<-p.ctx.Done()
 	return results, truncated, err
 }

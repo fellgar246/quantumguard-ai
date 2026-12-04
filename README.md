@@ -38,7 +38,9 @@ For browser checks with Node 24.23.0, run `npm ci` and `npm exec -- playwright i
 
 ## Local scanner fixture
 
-After `make bootstrap`, run `make scanner-fixture` for a JSON report from the included synthetic Go source. `make scanner-verify` checks the container policy, validates the report against the version-one contract and compares two runs. Both commands work with the API and database stopped. [Scanner report schema](packages/contracts/v1/scanner-report.schema.json).
+After `make bootstrap`, run `make scanner-fixture` for a JSON report from the included synthetic Go source. `make scanner-verify` checks the container policy, validates the report against contract 1.1 and compares two runs. Both commands work with the API and database stopped. [Scanner report 1.1](packages/contracts/v1/scanner-report.v1.1.schema.json) · [Scanner report 1.0](packages/contracts/v1/scanner-report.schema.json).
+
+The versioned cryptographic registry normalizes aliases and parameters and records the standards used for each entry. Reports record the registry version and digest. Asset IDs identify the algorithm, parameters and purpose, while the evidence hash also binds the observation to its snapshot and source location. [Catalog](packages/crypto-registry/registry.v1.json) · [Registry schema](packages/contracts/v1/crypto-registry.schema.json).
 
 The fixture runner mounts only the synthetic snapshot and runs without networking. The scanner uses the Go parser to identify cryptographic imports. Its evidence uses relative source aliases and physical line numbers. An `imported` result describes a reference in source. The report records skipped files and coverage limits. The snapshot digest describes the processed scan manifest. Workspace authorization and attempts against approved snapshots belong to the worker workflow.
 

@@ -1,0 +1,447 @@
+{
+  "version": "1.0.0",
+  "algorithms": [
+    {
+      "id": "aes",
+      "name": "AES",
+      "family": "symmetric",
+      "purposes": [
+        "encryption"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/197/final"
+      ],
+      "aliases": [
+        {
+          "name": "AES-128",
+          "key_size_bits": 128
+        },
+        {
+          "name": "AES-192",
+          "key_size_bits": 192
+        },
+        {
+          "name": "AES-256",
+          "key_size_bits": 256
+        }
+      ],
+      "key_sizes_bits": [
+        128,
+        192,
+        256
+      ],
+      "go_imports": [
+        "crypto/aes"
+      ]
+    },
+    {
+      "id": "chacha20",
+      "name": "ChaCha20",
+      "family": "symmetric",
+      "purposes": [
+        "encryption"
+      ],
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8439.html"
+      ],
+      "key_sizes_bits": [
+        256
+      ]
+    },
+    {
+      "id": "des",
+      "name": "DES",
+      "family": "symmetric",
+      "purposes": [
+        "encryption"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/46-3/final"
+      ],
+      "go_imports": [
+        "crypto/des"
+      ]
+    },
+    {
+      "id": "dh",
+      "name": "Finite-field Diffie-Hellman",
+      "family": "key_agreement",
+      "purposes": [
+        "key_establishment"
+      ],
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7919.html"
+      ],
+      "aliases": [
+        {
+          "name": "FFDHE"
+        },
+        {
+          "name": "Diffie-Hellman"
+        },
+        {
+          "name": "finite-field DH"
+        }
+      ]
+    },
+    {
+      "id": "dsa",
+      "name": "DSA",
+      "family": "signature",
+      "purposes": [
+        "signature"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/186-4/final"
+      ],
+      "go_imports": [
+        "crypto/dsa"
+      ]
+    },
+    {
+      "id": "ecdh",
+      "name": "ECDH",
+      "family": "key_agreement",
+      "purposes": [
+        "key_establishment"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/56/a/r3/final"
+      ],
+      "parameter_sets": [
+        "p-224",
+        "p-256",
+        "p-384",
+        "p-521"
+      ],
+      "go_imports": [
+        "crypto/ecdh"
+      ]
+    },
+    {
+      "id": "ecdsa",
+      "name": "ECDSA",
+      "family": "signature",
+      "purposes": [
+        "signature"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/186-5/final"
+      ],
+      "parameter_sets": [
+        "p-224",
+        "p-256",
+        "p-384",
+        "p-521"
+      ],
+      "go_imports": [
+        "crypto/ecdsa"
+      ]
+    },
+    {
+      "id": "ed25519",
+      "name": "Ed25519",
+      "family": "signature",
+      "purposes": [
+        "signature"
+      ],
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8032.html"
+      ],
+      "go_imports": [
+        "crypto/ed25519"
+      ]
+    },
+    {
+      "id": "hmac",
+      "name": "HMAC",
+      "family": "mac",
+      "purposes": [
+        "mac"
+      ],
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc2104.html"
+      ],
+      "go_imports": [
+        "crypto/hmac"
+      ]
+    },
+    {
+      "id": "md5",
+      "name": "MD5",
+      "family": "digest",
+      "purposes": [
+        "hashing"
+      ],
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc1321.html"
+      ],
+      "go_imports": [
+        "crypto/md5"
+      ]
+    },
+    {
+      "id": "ml-dsa",
+      "name": "ML-DSA",
+      "family": "signature",
+      "purposes": [
+        "signature"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/204/final"
+      ]
+    },
+    {
+      "id": "ml-dsa-44",
+      "name": "ML-DSA-44",
+      "family": "signature",
+      "purposes": [
+        "signature"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/204/final"
+      ]
+    },
+    {
+      "id": "ml-dsa-65",
+      "name": "ML-DSA-65",
+      "family": "signature",
+      "purposes": [
+        "signature"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/204/final"
+      ]
+    },
+    {
+      "id": "ml-dsa-87",
+      "name": "ML-DSA-87",
+      "family": "signature",
+      "purposes": [
+        "signature"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/204/final"
+      ]
+    },
+    {
+      "id": "ml-kem",
+      "name": "ML-KEM",
+      "family": "kem",
+      "purposes": [
+        "key_establishment"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/203/final"
+      ]
+    },
+    {
+      "id": "ml-kem-1024",
+      "name": "ML-KEM-1024",
+      "family": "kem",
+      "purposes": [
+        "key_establishment"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/203/final"
+      ]
+    },
+    {
+      "id": "ml-kem-512",
+      "name": "ML-KEM-512",
+      "family": "kem",
+      "purposes": [
+        "key_establishment"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/203/final"
+      ]
+    },
+    {
+      "id": "ml-kem-768",
+      "name": "ML-KEM-768",
+      "family": "kem",
+      "purposes": [
+        "key_establishment"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/203/final"
+      ]
+    },
+    {
+      "id": "rsa",
+      "name": "RSA",
+      "family": "asymmetric",
+      "purposes": [
+        "encryption",
+        "signature"
+      ],
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8017.html"
+      ],
+      "key_sizes_bits": [
+        512,
+        768,
+        1024,
+        1536,
+        2048,
+        3072,
+        4096,
+        8192,
+        16384
+      ],
+      "go_imports": [
+        "crypto/rsa"
+      ]
+    },
+    {
+      "id": "sha-1",
+      "name": "SHA-1",
+      "family": "digest",
+      "purposes": [
+        "hashing"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"
+      ],
+      "go_imports": [
+        "crypto/sha1"
+      ]
+    },
+    {
+      "id": "sha-256",
+      "name": "SHA-256",
+      "family": "digest",
+      "purposes": [
+        "hashing"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"
+      ],
+      "aliases": [
+        {
+          "name": "SHA2-256"
+        }
+      ],
+      "go_imports": [
+        "crypto/sha256"
+      ]
+    },
+    {
+      "id": "sha-512",
+      "name": "SHA-512",
+      "family": "digest",
+      "purposes": [
+        "hashing"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"
+      ],
+      "aliases": [
+        {
+          "name": "SHA2-512"
+        }
+      ],
+      "go_imports": [
+        "crypto/sha512"
+      ]
+    },
+    {
+      "id": "slh-dsa",
+      "name": "SLH-DSA",
+      "family": "signature",
+      "purposes": [
+        "signature"
+      ],
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/205/final"
+      ],
+      "aliases": [
+        {
+          "name": "SLH-DSA-sha2-128s",
+          "parameter_set": "sha2-128s"
+        },
+        {
+          "name": "SLH-DSA-sha2-128f",
+          "parameter_set": "sha2-128f"
+        },
+        {
+          "name": "SLH-DSA-sha2-192s",
+          "parameter_set": "sha2-192s"
+        },
+        {
+          "name": "SLH-DSA-sha2-192f",
+          "parameter_set": "sha2-192f"
+        },
+        {
+          "name": "SLH-DSA-sha2-256s",
+          "parameter_set": "sha2-256s"
+        },
+        {
+          "name": "SLH-DSA-sha2-256f",
+          "parameter_set": "sha2-256f"
+        },
+        {
+          "name": "SLH-DSA-shake-128s",
+          "parameter_set": "shake-128s"
+        },
+        {
+          "name": "SLH-DSA-shake-128f",
+          "parameter_set": "shake-128f"
+        },
+        {
+          "name": "SLH-DSA-shake-192s",
+          "parameter_set": "shake-192s"
+        },
+        {
+          "name": "SLH-DSA-shake-192f",
+          "parameter_set": "shake-192f"
+        },
+        {
+          "name": "SLH-DSA-shake-256s",
+          "parameter_set": "shake-256s"
+        },
+        {
+          "name": "SLH-DSA-shake-256f",
+          "parameter_set": "shake-256f"
+        }
+      ],
+      "parameter_sets": [
+        "sha2-128s",
+        "sha2-128f",
+        "sha2-192s",
+        "sha2-192f",
+        "sha2-256s",
+        "sha2-256f",
+        "shake-128s",
+        "shake-128f",
+        "shake-192s",
+        "shake-192f",
+        "shake-256s",
+        "shake-256f"
+      ]
+    },
+    {
+      "id": "x25519",
+      "name": "X25519",
+      "family": "key_agreement",
+      "purposes": [
+        "key_establishment"
+      ],
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7748.html"
+      ]
+    },
+    {
+      "id": "x25519mlkem768",
+      "name": "X25519MLKEM768",
+      "family": "hybrid",
+      "purposes": [
+        "key_establishment"
+      ],
+      "references": [
+        "https://datatracker.ietf.org/doc/html/rfc10024"
+      ]
+    }
+  ]
+}

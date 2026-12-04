@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	SchemaVersion  = "1.0"
-	ScannerVersion = "0.1.0"
+	SchemaVersion  = "1.1"
+	ScannerVersion = "0.2.0"
 )
 
 type Coverage struct {
@@ -28,6 +28,7 @@ type Warning struct {
 type Evidence struct {
 	AssetType       string `json:"asset_type"`
 	AlgorithmID     string `json:"algorithm_id"`
+	AssetID         string `json:"asset_id"`
 	KeySizeBits     *int   `json:"key_size_bits"`
 	Operation       string `json:"operation"`
 	Purpose         string `json:"purpose"`
@@ -39,20 +40,22 @@ type Evidence struct {
 	UsageLevel      string `json:"usage_level"`
 	Confidence      string `json:"confidence"`
 	RuleID          string `json:"rule_id"`
-	EvidenceHash    string `json:"evidence_hash"`
+	EvidenceHash    string `json:"evidence_hash,omitempty"`
 }
 
 type Report struct {
-	SchemaVersion  string     `json:"schema_version"`
-	ScannerVersion string     `json:"scanner_version"`
-	SnapshotID     string     `json:"snapshot_id"`
-	ConfigHash     string     `json:"config_hash"`
-	StartedAt      time.Time  `json:"started_at"`
-	DurationMS     int64      `json:"duration_ms"`
-	Status         string     `json:"status"`
-	Coverage       Coverage   `json:"coverage"`
-	Evidence       []Evidence `json:"evidence"`
-	Warnings       []Warning  `json:"warnings"`
+	SchemaVersion   string     `json:"schema_version"`
+	ScannerVersion  string     `json:"scanner_version"`
+	RegistryVersion string     `json:"registry_version"`
+	RegistryDigest  string     `json:"registry_digest"`
+	SnapshotID      string     `json:"snapshot_id"`
+	ConfigHash      string     `json:"config_hash"`
+	StartedAt       time.Time  `json:"started_at"`
+	DurationMS      int64      `json:"duration_ms"`
+	Status          string     `json:"status"`
+	Coverage        Coverage   `json:"coverage"`
+	Evidence        []Evidence `json:"evidence"`
+	Warnings        []Warning  `json:"warnings"`
 }
 
 func fingerprint(data []byte) string {

@@ -54,7 +54,7 @@ demo: up
 
 lint: web-image
 	$(RUN) api-tools ruff check --no-cache app migrations tests integration
-	$(RUN) scanner sh -ec 'files=$$(gofmt -l .); if [ -n "$$files" ]; then printf "%s\n" "$$files"; exit 1; fi; go vet ./...'
+	$(RUN) scanner sh -ec 'files=$$(gofmt -l . ../../packages/crypto-registry); if [ -n "$$files" ]; then printf "%s\n" "$$files"; exit 1; fi; go vet ./... quantumguard/crypto-registry'
 	$(RUN) web-tools npm run lint
 
 typecheck: web-image
@@ -76,6 +76,7 @@ smoke:
 contracts:
 	$(RUN) -T api-tools python -m app.openapi | diff - packages/contracts/v1/openapi.json
 	$(RUN) -T api-tools python -m app.scanner_contract schema | diff - packages/contracts/v1/scanner-report.schema.json
+	$(RUN) -T api-tools python -m app.scanner_contract schema-1.1 | diff - packages/contracts/v1/scanner-report.v1.1.schema.json
 
 integration:
 	@project=qg-b02-test-$$$$; \

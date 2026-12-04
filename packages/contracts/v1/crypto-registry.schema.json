@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "QuantumGuard cryptographic registry 1.x",
+  "type": "object",
+  "required": ["version", "algorithms"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$"},
+    "algorithms": {"type": "array", "minItems": 1, "maxItems": 256, "items": {"$ref": "#/definitions/algorithm"}}
+  },
+  "definitions": {
+    "id": {"type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[A-Za-z0-9 _-]*[A-Za-z0-9][A-Za-z0-9 _-]*$"},
+    "key_size_bits": {"type": "integer", "minimum": 1, "maximum": 16384},
+    "alias": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {"$ref": "#/definitions/name"},
+        "key_size_bits": {"anyOf": [{"$ref": "#/definitions/key_size_bits"}, {"type": "null"}]},
+        "parameter_set": {"anyOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]}
+      }
+    },
+    "algorithm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "family", "purposes", "references"],
+      "properties": {
+        "id": {"allOf": [{"$ref": "#/definitions/id"}, {"not": {"const": "unknown"}}]},
+        "name": {"$ref": "#/definitions/name"},
+        "family": {"enum": ["asymmetric", "key_agreement", "signature", "symmetric", "mac", "digest", "kem", "hybrid"]},
+        "purposes": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["key_establishment", "encryption", "signature", "hashing", "mac", "kdf", "random"]}
+        },
+        "references": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "format": "uri", "pattern": "^https://[^/@]+"}},
+        "aliases": {"type": "array", "items": {"$ref": "#/definitions/alias"}},
+        "key_sizes_bits": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/key_size_bits"}},
+        "parameter_sets": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/id"}},
+        "go_imports": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^crypto/[a-z][a-z0-9]*$"}}
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    TypeAdapter,
     model_validator,
 )
 
@@ -71,8 +72,13 @@ class Evidence(ScannerModel):
         return self
 
 
-class ScannerReport(ScannerModel):
-    schema_version: Literal["1.0"]
+class RegistryEvidence(Evidence):
+    asset_id: Digest
+    parameter_set: Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=64)] | None = None
+
+
+class ScannerEnvelope[Version, EvidenceType](ScannerModel):
+    schema_version: Version
     scanner_version: Annotated[str, Field(pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")]
     snapshot_id: Digest
     config_hash: Digest
@@ -80,7 +86,7 @@ class ScannerReport(ScannerModel):
     duration_ms: Count
     status: Literal["completed", "partial"]
     coverage: Coverage
-    evidence: Annotated[list[Evidence], Field(max_length=4096)]
+    evidence: Annotated[list[EvidenceType], Field(max_length=4096)]
     warnings: Annotated[list[Warning], Field(max_length=32)]
 
     @model_validator(mode="after")
@@ -94,9 +100,21 @@ class ScannerReport(ScannerModel):
         return self
 
 
+class ScannerReport(ScannerEnvelope[Literal["1.0"], Evidence]):
+    pass
+
+
+class ScannerReportV11(ScannerEnvelope[Literal["1.1"], RegistryEvidence]):
+    registry_version: Annotated[str, Field(pattern=r"^1\.[0-9]+\.[0-9]+$")]
+    registry_digest: Digest
+
+
+report_reader = TypeAdapter(Annotated[ScannerReport | ScannerReportV11, Field(discriminator="schema_version")])
+
+
 def verify_fixture(data: bytes) -> None:
     first, second = data.splitlines()
-    a, b = (ScannerReport.model_validate_json(value) for value in (first, second))
+    a, b = (ScannerReportV11.model_validate_json(value) for value in (first, second))
     if a.model_dump(exclude={"started_at", "duration_ms"}) != b.model_dump(exclude={"started_at", "duration_ms"}):
         raise ValueError("Fixture reports differ after removing timing fields.")
     if (
@@ -110,8 +128,9 @@ def verify_fixture(data: bytes) -> None:
 
 
 def main() -> int:
-    if sys.argv[1:] == ["schema"]:
-        schema = ScannerReport.model_json_schema()
+    if sys.argv[1:] in (["schema"], ["schema-1.1"]):
+        model = ScannerReport if sys.argv[1] == "schema" else ScannerReportV11
+        schema = model.model_json_schema()
         schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
         print(json.dumps(schema, indent=2, sort_keys=True))
         return 0
@@ -124,13 +143,13 @@ def main() -> int:
             if sys.argv[1] == "verify-fixture":
                 verify_fixture(data)
             else:
-                ScannerReport.model_validate_json(data)
+                report_reader.validate_json(data)
         except ValueError:
             print("Scanner report did not pass contract validation.", file=sys.stderr)
             return 2
         return 0
 
-    print("Usage: python -m app.scanner_contract schema|validate|verify-fixture", file=sys.stderr)
+    print("Usage: python -m app.scanner_contract schema|schema-1.1|validate|verify-fixture", file=sys.stderr)
     return 2
 
 
