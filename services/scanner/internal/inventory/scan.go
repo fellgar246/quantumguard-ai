@@ -59,7 +59,9 @@ func Scan(ctx context.Context, path string, timeout time.Duration) (Report, erro
 	configured.TimeoutNS = timeout.Nanoseconds()
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	return collect(ctx, path, configured, goImports{})
+	python := &pythonParser{ctx: ctx}
+	defer python.Close()
+	return collect(ctx, path, configured, mixedParser{python: python})
 }
 
 func collect(ctx context.Context, path string, configured limits, parser sourceParser) (Report, error) {
@@ -93,8 +95,10 @@ func collect(ctx context.Context, path string, configured limits, parser sourceP
 			ConfigHash: normalizedHash(struct {
 				Limits         limits `json:"limits"`
 				RegistryDigest string `json:"registry_digest"`
-			}{configured, catalog.Digest()}), StartedAt: started.UTC(), Status: "completed",
-			Coverage: Coverage{TraversalComplete: true}, Evidence: []Evidence{}, Warnings: []Warning{}},
+				PythonParser   string `json:"python_parser"`
+			}{configured, catalog.Digest(), pythonVersion}), StartedAt: started.UTC(), Status: "completed",
+			Coverage: Coverage{TraversalComplete: true}, Evidence: []Evidence{}, Warnings: []Warning{},
+			LanguageCoverage: []LanguageCoverage{{Language: "go"}, {Language: "python"}, {Language: "other"}}},
 	}
 	state.walk(root, "", 0)
 	if !state.report.Coverage.TraversalComplete && state.report.Coverage.FilesAnalyzed == 0 {
@@ -184,7 +188,15 @@ func (s *scanner) walk(root *os.Root, relative string, depth int) {
 			continue
 		}
 		s.report.Coverage.FilesEligible++
-		s.scanFile(root, name, path, info)
+		language := s.languageFor(name)
+		language.FilesEligible++
+		analyzed := s.report.Coverage.FilesAnalyzed
+		s.scanFile(root, name, path, info, language)
+		if analyzed != s.report.Coverage.FilesAnalyzed {
+			language.FilesAnalyzed++
+		} else {
+			language.FilesSkipped++
+		}
 	}
 }
 
@@ -221,11 +233,23 @@ func (s *scanner) skip(code string) {
 	s.warn(code)
 }
 
-func (s *scanner) scanFile(root *os.Root, name, relative string, info os.FileInfo) {
+func (s *scanner) languageFor(name string) *LanguageCoverage {
+	switch filepath.Ext(name) {
+	case ".go":
+		return &s.report.LanguageCoverage[0]
+	case ".py":
+		return &s.report.LanguageCoverage[1]
+	default:
+		return &s.report.LanguageCoverage[2]
+	}
+}
+
+func (s *scanner) scanFile(root *os.Root, name, relative string, info os.FileInfo, language *LanguageCoverage) {
 	switch {
 	case !info.Mode().IsRegular() || !s.sameDevice(info) || info.Sys().(*syscall.Stat_t).Nlink != 1:
 		s.skip("unsafe_file")
-	case strings.HasPrefix(name, ".") || filepath.Ext(name) != ".go":
+	case strings.HasPrefix(name, ".") || language.Language == "other":
+		language.UnsupportedFiles++
 		s.skip("unsupported_file")
 	case info.Size() > s.limits.FileBytes:
 		s.skip("file_size_limit")
@@ -233,11 +257,11 @@ func (s *scanner) scanFile(root *os.Root, name, relative string, info os.FileInf
 		s.report.Coverage.FilesSkipped++
 		s.stop("input_size_limit")
 	default:
-		s.readSource(root, name, relative, info)
+		s.readSource(root, name, relative, info, language)
 	}
 }
 
-func (s *scanner) readSource(root *os.Root, name, relative string, expected os.FileInfo) {
+func (s *scanner) readSource(root *os.Root, name, relative string, expected os.FileInfo, language *LanguageCoverage) {
 	file, err := openSource(root, name)
 	if err != nil {
 		s.report.Coverage.FilesSkipped++
@@ -275,10 +299,22 @@ func (s *scanner) readSource(root *os.Root, name, relative string, expected os.F
 		s.skip("binary_file")
 		return
 	}
-	results, truncated, err := s.parser.Parse(s.catalog, "source/"+pathID+".go", data, s.limits.Evidence-len(s.report.Evidence))
+	results, truncated, err := s.parser.Parse(s.catalog, "source/"+pathID+filepath.Ext(name), data, s.limits.Evidence-len(s.report.Evidence))
 	if err != nil {
 		s.report.Coverage.FilesSkipped++
-		s.incomplete("parse_error")
+		if s.shouldStop() {
+			return
+		}
+		if errors.Is(err, errPythonParser) {
+			language.ParserFailures++
+			s.incomplete("parser_unavailable")
+		} else if errors.Is(err, errPythonLimit) {
+			language.ParserFailures++
+			s.incomplete("parser_resource_limit")
+		} else {
+			language.ParseErrors++
+			s.incomplete("parse_error")
+		}
 		return
 	}
 	s.report.Coverage.FilesAnalyzed++

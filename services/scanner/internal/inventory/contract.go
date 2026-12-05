@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	SchemaVersion  = "1.1"
-	ScannerVersion = "0.2.0"
+	SchemaVersion  = "1.2"
+	ScannerVersion = "0.3.0"
 )
 
 type Coverage struct {
@@ -23,6 +23,16 @@ type Coverage struct {
 type Warning struct {
 	Code  string `json:"code"`
 	Count int    `json:"count"`
+}
+
+type LanguageCoverage struct {
+	Language         string `json:"language"`
+	FilesEligible    int    `json:"files_eligible"`
+	FilesAnalyzed    int    `json:"files_analyzed"`
+	FilesSkipped     int    `json:"files_skipped"`
+	ParseErrors      int    `json:"parse_errors"`
+	ParserFailures   int    `json:"parser_failures"`
+	UnsupportedFiles int    `json:"unsupported_files"`
 }
 
 type Evidence struct {
@@ -44,18 +54,19 @@ type Evidence struct {
 }
 
 type Report struct {
-	SchemaVersion   string     `json:"schema_version"`
-	ScannerVersion  string     `json:"scanner_version"`
-	RegistryVersion string     `json:"registry_version"`
-	RegistryDigest  string     `json:"registry_digest"`
-	SnapshotID      string     `json:"snapshot_id"`
-	ConfigHash      string     `json:"config_hash"`
-	StartedAt       time.Time  `json:"started_at"`
-	DurationMS      int64      `json:"duration_ms"`
-	Status          string     `json:"status"`
-	Coverage        Coverage   `json:"coverage"`
-	Evidence        []Evidence `json:"evidence"`
-	Warnings        []Warning  `json:"warnings"`
+	SchemaVersion    string             `json:"schema_version"`
+	ScannerVersion   string             `json:"scanner_version"`
+	RegistryVersion  string             `json:"registry_version"`
+	RegistryDigest   string             `json:"registry_digest"`
+	SnapshotID       string             `json:"snapshot_id"`
+	ConfigHash       string             `json:"config_hash"`
+	StartedAt        time.Time          `json:"started_at"`
+	DurationMS       int64              `json:"duration_ms"`
+	Status           string             `json:"status"`
+	Coverage         Coverage           `json:"coverage"`
+	LanguageCoverage []LanguageCoverage `json:"language_coverage"`
+	Evidence         []Evidence         `json:"evidence"`
+	Warnings         []Warning          `json:"warnings"`
 }
 
 func fingerprint(data []byte) string {

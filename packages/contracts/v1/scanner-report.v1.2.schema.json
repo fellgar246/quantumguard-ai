@@ -1,0 +1,387 @@
+{
+  "$defs": {
+    "AnalyzerWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "enum": [
+                "binary_file",
+                "deadline",
+                "depth_limit",
+                "directory_changed",
+                "directory_excluded",
+                "directory_unavailable",
+                "entry_limit",
+                "entry_unavailable",
+                "evidence_limit",
+                "file_changed",
+                "file_size_limit",
+                "file_unavailable",
+                "input_size_limit",
+                "mount_skipped",
+                "parse_error",
+                "unsafe_file",
+                "unsupported_file"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "parser_unavailable",
+                "parser_resource_limit"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Code"
+        },
+        "count": {
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "count"
+      ],
+      "title": "AnalyzerWarning",
+      "type": "object"
+    },
+    "Coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "bytes_read": {
+          "maximum": 20971520,
+          "minimum": 0,
+          "title": "Bytes Read",
+          "type": "integer"
+        },
+        "files_analyzed": {
+          "minimum": 0,
+          "title": "Files Analyzed",
+          "type": "integer"
+        },
+        "files_eligible": {
+          "maximum": 4096,
+          "minimum": 0,
+          "title": "Files Eligible",
+          "type": "integer"
+        },
+        "files_skipped": {
+          "minimum": 0,
+          "title": "Files Skipped",
+          "type": "integer"
+        },
+        "traversal_complete": {
+          "title": "Traversal Complete",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "files_eligible",
+        "files_analyzed",
+        "files_skipped",
+        "bytes_read",
+        "traversal_complete"
+      ],
+      "title": "Coverage",
+      "type": "object"
+    },
+    "LanguageCoverage": {
+      "additionalProperties": false,
+      "properties": {
+        "files_analyzed": {
+          "minimum": 0,
+          "title": "Files Analyzed",
+          "type": "integer"
+        },
+        "files_eligible": {
+          "minimum": 0,
+          "title": "Files Eligible",
+          "type": "integer"
+        },
+        "files_skipped": {
+          "minimum": 0,
+          "title": "Files Skipped",
+          "type": "integer"
+        },
+        "language": {
+          "enum": [
+            "go",
+            "python",
+            "other"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "parse_errors": {
+          "minimum": 0,
+          "title": "Parse Errors",
+          "type": "integer"
+        },
+        "parser_failures": {
+          "minimum": 0,
+          "title": "Parser Failures",
+          "type": "integer"
+        },
+        "unsupported_files": {
+          "minimum": 0,
+          "title": "Unsupported Files",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "language",
+        "files_eligible",
+        "files_analyzed",
+        "files_skipped",
+        "parse_errors",
+        "parser_failures",
+        "unsupported_files"
+      ],
+      "title": "LanguageCoverage",
+      "type": "object"
+    },
+    "RegistryEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm_id": {
+          "pattern": "^[a-z0-9-]{1,64}$",
+          "title": "Algorithm Id",
+          "type": "string"
+        },
+        "asset_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "asset_type": {
+          "const": "algorithm",
+          "title": "Asset Type",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "detection_method": {
+          "const": "ast",
+          "title": "Detection Method",
+          "type": "string"
+        },
+        "evidence_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Evidence Hash",
+          "type": "string"
+        },
+        "key_size_bits": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Key Size Bits"
+        },
+        "language": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "title": "Language",
+          "type": "string"
+        },
+        "line_end": {
+          "minimum": 1,
+          "title": "Line End",
+          "type": "integer"
+        },
+        "line_start": {
+          "minimum": 1,
+          "title": "Line Start",
+          "type": "integer"
+        },
+        "operation": {
+          "pattern": "^[a-z][a-z_]{0,47}$",
+          "title": "Operation",
+          "type": "string"
+        },
+        "parameter_set": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parameter Set"
+        },
+        "path": {
+          "pattern": "^source/[0-9a-f]{64}\\.[a-z0-9]{1,8}$",
+          "title": "Path",
+          "type": "string"
+        },
+        "purpose": {
+          "enum": [
+            "key_establishment",
+            "encryption",
+            "signature",
+            "hashing",
+            "mac",
+            "kdf",
+            "random",
+            "unknown"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "rule_id": {
+          "pattern": "^DISC-[A-Z0-9-]{1,60}$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "usage_level": {
+          "enum": [
+            "declared_dependency",
+            "imported",
+            "observed_call",
+            "configured",
+            "runtime_observed"
+          ],
+          "title": "Usage Level",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_type",
+        "algorithm_id",
+        "key_size_bits",
+        "operation",
+        "purpose",
+        "language",
+        "path",
+        "line_start",
+        "line_end",
+        "detection_method",
+        "usage_level",
+        "confidence",
+        "rule_id",
+        "evidence_hash",
+        "asset_id"
+      ],
+      "title": "RegistryEvidence",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "config_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Config Hash",
+      "type": "string"
+    },
+    "coverage": {
+      "$ref": "#/$defs/Coverage"
+    },
+    "duration_ms": {
+      "minimum": 0,
+      "title": "Duration Ms",
+      "type": "integer"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/RegistryEvidence"
+      },
+      "maxItems": 4096,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "language_coverage": {
+      "items": {
+        "$ref": "#/$defs/LanguageCoverage"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Language Coverage",
+      "type": "array"
+    },
+    "registry_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Registry Digest",
+      "type": "string"
+    },
+    "registry_version": {
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$",
+      "title": "Registry Version",
+      "type": "string"
+    },
+    "scanner_version": {
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "title": "Scanner Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "snapshot_id": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Snapshot Id",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "partial"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/AnalyzerWarning"
+      },
+      "maxItems": 32,
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "scanner_version",
+    "snapshot_id",
+    "config_hash",
+    "started_at",
+    "duration_ms",
+    "status",
+    "coverage",
+    "evidence",
+    "warnings",
+    "registry_version",
+    "registry_digest",
+    "language_coverage"
+  ],
+  "title": "ScannerReportV12",
+  "type": "object"
+}

@@ -77,7 +77,7 @@ class RegistryEvidence(Evidence):
     parameter_set: Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=64)] | None = None
 
 
-class ScannerEnvelope[Version, EvidenceType](ScannerModel):
+class ScannerEnvelope[Version, EvidenceType, WarningType](ScannerModel):
     schema_version: Version
     scanner_version: Annotated[str, Field(pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")]
     snapshot_id: Digest
@@ -87,7 +87,7 @@ class ScannerEnvelope[Version, EvidenceType](ScannerModel):
     status: Literal["completed", "partial"]
     coverage: Coverage
     evidence: Annotated[list[EvidenceType], Field(max_length=4096)]
-    warnings: Annotated[list[Warning], Field(max_length=32)]
+    warnings: Annotated[list[WarningType], Field(max_length=32)]
 
     @model_validator(mode="after")
     def terminal_state(self) -> Self:
@@ -100,48 +100,98 @@ class ScannerEnvelope[Version, EvidenceType](ScannerModel):
         return self
 
 
-class ScannerReport(ScannerEnvelope[Literal["1.0"], Evidence]):
+class ScannerReport(ScannerEnvelope[Literal["1.0"], Evidence, Warning]):
     pass
 
 
-class ScannerReportV11(ScannerEnvelope[Literal["1.1"], RegistryEvidence]):
+class ScannerReportV11(ScannerEnvelope[Literal["1.1"], RegistryEvidence, Warning]):
     registry_version: Annotated[str, Field(pattern=r"^1\.[0-9]+\.[0-9]+$")]
     registry_digest: Digest
 
 
-report_reader = TypeAdapter(Annotated[ScannerReport | ScannerReportV11, Field(discriminator="schema_version")])
+class AnalyzerWarning(ScannerModel):
+    code: WarningCode | Literal["parser_unavailable", "parser_resource_limit"]
+    count: Annotated[int, Field(ge=1, le=4096)]
 
 
-def verify_fixture(data: bytes) -> None:
+class LanguageCoverage(ScannerModel):
+    language: Literal["go", "python", "other"]
+    files_eligible: Count
+    files_analyzed: Count
+    files_skipped: Count
+    parse_errors: Count
+    parser_failures: Count
+    unsupported_files: Count
+
+    @model_validator(mode="after")
+    def consistent_counts(self) -> Self:
+        if self.files_eligible != self.files_analyzed + self.files_skipped:
+            raise ValueError("Language coverage counts are inconsistent.")
+        if self.parse_errors + self.parser_failures + self.unsupported_files > self.files_skipped:
+            raise ValueError("Language skip reasons exceed the skipped count.")
+        return self
+
+
+class ScannerReportV12(ScannerEnvelope[Literal["1.2"], RegistryEvidence, AnalyzerWarning]):
+    registry_version: Annotated[str, Field(pattern=r"^1\.[0-9]+\.[0-9]+$")]
+    registry_digest: Digest
+    language_coverage: Annotated[list[LanguageCoverage], Field(min_length=3, max_length=3)]
+
+    @model_validator(mode="after")
+    def validate_languages(self) -> Self:
+        if {row.language for row in self.language_coverage} != {"go", "python", "other"}:
+            raise ValueError("The report requires distinct language coverage rows.")
+        if (
+            sum(row.files_eligible for row in self.language_coverage) != self.coverage.files_eligible
+            or sum(row.files_analyzed for row in self.language_coverage) != self.coverage.files_analyzed
+            or sum(row.files_skipped for row in self.language_coverage) != self.coverage.files_skipped
+        ):
+            raise ValueError("Language coverage does not reconcile with report coverage.")
+        return self
+
+
+report_reader = TypeAdapter(Annotated[ScannerReport | ScannerReportV11 | ScannerReportV12, Field(discriminator="schema_version")])
+
+
+def verify_fixture(data: bytes, language: Literal["go", "python"]) -> None:
     first, second = data.splitlines()
-    a, b = (ScannerReportV11.model_validate_json(value) for value in (first, second))
+    a, b = (ScannerReportV12.model_validate_json(value) for value in (first, second))
     if a.model_dump(exclude={"started_at", "duration_ms"}) != b.model_dump(exclude={"started_at", "duration_ms"}):
         raise ValueError("Fixture reports differ after removing timing fields.")
-    if (
-        a.status != "completed"
-        or a.coverage.files_analyzed != 1
-        or sorted(record.algorithm_id for record in a.evidence) != ["md5", "rsa"]
-        or any(record.usage_level != "imported" for record in a.evidence)
-    ):
+    expected = (
+        [("md5", "imported"), ("rsa", "imported")]
+        if language == "go" else
+        [("md5", "imported"), ("sha-256", "imported"), ("sha-256", "observed_call")]
+    )
+    actual = sorted((record.algorithm_id, record.usage_level) for record in a.evidence)
+    if a.status != "completed" or a.coverage.files_analyzed != 1 or actual != expected:
         raise ValueError("Fixture report does not match its expected coverage and evidence.")
-    print("Scanner fixture matched its versioned contract and reproduced normalized evidence.")
+    if any(record.language != language for record in a.evidence):
+        raise ValueError("Fixture report does not match its expected coverage and evidence.")
+    print(f"The {language} scanner fixture matched its versioned contract and reproduced normalized evidence.")
 
 
 def main() -> int:
-    if sys.argv[1:] in (["schema"], ["schema-1.1"]):
-        model = ScannerReport if sys.argv[1] == "schema" else ScannerReportV11
+    command = sys.argv[1] if len(sys.argv) == 2 else ""
+    schemas: dict[str, type[BaseModel]] = {
+        "schema": ScannerReport,
+        "schema-1.1": ScannerReportV11,
+        "schema-1.2": ScannerReportV12,
+    }
+    if command in schemas:
+        model = schemas[command]
         schema = model.model_json_schema()
         schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
         print(json.dumps(schema, indent=2, sort_keys=True))
         return 0
 
-    if sys.argv[1:] in (["validate"], ["verify-fixture"]):
+    if command in {"validate", "verify-fixture", "verify-python-fixture"}:
         data = sys.stdin.buffer.read(MAX_REPORT_BYTES + 1)
         try:
             if len(data) > MAX_REPORT_BYTES:
                 raise ValueError("Scanner report exceeds size limit.")
-            if sys.argv[1] == "verify-fixture":
-                verify_fixture(data)
+            if command != "validate":
+                verify_fixture(data, "go" if command == "verify-fixture" else "python")
             else:
                 report_reader.validate_json(data)
         except ValueError:
@@ -149,7 +199,7 @@ def main() -> int:
             return 2
         return 0
 
-    print("Usage: python -m app.scanner_contract schema|schema-1.1|validate|verify-fixture", file=sys.stderr)
+    print("Usage: python -m app.scanner_contract schema|schema-1.1|schema-1.2|validate|verify-fixture|verify-python-fixture", file=sys.stderr)
     return 2
 
 

@@ -1,8 +1,9 @@
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm --no-deps --pull never
+SCANNER_PYTHON := $(CURDIR)/services/scanner/internal/inventory/python_ast.py
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-fixture scanner-verify
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -23,8 +24,8 @@ help:
 		'demo               Start the local stack and seed synthetic organizations'
 
 bootstrap:
-	$(COMPOSE) pull db scanner
-	$(COMPOSE) build --pull api-tools web scanner-fixture
+	$(COMPOSE) pull db
+	$(COMPOSE) build --pull api-tools web scanner scanner-fixture
 	bash scripts/security.sh bootstrap
 
 up:
@@ -36,6 +37,9 @@ web-image:
 
 scanner-image:
 	$(COMPOSE) build scanner-fixture
+
+scanner-tools-image:
+	$(COMPOSE) build scanner
 
 scanner-fixture:
 	@$(RUN) -T scanner-fixture
@@ -52,8 +56,9 @@ seed:
 demo: up
 	$(MAKE) seed
 
-lint: web-image
+lint: web-image scanner-tools-image
 	$(RUN) api-tools ruff check --no-cache app migrations tests integration
+	$(RUN) --volume "$(SCANNER_PYTHON):/parser.py:ro" api-tools ruff check --no-cache --config pyproject.toml /parser.py
 	$(RUN) scanner sh -ec 'files=$$(gofmt -l . ../../packages/crypto-registry); if [ -n "$$files" ]; then printf "%s\n" "$$files"; exit 1; fi; go vet ./... quantumguard/crypto-registry'
 	$(RUN) web-tools npm run lint
 
@@ -61,7 +66,7 @@ typecheck: web-image
 	$(RUN) api-tools mypy --cache-dir /tmp/mypy app migrations tests integration
 	$(RUN) web-tools npm run typecheck
 
-test: web-image
+test: web-image scanner-tools-image
 	$(RUN) api-tools
 	$(RUN) web-tools npm test
 	$(RUN) scanner
@@ -77,6 +82,7 @@ contracts:
 	$(RUN) -T api-tools python -m app.openapi | diff - packages/contracts/v1/openapi.json
 	$(RUN) -T api-tools python -m app.scanner_contract schema | diff - packages/contracts/v1/scanner-report.schema.json
 	$(RUN) -T api-tools python -m app.scanner_contract schema-1.1 | diff - packages/contracts/v1/scanner-report.v1.1.schema.json
+	$(RUN) -T api-tools python -m app.scanner_contract schema-1.2 | diff - packages/contracts/v1/scanner-report.v1.2.schema.json
 
 integration:
 	@project=qg-b02-test-$$$$; \
@@ -90,6 +96,7 @@ recovery:
 security:
 	bash scripts/security.sh scan
 	$(RUN) api-tools bandit -q -r app migrations
+	$(RUN) --volume "$(SCANNER_PYTHON):/parser.py:ro" api-tools bandit -q /parser.py
 
 security-negative:
 	bash scripts/security.sh negative

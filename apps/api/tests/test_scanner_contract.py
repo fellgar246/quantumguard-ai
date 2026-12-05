@@ -3,7 +3,12 @@ from unittest import TestCase
 
 from pydantic import ValidationError
 
-from app.scanner_contract import ScannerReport, ScannerReportV11, report_reader
+from app.scanner_contract import (
+    ScannerReport,
+    ScannerReportV11,
+    ScannerReportV12,
+    report_reader,
+)
 
 SYNTHETIC_DIGEST = "sha256:" + "b" * 64
 
@@ -28,13 +33,27 @@ def sample_report(version: str) -> dict[str, object]:
                 "path": "source/" + "a" * 64 + ".go", "line_start": 2, "line_end": 2,
                 "detection_method": "ast", "usage_level": "imported", "confidence": "high",
                 "rule_id": "DISC-GO-IMPORT-001", "evidence_hash": SYNTHETIC_DIGEST,
-                **({"asset_id": SYNTHETIC_DIGEST} if version == "1.1" else {}),
+                **({"asset_id": SYNTHETIC_DIGEST} if version in {"1.1", "1.2"} else {}),
             }
         ],
         "warnings": [],
     }
-    if version == "1.1":
+    if version in {"1.1", "1.2"}:
         report.update(scanner_version="0.2.0", registry_version="1.0.0", registry_digest=SYNTHETIC_DIGEST)
+    if version == "1.2":
+        report["scanner_version"] = "0.3.0"
+        report["language_coverage"] = [
+            {
+                "language": language,
+                "files_eligible": count,
+                "files_analyzed": count,
+                "files_skipped": 0,
+                "parse_errors": 0,
+                "parser_failures": 0,
+                "unsupported_files": 0,
+            }
+            for language, count in (("go", 1), ("python", 0), ("other", 0))
+        ]
     return report
 
 
@@ -48,6 +67,19 @@ class ScannerContractTests(TestCase):
         if isinstance(current, ScannerReportV11):
             self.assertEqual(current.registry_version, "1.0.0")
             self.assertEqual(current.evidence[0].asset_id, SYNTHETIC_DIGEST)
+
+    def test_v12_requires_reconciled_language_coverage(self) -> None:
+        data = sample_report("1.2")
+        current = report_reader.validate_json(json.dumps(data))
+        self.assertIsInstance(current, ScannerReportV12)
+        if isinstance(current, ScannerReportV12):
+            self.assertEqual(current.language_coverage[0].files_analyzed, 1)
+        data["coverage"] = {
+            "files_eligible": 2, "files_analyzed": 2, "files_skipped": 0,
+            "bytes_read": 62, "traversal_complete": True,
+        }
+        with self.assertRaises(ValidationError):
+            report_reader.validate_json(json.dumps(data))
 
     def test_reader_rejects_unknown_version_and_missing_registry_provenance(self) -> None:
         current = sample_report("1.1")

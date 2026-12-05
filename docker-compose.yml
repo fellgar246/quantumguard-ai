@@ -146,7 +146,11 @@ services:
 
   scanner:
     profiles: [tools]
-    image: golang:1.26.11-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
+    image: quantumguard-scanner-tools:local
+    build:
+      context: .
+      dockerfile: services/scanner/Dockerfile
+      target: tools
     working_dir: /workspace/services/scanner
     volumes:
       - ./services/scanner:/workspace/services/scanner:ro
@@ -158,7 +162,7 @@ services:
       GOSUMDB: "off"
     command: ["go", "test", "./...", "quantumguard/crypto-registry"]
 
-  scanner-fixture:
+  scanner-fixture: &scanner-fixture
     profiles: [tools]
     image: quantumguard-scanner:local
     build:
@@ -180,6 +184,16 @@ services:
         bind:
           create_host_path: false
     command: ["scan", "--path", "/snapshot", "--format", "json", "--output", "-"]
+
+  scanner-python-fixture:
+    <<: *scanner-fixture
+    volumes:
+      - type: bind
+        source: ./labs/legacy-python-app
+        target: /snapshot
+        read_only: true
+        bind:
+          create_host_path: false
 
 networks:
   database:
