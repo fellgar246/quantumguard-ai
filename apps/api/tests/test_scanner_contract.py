@@ -4,9 +4,11 @@ from unittest import TestCase
 from pydantic import ValidationError
 
 from app.scanner_contract import (
+    FORMAT_NAMES,
     ScannerReport,
     ScannerReportV11,
     ScannerReportV12,
+    ScannerReportV13,
     report_reader,
 )
 
@@ -33,26 +35,28 @@ def sample_report(version: str) -> dict[str, object]:
                 "path": "source/" + "a" * 64 + ".go", "line_start": 2, "line_end": 2,
                 "detection_method": "ast", "usage_level": "imported", "confidence": "high",
                 "rule_id": "DISC-GO-IMPORT-001", "evidence_hash": SYNTHETIC_DIGEST,
-                **({"asset_id": SYNTHETIC_DIGEST} if version in {"1.1", "1.2"} else {}),
+                **({"asset_id": SYNTHETIC_DIGEST} if version in {"1.1", "1.2", "1.3"} else {}),
             }
         ],
         "warnings": [],
     }
-    if version in {"1.1", "1.2"}:
+    if version in {"1.1", "1.2", "1.3"}:
         report.update(scanner_version="0.2.0", registry_version="1.0.0", registry_digest=SYNTHETIC_DIGEST)
-    if version == "1.2":
-        report["scanner_version"] = "0.3.0"
+    if version in {"1.2", "1.3"}:
+        report["scanner_version"] = "0.3.0" if version == "1.2" else "0.4.0"
+        formats = ("go", "python", "other") if version == "1.2" else FORMAT_NAMES
         report["language_coverage"] = [
             {
                 "language": language,
-                "files_eligible": count,
-                "files_analyzed": count,
+                "files_eligible": int(language == "go"),
+                "files_analyzed": int(language == "go"),
                 "files_skipped": 0,
                 "parse_errors": 0,
                 "parser_failures": 0,
                 "unsupported_files": 0,
+                **({"limited_files": 0} if version == "1.3" else {}),
             }
-            for language, count in (("go", 1), ("python", 0), ("other", 0))
+            for language in formats
         ]
     return report
 
@@ -88,3 +92,28 @@ class ScannerContractTests(TestCase):
             report_reader.validate_json(json.dumps(current))
         with self.assertRaises(ValidationError):
             report_reader.validate_json(json.dumps(sample_report("2.0")))
+
+    def test_v13_requires_the_payload_for_each_evidence_type(self) -> None:
+        report = sample_report("1.3")
+        self.assertIsInstance(report_reader.validate_json(json.dumps(report)), ScannerReportV13)
+        record = {
+            "asset_type": "library", "library_id": "npm:@noble/hashes", "key_size_bits": None,
+            "operation": "unknown", "purpose": "unknown", "language": "javascript",
+            "path": "source/" + "a" * 64 + ".npm", "line_start": 1, "line_end": 1,
+            "detection_method": "manifest", "usage_level": "declared_dependency", "confidence": "high",
+            "rule_id": "DISC-NPM-MANIFEST-001", "evidence_hash": SYNTHETIC_DIGEST, "asset_id": SYNTHETIC_DIGEST,
+        }
+        report["evidence"] = [record]
+        self.assertIsInstance(report_reader.validate_json(json.dumps(report)), ScannerReportV13)
+        for extra in ({"algorithm_id": "sha-256"}, {"usage_level": "observed_call"}):
+            report["evidence"] = [{**record, **extra}]
+            with self.assertRaises(ValidationError):
+                report_reader.validate_json(json.dumps(report))
+
+    def test_v13_requires_supported_warning_counts_to_reconcile(self) -> None:
+        report = sample_report("1.3")
+        decoded = ScannerReportV13.model_validate_json(json.dumps(report))
+        decoded.language_coverage[0].limited_files = 1
+        self.assertEqual(decoded.language_coverage[0].language, "go")
+        with self.assertRaises(ValidationError):
+            report_reader.validate_json(decoded.model_dump_json())

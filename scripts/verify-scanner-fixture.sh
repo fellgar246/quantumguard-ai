@@ -29,3 +29,4 @@ verify_fixture() {
 
 verify_fixture scanner-fixture verify-fixture
 verify_fixture scanner-python-fixture verify-python-fixture
+verify_fixture scanner-discovery-fixture verify-discovery-fixture

@@ -60,6 +60,7 @@ lint: web-image scanner-tools-image
 	$(RUN) api-tools ruff check --no-cache app migrations tests integration
 	$(RUN) --volume "$(SCANNER_PYTHON):/parser.py:ro" api-tools ruff check --no-cache --config pyproject.toml /parser.py
 	$(RUN) scanner sh -ec 'files=$$(gofmt -l . ../../packages/crypto-registry); if [ -n "$$files" ]; then printf "%s\n" "$$files"; exit 1; fi; go vet ./... quantumguard/crypto-registry'
+	$(RUN) scanner node --check internal/inventory/node_ast.cjs
 	$(RUN) web-tools npm run lint
 
 typecheck: web-image
@@ -83,6 +84,7 @@ contracts:
 	$(RUN) -T api-tools python -m app.scanner_contract schema | diff - packages/contracts/v1/scanner-report.schema.json
 	$(RUN) -T api-tools python -m app.scanner_contract schema-1.1 | diff - packages/contracts/v1/scanner-report.v1.1.schema.json
 	$(RUN) -T api-tools python -m app.scanner_contract schema-1.2 | diff - packages/contracts/v1/scanner-report.v1.2.schema.json
+	$(RUN) -T api-tools python -m app.scanner_contract schema-1.3 | diff - packages/contracts/v1/scanner-report.v1.3.schema.json
 
 integration:
 	@project=qg-b02-test-$$$$; \

@@ -197,12 +197,19 @@ func TestMixedMalformedSyntaxIsAccountedForAndRedacted(t *testing.T) {
 		t.Fatalf("mixed fixture did not retain coverage: %+v %+v %v", report.Coverage, report.Warnings, err)
 	}
 	for _, entry := range report.LanguageCoverage {
-		if entry.Language == "other" {
+		switch entry.Language {
+		case "other":
 			if entry.UnsupportedFiles != 1 {
 				t.Fatalf("unsupported source not accounted for: %+v", entry)
 			}
-		} else if entry.ParseErrors != 1 || entry.ParserFailures != 0 || entry.FilesAnalyzed != 1 {
-			t.Fatalf("syntax failure not accounted for: %+v", entry)
+		case "go", "python":
+			if entry.ParseErrors != 1 || entry.ParserFailures != 0 || entry.FilesAnalyzed != 1 {
+				t.Fatalf("syntax failure not accounted for: %+v", entry)
+			}
+		default:
+			if entry.FilesEligible != 0 {
+				t.Fatalf("unexpected input counted in format: %+v", entry)
+			}
 		}
 	}
 	for _, item := range report.Evidence {

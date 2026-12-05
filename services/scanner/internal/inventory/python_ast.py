@@ -3,14 +3,19 @@
 import ast
 import base64
 import json
+import re
 import resource
 import sys
+import tomllib
 
 HASHES = {"md5": "md5", "sha1": "sha-1", "sha256": "sha-256", "sha512": "sha-512"}
 RSA = "cryptography.hazmat.primitives.asymmetric.rsa"
 ED25519 = "cryptography.hazmat.primitives.asymmetric.ed25519"
 PYCA_HASHES = "cryptography.hazmat.primitives.hashes"
 AES = "Crypto.Cipher.AES"
+PYTHON_LIBRARIES = {"bcrypt", "cryptography", "pycryptodome", "pycryptodomex", "pynacl", "pyopenssl"}
+REQUIREMENT = re.compile(r"([a-zA-Z0-9]+(?:[-_.]+[a-zA-Z0-9]+)*)\s*(?:\[[a-zA-Z0-9_, .-]+\])?\s*(.*)")
+VERSION = re.compile(r"(?:===|==|!=|~=|<=|>=|<|>)\s*[0-9A-Za-z.*+!_-]+(?:\s*,\s*(?:===|==|!=|~=|<=|>=|<|>)\s*[0-9A-Za-z.*+!_-]+)*")
 
 IMPORTS = {f"hashlib.{name}": algorithm for name, algorithm in HASHES.items()}
 IMPORTS.update({
@@ -259,6 +264,46 @@ def analyze(source, remaining):
     return "ok", visitor.rows, False
 
 
+def table(parent, name):
+    value = parent.get(name, {})
+    if not isinstance(value, dict):
+        raise TypeError
+    return value
+
+
+def project_keys(source, remaining):
+    document = tomllib.loads(source.decode("utf-8-sig"))
+    project = table(document, "project")
+    requirements = [project.get("dependencies", []), *table(project, "optional-dependencies").values()]
+    dynamic = project.get("dynamic", [])
+    if not isinstance(dynamic, list) or not all(isinstance(item, str) for item in dynamic):
+        raise ValueError
+    limited = bool(
+        {"dependencies", "optional-dependencies"}.intersection(dynamic)
+        or "dependency-groups" in document
+        or "poetry" in table(document, "tool")
+    )
+    names = set()
+    for group in requirements:
+        if not isinstance(group, list) or not all(isinstance(item, str) for item in group):
+            raise ValueError
+        for entry in group:
+            match = REQUIREMENT.fullmatch(entry.strip())
+            if not match:
+                limited = True
+                continue
+            specifier, separator, marker = match[2].partition(";")
+            specifier = specifier.strip()
+            if (separator and not marker.strip()) or (specifier and not VERSION.fullmatch(specifier)):
+                limited = True
+                continue
+            name = re.sub(r"[-_.]+", "-", match[1].lower())
+            if name in PYTHON_LIBRARIES:
+                names.add(name)
+    rows = [{"library": name, "start": 1, "end": 1} for name in sorted(names)[:remaining]]
+    return "ok", rows, len(names) > remaining, limited
+
+
 def run():
     if sys.version_info[:3] != (3, 12, 16):
         return 1
@@ -270,18 +315,22 @@ def run():
     limit = min([budget, *(value for value in inherited if value != resource.RLIM_INFINITY)])
     resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
     for line in sys.stdin.buffer:
+        limited = False
         try:
             request = json.loads(line)
             source = base64.b64decode(request["source"], validate=True)
             remaining = request["remaining"]
-            if len(source) > 1 << 20 or not 0 <= remaining <= 4096:
+            if len(source) > 1 << 20 or not 0 <= remaining <= 4096 or request["format"] not in ("py", "pyproj"):
                 return 1
-            status, rows, truncated = analyze(source, remaining)
+            if request["format"] == "pyproj":
+                status, rows, truncated, limited = project_keys(source, remaining)
+            else:
+                status, rows, truncated = analyze(source, remaining)
         except (MemoryError, RecursionError):
             status, rows, truncated = "limit", [], False
-        except (SyntaxError, UnicodeError, ValueError):
+        except (SyntaxError, UnicodeError, ValueError, TypeError):
             status, rows, truncated = "syntax", [], False
-        print(json.dumps({"status": status, "rows": rows, "truncated": truncated}, separators=(",", ":")), flush=True)
+        print(json.dumps({"status": status, "rows": rows, "truncated": truncated, "limited": limited}, separators=(",", ":")), flush=True)
     return 0
 
 

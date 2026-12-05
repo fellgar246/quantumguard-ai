@@ -1,0 +1,4 @@
+[project]
+name = "crypto-inventory-fixture"
+version = "0.0.0"
+dependencies = ["cryptography"]

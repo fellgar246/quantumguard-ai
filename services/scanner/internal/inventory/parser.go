@@ -156,7 +156,8 @@ func observationEvidence(facts registry.Result, path, language, operation, usage
 		size = new(facts.Parameters.KeySizeBits)
 	}
 	return Evidence{
-		AssetType: "algorithm", AlgorithmID: facts.AlgorithmID, AssetID: facts.AssetID, KeySizeBits: size,
+		AssetType: "algorithm", AlgorithmID: facts.AlgorithmID, AssetID: facts.AssetID,
+		ParameterSet: facts.Parameters.ParameterSet, KeySizeBits: size,
 		Operation: operation, Purpose: facts.Purpose, Language: language, Path: path,
 		LineStart: start, LineEnd: end, DetectionMethod: "ast", UsageLevel: usage,
 		Confidence: "high", RuleID: rule,

@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	SchemaVersion  = "1.2"
-	ScannerVersion = "0.3.0"
+	SchemaVersion  = "1.3"
+	ScannerVersion = "0.4.0"
 )
 
 type Coverage struct {
@@ -33,24 +33,37 @@ type LanguageCoverage struct {
 	ParseErrors      int    `json:"parse_errors"`
 	ParserFailures   int    `json:"parser_failures"`
 	UnsupportedFiles int    `json:"unsupported_files"`
+	LimitedFiles     int    `json:"limited_files"`
 }
 
 type Evidence struct {
-	AssetType       string `json:"asset_type"`
-	AlgorithmID     string `json:"algorithm_id"`
-	AssetID         string `json:"asset_id"`
-	KeySizeBits     *int   `json:"key_size_bits"`
-	Operation       string `json:"operation"`
-	Purpose         string `json:"purpose"`
-	Language        string `json:"language"`
-	Path            string `json:"path"`
-	LineStart       int    `json:"line_start"`
-	LineEnd         int    `json:"line_end"`
-	DetectionMethod string `json:"detection_method"`
-	UsageLevel      string `json:"usage_level"`
-	Confidence      string `json:"confidence"`
-	RuleID          string `json:"rule_id"`
-	EvidenceHash    string `json:"evidence_hash,omitempty"`
+	AssetType       string               `json:"asset_type"`
+	AlgorithmID     string               `json:"algorithm_id,omitempty"`
+	AssetID         string               `json:"asset_id"`
+	ParameterSet    string               `json:"parameter_set,omitempty"`
+	KeySizeBits     *int                 `json:"key_size_bits"`
+	Operation       string               `json:"operation"`
+	Purpose         string               `json:"purpose"`
+	Language        string               `json:"language"`
+	Path            string               `json:"path"`
+	LineStart       int                  `json:"line_start"`
+	LineEnd         int                  `json:"line_end"`
+	DetectionMethod string               `json:"detection_method"`
+	UsageLevel      string               `json:"usage_level"`
+	Confidence      string               `json:"confidence"`
+	RuleID          string               `json:"rule_id"`
+	EvidenceHash    string               `json:"evidence_hash,omitempty"`
+	LibraryID       string               `json:"library_id,omitempty"`
+	Protocol        string               `json:"protocol,omitempty"`
+	Certificate     *CertificateMetadata `json:"certificate,omitempty"`
+}
+
+type CertificateMetadata struct {
+	PublicKeyAlgorithm string    `json:"public_key_algorithm"`
+	SignatureAlgorithm string    `json:"signature_algorithm"`
+	NotBefore          time.Time `json:"not_before"`
+	NotAfter           time.Time `json:"not_after"`
+	IsCA               bool      `json:"is_ca"`
 }
 
 type Report struct {
