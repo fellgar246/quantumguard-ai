@@ -3,10 +3,11 @@ import { apiOrigin, sessionCookies } from "../../../../src/api-origin";
 
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const routes: Record<string, RegExp> = {
-  GET: new RegExp(`^(?:auth/me|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations))?)?)$`),
-  POST: new RegExp(`^(?:auth/(?:login|logout|workspace)|memberships|applications(?:/${uuid}/(?:repositories|endpoints))?|authorizations(?:/${uuid}/revoke)?)$`),
+  GET: new RegExp(`^(?:auth/me|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations|inventory))?)?|scans(?:/${uuid}(?:/evidence)?)?)$`),
+  POST: new RegExp(`^(?:auth/(?:login|logout|workspace)|memberships|applications(?:/${uuid}/(?:repositories|endpoints))?|authorizations(?:/${uuid}/revoke)?|scans(?:/${uuid}/cancel)?)$`),
   PATCH: new RegExp(`^(?:applications|memberships)/${uuid}$`),
 };
+const scanLocation = new RegExp(`^/api/v1/scans/(${uuid})$`);
 const maxBody = 16_384;
 const privateHeaders = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 
@@ -42,6 +43,11 @@ async function forward(request: NextRequest, context: RouteContext<"/api/workspa
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  const createsScan = request.method === "POST" && route === "scans";
+  if (createsScan) {
+    const key = request.headers.get("Idempotency-Key");
+    if (key !== null) headers.set("Idempotency-Key", key);
+  }
   const cookies = sessionCookies.flatMap((name) => {
     const item = request.cookies.get(name);
     return item && /^[A-Za-z0-9_-]{43}$/.test(item.value) ? [`${name}=${item.value}`] : [];
@@ -66,6 +72,10 @@ async function forward(request: NextRequest, context: RouteContext<"/api/workspa
     for (const name of ["content-type", "retry-after", "x-correlation-id"]) {
       const value = result.headers.get(name);
       if (value) responseHeaders.set(name, value);
+    }
+    if (createsScan && result.status === 202) {
+      const location = scanLocation.exec(result.headers.get("location") ?? "");
+      if (location) responseHeaders.set("Location", `/api/workspace/scans/${location[1]}`);
     }
     for (const cookie of result.headers.getSetCookie()) {
       if (sessionCookies.some((name) => cookie.startsWith(`${name}=`))) responseHeaders.append("Set-Cookie", cookie);

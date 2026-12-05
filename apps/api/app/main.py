@@ -19,8 +19,11 @@ from app.auth import router as auth_router
 from app.contracts import API_PREFIX, CORRELATION_HEADER
 from app.database import Database
 from app.health import router as health_router
+from app.inventory import router as inventory_router
 from app.members import router as members_router
 from app.problems import ProblemDetails, problem_contract, problem_response
+from app.scans import SCAN_SECURITY_SCHEMES
+from app.scans import router as scans_router
 from app.settings import Settings
 
 logger = logging.getLogger("quantumguard.api")
@@ -30,6 +33,9 @@ class QuantumGuardAPI(FastAPI):
     def openapi(self) -> dict[str, Any]:
         schema = super().openapi()
         schema["components"]["schemas"]["ProblemDetails"] = ProblemDetails.model_json_schema()
+        schema["components"].setdefault("securitySchemes", {}).update(
+            SCAN_SECURITY_SCHEMES
+        )
         return schema
 
 
@@ -64,6 +70,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router, responses=problem_contract(401, 403, 404, 409, 422, 429))
     app.include_router(assets_router, responses=problem_contract(401, 403, 404, 409, 422))
     app.include_router(members_router, responses=problem_contract(401, 403, 404, 409, 422))
+    app.include_router(
+        scans_router, responses=problem_contract(401, 403, 404, 409, 422, 503)
+    )
+    app.include_router(
+        inventory_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 503)
+    )
 
     @app.middleware("http")
     async def correlate(

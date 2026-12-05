@@ -19,7 +19,7 @@ export class WorkspaceError extends Error {
 }
 
 export async function workspaceRequest<T>(path: string, options: {
-  method?: "POST" | "PATCH"; body?: object; session?: Session; signal?: AbortSignal;
+  method?: "POST" | "PATCH"; body?: object; session?: Session; signal?: AbortSignal; idempotencyKey?: string;
 } = {}): Promise<T> {
   const headers = new Headers();
   if (options.session) {
@@ -27,6 +27,7 @@ export async function workspaceRequest<T>(path: string, options: {
     if (options.method) headers.set("x-qg-csrf", options.session.csrf_token);
   }
   if (path === "auth/login") headers.set("x-qg-login", "1");
+  if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
   if (options.body) headers.set("Content-Type", "application/json");
   const response = await fetch(`/api/workspace/${path}`, {
     method: options.method ?? "GET", headers, signal: options.signal,

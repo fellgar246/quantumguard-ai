@@ -25,7 +25,7 @@ export function ApplicationDetails({ id }: { id: string }) {
   return <>
     <Link href="/applications" prefetch={false}>Back to applications</Link>
     <PageHeading title={app.name} description={`${app.environment} · ${session.active.name}`}
-      actions={<Button disabled>Run scan<span className="sr-only"> unavailable in the asset registry</span></Button>} />
+      actions={session.active.role !== "viewer" && <Link className="button primary-button" href={`/scans?application_id=${id}`} prefetch={false}>Run scan</Link>} />
     <nav className="section-links" aria-label="Application sections">
       <a href="#overview">Overview</a><a href="#repositories">Repositories</a><a href="#endpoints">Endpoints</a><a href="#authorizations">Authorizations</a>
     </nav>
@@ -36,7 +36,6 @@ export function ApplicationDetails({ id }: { id: string }) {
           <div><dt>Criticality</dt><dd>{app.criticality}</dd></div><div><dt>Sensitivity</dt><dd>{app.sensitivity}</dd></div>
           <div><dt>Confidentiality end date</dt><dd>{app.confidentiality_until}</dd></div>
         </dl>
-        <p className="muted-text">Scan execution becomes available in the scan workflow.</p>
         {admin && <details className="registry-disclosure"><summary>Edit application</summary><ApplicationForm record={app} onSave={refresh} /></details>}
       </RegistryCard>
     </div>

@@ -42,9 +42,14 @@ COPY services/scanner/cmd ./cmd
 COPY services/scanner/internal ./internal
 RUN --network=none go build -trimpath -o /quantumguard ./cmd/quantumguard
 
-FROM scratch
+FROM scratch AS runtime
 COPY --from=python-runtime /parser-runtime/ /
 COPY --from=node-runtime /node-runtime/ /
 COPY --from=build /quantumguard /quantumguard
 USER 65532:65532
 ENTRYPOINT ["/quantumguard"]
+
+FROM runtime AS dispatch-fixture
+COPY labs/legacy-go-app/ /snapshot/
+
+FROM runtime AS production

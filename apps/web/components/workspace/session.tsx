@@ -66,7 +66,8 @@ export function WorkspaceBoundary({ route, section, children }: { route: string;
   if (!session) return <main className="session-loading"><AsyncBoundary status={message ? "failed" : "loading"} message={message || "Checking your session."} /></main>;
 
   return <div ref={content}>
-    <AppShell activeRoute={route} section={section} workspace={session.active.name} controls={<>
+    <AppShell activeRoute={route} section={section} workspace={session.active.name}
+      scansAvailable={session.active.role !== "viewer"} controls={<>
       <Select aria-label="Active organization" value={session.active.organization_id} disabled={busy}
         onChange={(event) => { void transition("workspace", event.target.value); }}>
         {session.workspaces.map((org) => <option key={org.organization_id} value={org.organization_id}>{org.name}</option>)}

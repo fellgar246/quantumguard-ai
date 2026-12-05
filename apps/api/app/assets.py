@@ -1,9 +1,7 @@
 """Application registration and exact, expiring scope grants."""
 
-from base64 import urlsafe_b64decode, urlsafe_b64encode
 from collections.abc import Mapping
 from datetime import date
-from hmac import compare_digest, digest
 from ipaddress import ip_address
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -17,7 +15,13 @@ from sqlalchemy.orm import Session
 
 from app.access import AccessError, Principal, audit, authorized, not_found
 from app.auth import Command
-from app.contracts import API_PREFIX, CursorQuery
+from app.contracts import (
+    API_PREFIX,
+    CursorQuery,
+    decode_uuid_cursor,
+    encode_uuid_cursor,
+    invalid_cursor,
+)
 
 router = APIRouter(prefix=API_PREFIX, tags=["Asset registry"])
 Label = Annotated[
@@ -145,26 +149,10 @@ def insert(
 def page_position(query: CursorQuery, principal: Principal, key: str) -> UUID:
     if query.cursor is None:
         return UUID(int=0)
-    try:
-        raw = urlsafe_b64decode(query.cursor.encode() + b"=" * (-len(query.cursor) % 4))
-        position = UUID(bytes=raw[:16])
-        if len(raw) == 48 and compare_digest(
-            raw[16:], cursor_signature(principal, key, position)
-        ):
-            return position
-    except (ValueError, UnicodeError):
-        pass
-    raise AccessError(
-        422, "invalid_cursor", "Use a cursor from this list in the current workspace."
-    )
-
-
-def cursor_signature(principal: Principal, key: str, position: UUID) -> bytes:
-    return digest(
-        bytes.fromhex(principal.token_digest),
-        f"{principal.organization_id}/{key}/{position}".encode(),
-        "sha256",
-    )
+    position = decode_uuid_cursor(query.cursor, principal, key)
+    if position is None:
+        raise invalid_cursor()
+    return position
 
 
 def paged[Model: BaseModel](
@@ -174,12 +162,7 @@ def paged[Model: BaseModel](
     if len(items) <= query.limit:
         return Page(items=result, next_cursor=None)
     position = UUID(str(result[-1].model_dump()["id"]))
-    cursor = (
-        urlsafe_b64encode(position.bytes + cursor_signature(principal, key, position))
-        .decode()
-        .rstrip("=")
-    )
-    return Page(items=result, next_cursor=cursor)
+    return Page(items=result, next_cursor=encode_uuid_cursor(position, principal, key))
 
 
 def application_record(

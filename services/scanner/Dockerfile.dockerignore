@@ -12,3 +12,6 @@
 !services/scanner/cmd/**
 !services/scanner/internal/
 !services/scanner/internal/**
+!labs/
+!labs/legacy-go-app/
+!labs/legacy-go-app/main.go

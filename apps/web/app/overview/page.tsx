@@ -9,6 +9,8 @@ import { Summary } from "../../components/overview/summary";
 import { Button } from "../../components/ui/primitives";
 import { fixtureSnapshot } from "../../src/fixtures";
 
+export const metadata = { title: "Security overview" };
+
 export default function Overview() {
   return (
     <AppShell activeRoute="/overview">

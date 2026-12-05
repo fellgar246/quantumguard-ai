@@ -40,6 +40,19 @@ For browser checks with Node 24.23.0, run `npm ci` and `npm exec -- playwright i
 
 After `make bootstrap`, run `make scanner-fixture` for a JSON report from the included synthetic Go source. `make scanner-verify` checks the container policy, validates the Go, Python and discovery fixtures against contract 1.3 and compares repeat runs. Both commands work with the API and database stopped. [Scanner report 1.3](packages/contracts/v1/scanner-report.v1.3.schema.json) · [Scanner report 1.2](packages/contracts/v1/scanner-report.v1.2.schema.json) · [Scanner report 1.1](packages/contracts/v1/scanner-report.v1.1.schema.json) · [Scanner report 1.0](packages/contracts/v1/scanner-report.schema.json).
 
+Run `make scanner-dispatch-verify` to submit a scan through `POST /api/v1/scans`, process the immutable Go fixture with a trusted worker harness, and read the result through `GET /api/v1/scans/{scan_id}`. The test uses disposable PostgreSQL and checks the snapshot digest, grant revalidation, idempotent submission and tenant-scoped report summaries. The harness uses the local Docker socket. The scanner container runs separately with a read-only root, no mounts or network, and resource limits.
+
+After installing the browser test dependencies, run `make scan-console-verify` to exercise the protected Scans section with the isolated Go fixture and disposable PostgreSQL. The browser test covers submission, status, cancellation, evidence and inventory. The command removes the test containers and database on exit. Set `QG_CHROMIUM_PATH` to use an installed Chromium executable.
+
+To run a local worker, set a separate `QG_SCAN_WORKER_DB_PASSWORD` and provision it with `docker compose run --rm --no-deps provision scan-worker`. Supply the organization, application and repository UUIDs, the authorized manifest digest and the pinned scanner image ID. Supply every approved binding for that organization before polling.
+
+```sh
+docker compose run --rm --no-deps scan-worker "$ORG_ID" --once \
+  --binding "$APP_ID" "$REPO_ID" "$SNAPSHOT_DIGEST" "$IMAGE_ID"
+```
+
+Use `--once` for a single claim or omit it to poll. The local runner accepts manifest digests and verifies the complete immutable snapshot before launch.
+
 The versioned cryptographic registry normalizes aliases and parameters and records the standards used for each entry. Reports record the registry version and digest. Asset IDs identify the algorithm, parameters and purpose, while the evidence hash also binds the observation to its snapshot and source location. [Catalog](packages/crypto-registry/registry.v1.json) · [Registry schema](packages/contracts/v1/crypto-registry.schema.json).
 
 The fixture runner mounts a synthetic snapshot read-only and runs without networking. The scanner reads repository files as data. Reports use redacted source aliases, physical line ranges and coverage by format. File-level manifest and lockfile evidence uses line 1. `observed_call` describes a call in source syntax. `declared_dependency` describes a library declaration. `configured` describes a literal setting or metadata from a public certificate. Unsupported constructs in supported inputs are counted in `limited_files`. Malformed inputs are counted separately as parse errors. The snapshot digest describes the processed scan manifest. Workspace authorization and attempts against approved snapshots belong to the worker workflow.
@@ -54,3 +67,19 @@ The fixture runner mounts a synthetic snapshot read-only and runs without networ
 | PEM certificates in `.pem`, `.crt` or `.cer` files | Public-key algorithm and size, signature algorithm, validity dates and CA flag. Certificate chains in PEM are read as individual certificates. Mixed private material is rejected. |
 
 The CLI is `quantumguard scan --path DIRECTORY --format json --output -`. Use `--timeout` to lower the default 120-second deadline. For a new output file, use `--output FILE` outside the input directory. Exit codes are `0` for a completed report, `1` for failure without a usable report, `2` for invalid input or policy rejection and `3` for a partial report with usable coverage.
+
+## Evidence retention
+
+Evidence and report summaries expire 30 days after publication by default. Set an organization's policy in days with `provision evidence-retention`. Existing scan deadlines are fixed at publication. A policy of zero days expires evidence immediately.
+
+Set a separate `QG_SCAN_RETENTION_DB_PASSWORD` in the local `.env` file and run the following after starting the stack. Use the target organization UUID in `ORG_ID`.
+
+```sh
+docker compose run --rm --no-deps provision evidence-retention "$ORG_ID" 14
+docker compose run --rm --no-deps provision scan-retention
+docker compose run --rm --no-deps scan-retention "$ORG_ID"
+```
+
+The last command purges due reports and their observations in bounded batches for that organization. It can be rerun to pick up any reports locked by another purge. Expired evidence and inventory requests return `410 evidence_expired`. Scan status, attempts and the original deadline remain readable after purging.
+
+Organization audit events have a 90-day default. Set their publication policy with `provision audit-retention "$ORG_ID" DAYS` and purge due events separately with `scan-retention "$ORG_ID" --audit`. Artifact retention defaults to 30 days for artifact publishers.

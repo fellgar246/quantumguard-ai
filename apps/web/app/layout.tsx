@@ -6,7 +6,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Security overview | QuantumGuard",
+  title: { default: "QuantumGuard", template: "%s | QuantumGuard" },
   description: "A local fixture workspace for reviewing post-quantum readiness and evidence.",
 };
 

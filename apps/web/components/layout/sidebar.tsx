@@ -18,7 +18,9 @@ const groups = [
   ] },
 ];
 
-export function SidebarNav({ activeRoute, authenticated = false }: { activeRoute: string; authenticated?: boolean }) {
+export function SidebarNav({ activeRoute, authenticated = false, scansAvailable = false }: {
+  activeRoute: string; authenticated?: boolean; scansAvailable?: boolean;
+}) {
   return (
     <nav aria-label="Workspace">
       {groups.map((group) => (
@@ -26,7 +28,8 @@ export function SidebarNav({ activeRoute, authenticated = false }: { activeRoute
           <p>{group.label}</p>
           <ul>
             {group.items.map(({ label, icon: Icon, href }) => {
-              const route = href ?? (label === "Applications" && authenticated ? "/applications" : undefined);
+              const route = href ?? (label === "Applications" && authenticated ? "/applications"
+                : label === "Scans" && scansAvailable ? "/scans" : undefined);
               return (
               <li key={label}>
                 {route ? (
@@ -52,14 +55,14 @@ export function SidebarNav({ activeRoute, authenticated = false }: { activeRoute
   );
 }
 
-export function Sidebar({ activeRoute, workspace }: { activeRoute: string; workspace?: string }) {
+export function Sidebar({ activeRoute, workspace, scansAvailable }: { activeRoute: string; workspace?: string; scansAvailable?: boolean }) {
   return (
     <aside className="sidebar" aria-label="Main sidebar">
       <div className="brand">
         <span className="brand-mark"><ShieldCheck aria-hidden="true" size={23} /></span>
         <div><strong>QuantumGuard</strong><span>Security workspace</span></div>
       </div>
-      <SidebarNav activeRoute={activeRoute} authenticated={Boolean(workspace)} />
+      <SidebarNav activeRoute={activeRoute} authenticated={Boolean(workspace)} scansAvailable={scansAvailable} />
       <div className="sidebar-footer">
         <LockKeyhole aria-hidden="true" size={16} />
         <div><strong>{workspace ?? "Demo workspace"}</strong><span>{workspace ? "Active organization" : "Read-only fixtures"}</span></div>

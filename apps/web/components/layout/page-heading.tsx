@@ -1,14 +1,15 @@
 import { CalendarDays, FlaskConical } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
-export function PageHeading({ title, description, actions }: {
+export function PageHeading({ title, description, actions, headingRef }: {
   title: string;
   description: string;
   actions?: ReactNode;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   return (
     <div className="page-heading">
-      <div><h1>{title}</h1><p>{description}</p></div>
+      <div><h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{title}</h1><p>{description}</p></div>
       {actions}
     </div>
   );

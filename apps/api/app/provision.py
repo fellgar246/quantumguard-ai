@@ -1,4 +1,4 @@
-"""Local operator commands for the runtime database role and demo identities."""
+"""Local operator commands for database roles and demo identities."""
 
 import argparse
 import os
@@ -16,13 +16,44 @@ from sqlalchemy.orm import Session
 
 from app.auth import Email, hasher
 from app.database import Database
+from app.evidence_retention import (
+    SCAN_RETENTION_ROLE,
+    set_audit_retention,
+    set_evidence_retention,
+)
 from app.settings import Settings
 
 
 def configure_runtime(settings: Settings) -> None:
     password = os.environ.get("QG_RUNTIME_DB_PASSWORD", "quantumguard-runtime-local")
+    configure_login(settings, "quantumguard_api", password)
+
+
+def configure_scan_worker(settings: Settings) -> None:
+    password = os.environ.get("QG_SCAN_WORKER_DB_PASSWORD", "")
+    runtime_password = os.environ.get(
+        "QG_RUNTIME_DB_PASSWORD", "quantumguard-runtime-local"
+    )
+    if password == runtime_password:
+        raise ValueError("Set a separate database password for the scan worker role.")
+    configure_login(settings, "quantumguard_scan_worker", password)
+
+
+def configure_scan_retention(settings: Settings) -> None:
+    password = os.environ.get("QG_SCAN_RETENTION_DB_PASSWORD", "")
+    if password in (
+        os.environ.get("QG_RUNTIME_DB_PASSWORD", "quantumguard-runtime-local"),
+        os.environ.get("QG_SCAN_WORKER_DB_PASSWORD", ""),
+    ):
+        raise ValueError(
+            "Set a separate database password for the scan retention role."
+        )
+    configure_login(settings, SCAN_RETENTION_ROLE, password)
+
+
+def configure_login(settings: Settings, role: str, password: str) -> None:
     if not password or password == settings.db_password.get_secret_value():
-        raise ValueError("Set a separate database password for the runtime role.")
+        raise ValueError("Set a separate password for the database service role.")
     with psycopg.connect(
         host=settings.db_host,
         port=settings.db_port,
@@ -33,9 +64,9 @@ def configure_runtime(settings: Settings) -> None:
     ) as connection:
         connection.execute(
             sql.SQL("""
-            ALTER ROLE quantumguard_api LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+            ALTER ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
                 NOREPLICATION NOINHERIT NOBYPASSRLS PASSWORD {}
-        """).format(sql.Literal(password))
+        """).format(sql.Identifier(role), sql.Literal(password))
         )
 
 
@@ -103,6 +134,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("runtime")
+    commands.add_parser("scan-worker")
+    commands.add_parser("scan-retention")
+    for action in ("evidence-retention", "audit-retention"):
+        retention = commands.add_parser(action)
+        retention.add_argument("organization_id", type=UUID)
+        retention.add_argument("days", type=int)
     commands.add_parser("demo")
     admin = commands.add_parser("admin")
     admin.add_argument("organization")
@@ -113,10 +150,22 @@ def main() -> int:
         settings = Settings.from_env()
         if args.action == "runtime":
             configure_runtime(settings)
+        elif args.action == "scan-worker":
+            configure_scan_worker(settings)
+        elif args.action == "scan-retention":
+            configure_scan_retention(settings)
         else:
             database = Database(settings)
             if args.action == "demo":
                 seed_demo(database)
+            elif args.action in {"evidence-retention", "audit-retention"}:
+                configure = (
+                    set_evidence_retention
+                    if args.action == "evidence-retention"
+                    else set_audit_retention
+                )
+                configure(database, args.organization_id, args.days)
+                print(f"Retention for {args.organization_id} set to {args.days} days.")
             else:
                 name = args.organization.strip()
                 email = TypeAdapter(Email).validate_python(args.email)

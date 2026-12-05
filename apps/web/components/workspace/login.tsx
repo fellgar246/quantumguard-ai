@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "../ui/primitives";
-import { AsyncBoundary } from "../shared/async-boundary";
 import { notifySessionChange, workspaceFailure, workspaceRequest } from "../../src/workspace";
 
 export function LoginForm() {
@@ -32,7 +31,7 @@ export function LoginForm() {
     <form className="workspace-form" method="post" onSubmit={signIn}>
       <label>Email<Input name="email" type="email" autoComplete="username" maxLength={254} required /></label>
       <label>Password<Input name="password" type="password" autoComplete="current-password" maxLength={256} required /></label>
-      {error && <AsyncBoundary status="failed" message={error} />}
+      {error && <div className="async-state" role="alert">{error}</div>}
       <Button type="submit" className="primary-button" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</Button>
     </form>
   </Card>;

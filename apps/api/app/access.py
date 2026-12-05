@@ -62,15 +62,38 @@ def audit(
     resource_id: UUID | None = None,
 ) -> None:
     principal: Principal | None = getattr(request.state, "principal", None)
+    record_audit(
+        session,
+        organization_id=principal.organization_id if principal else None,
+        actor_id=principal.user_id if principal else None,
+        correlation_id=UUID(request.state.correlation_id),
+        event=event,
+        outcome=outcome,
+        resource_id=resource_id,
+        occurred_at=datetime.now(UTC),
+    )
+
+
+def record_audit(
+    session: Session,
+    *,
+    organization_id: UUID | None,
+    actor_id: UUID | None,
+    correlation_id: UUID,
+    event: str,
+    occurred_at: datetime,
+    outcome: str = "success",
+    resource_id: UUID | None = None,
+) -> None:
     fields = {
         "id": uuid4(),
-        "organization_id": principal.organization_id if principal else None,
-        "actor_id": principal.user_id if principal else None,
-        "correlation_id": UUID(request.state.correlation_id),
+        "organization_id": organization_id,
+        "actor_id": actor_id,
+        "correlation_id": correlation_id,
         "event_type": event,
         "outcome": outcome,
         "resource_id": resource_id,
-        "occurred_at": datetime.now(UTC),
+        "occurred_at": occurred_at,
     }
     session.execute(
         text("""

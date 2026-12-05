@@ -3,6 +3,77 @@ import { expect, test } from "@playwright/test";
 
 test.use({ trace: "off" });
 
+test.use({ launchOptions: {
+  executablePath: process.env.QG_CHROMIUM_PATH,
+  ignoreDefaultArgs: ["--disable-back-forward-cache"],
+} });
+
+test("Back and an in-flight response cannot restore a previous organization", async ({ page, context }) => {
+  const password = process.env.QG_DEMO_ADMIN_PASSWORD;
+  test.skip(!password, "Provision the disposable demo to exercise workspace isolation.");
+  await page.goto("/login");
+  await expect(page).toHaveTitle("Sign in | QuantumGuard");
+  await page.getByLabel("Email").fill("admin@demo.example");
+  await page.getByLabel("Password").fill(password ?? "");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Alpha Ledger" }).click();
+  const alphaHeading = page.getByRole("heading", { name: "Alpha Ledger" });
+  await expect(alphaHeading).toBeVisible();
+  await expect(page).toHaveTitle("Application details | QuantumGuard");
+  const alphaUrl = new URL(page.url());
+  await page.goto("/settings");
+  await expect(page).toHaveTitle("Settings | QuantumGuard");
+
+  const otherTab = await context.newPage();
+  let markCaptured!: () => void;
+  let releaseResponse!: () => void;
+  let markReleased!: () => void;
+  const captured = new Promise<void>((resolve) => { markCaptured = resolve; });
+  const release = new Promise<void>((resolve) => { releaseResponse = resolve; });
+  const released = new Promise<void>((resolve) => { markReleased = resolve; });
+  await otherTab.route(
+    (url) => url.pathname === `/api/workspace${alphaUrl.pathname}`,
+    async (route) => {
+      const response = await route.fetch();
+      try {
+        expect(response.ok()).toBe(true);
+        expect(await response.json()).toMatchObject({ name: "Alpha Ledger" });
+        markCaptured();
+        await release;
+        await route.fulfill({ response });
+      } finally {
+        await response.dispose();
+        markReleased();
+      }
+    },
+    { times: 1 },
+  );
+
+  try {
+    await otherTab.goto(alphaUrl.href);
+    await captured;
+    await page.getByLabel("Active organization").selectOption({ label: "Demo Beta" });
+    await expect(page.getByRole("link", { name: "Beta Gateway" })).toBeVisible();
+    await expect(page).toHaveTitle("Applications | QuantumGuard");
+    await expect(otherTab.getByRole("link", { name: "Beta Gateway" })).toBeVisible();
+    releaseResponse();
+    await released;
+    await expect(otherTab.getByText("Alpha Ledger")).toHaveCount(0);
+
+    const browser = await context.newCDPSession(page);
+    const history = await browser.send("Page.getNavigationHistory");
+    await browser.detach();
+    expect(history.entries[history.currentIndex - 1]?.url).toBe(alphaUrl.href);
+    await page.goBack();
+    await expect(page.getByLabel("Active organization")).toHaveValue(
+      await page.getByRole("option", { name: "Demo Beta" }).getAttribute("value") ?? "",
+    );
+    await expect(alphaHeading).toHaveCount(0);
+  } finally {
+    releaseResponse();
+  }
+});
+
 test("a workspace switch clears protected views and logout protects deep links", async ({ page, context }) => {
   const password = process.env.QG_DEMO_ADMIN_PASSWORD;
   test.skip(!password, "Provision the disposable demo to exercise workspace isolation.");
@@ -13,6 +84,9 @@ test("a workspace switch clears protected views and logout protects deep links",
   const rules = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
   expect((await new AxeBuilder({ page }).withTags(rules).analyze()).violations).toEqual([]);
   await page.getByLabel("Email").fill("admin@demo.example");
+  await page.getByLabel("Password").fill("invalid-fixture-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("The email or password is incorrect.");
   await page.getByLabel("Password").fill(password as string);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("link", { name: "Alpha Ledger" })).toBeVisible();
@@ -20,7 +94,7 @@ test("a workspace switch clears protected views and logout protects deep links",
   await page.getByRole("link", { name: "Alpha Ledger" }).click();
   await expect(page.getByRole("heading", { name: "Alpha Ledger" })).toBeVisible();
   const alphaUrl = page.url();
-  await expect(page.getByRole("button", { name: /Run scan/ })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Run scan" })).toHaveAttribute("href", /\/scans\?application_id=/);
 
   const otherTab = await context.newPage();
   await otherTab.goto(alphaUrl);
@@ -73,8 +147,8 @@ test("an admin can register an endpoint and grant and revoke its scope", async (
   await page.getByLabel("Expiry (local time)").fill("2035-01-01T12:00");
   await page.getByRole("button", { name: "Grant authorization" }).click();
   await expect(page.getByText("active", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Run scan/ })).toBeDisabled();
   await page.getByRole("button", { name: "Revoke authorization" }).click();
   await expect(page.getByText("revoked", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Run scan/ })).toBeDisabled();
+  await page.getByRole("link", { name: "Run scan" }).click();
+  await expect(page.getByRole("button", { name: "Run scan" })).toBeDisabled();
 });

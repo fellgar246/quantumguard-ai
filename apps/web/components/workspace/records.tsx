@@ -4,17 +4,19 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { AsyncBoundary } from "../shared/async-boundary";
 import { Button, Card, Input, Select } from "../ui/primitives";
 import { handleWorkspaceError, useWorkspace } from "./session";
-import { type Application, type Page, workspaceRequest } from "../../src/workspace";
+import { type Application, type Page, WorkspaceError, workspaceRequest } from "../../src/workspace";
 
 export function useRecord<T>(path: string, revision: number) {
   const session = useWorkspace();
-  const [result, setResult] = useState<{ path: string; value?: T; error?: string }>();
+  const [result, setResult] = useState<{ path: string; value?: T; error?: string; errorStatus?: number }>();
   useEffect(() => {
     const abort = new AbortController();
     workspaceRequest<T>(path, { session, signal: abort.signal }).then((value) => {
       if (!abort.signal.aborted) setResult({ path, value });
     }, (error) => {
-      if (!abort.signal.aborted) setResult({ path, error: handleWorkspaceError(error) });
+      if (!abort.signal.aborted) setResult({
+        path, error: handleWorkspaceError(error), errorStatus: error instanceof WorkspaceError ? error.status : undefined,
+      });
     });
     return () => abort.abort();
   }, [path, revision, session]);
@@ -85,7 +87,8 @@ export function ApplicationForm({ record, onSave }: { record?: Application; onSa
 export function usePagedRecord<T>(path: string, revision: number) {
   const [history, setHistory] = useState<string[]>([]);
   const cursor = history.at(-1);
-  const result = useRecord<Page<T>>(cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path, revision);
+  const separator = path.includes("?") ? "&" : "?";
+  const result = useRecord<Page<T>>(cursor ? `${path}${separator}cursor=${encodeURIComponent(cursor)}` : path, revision);
   const next = result?.value?.next_cursor;
   return {
     result,

@@ -87,8 +87,37 @@ services:
     profiles: [tools]
     networks:
       - database
-    environment: *api-environment
+    environment:
+      <<: *api-environment
+      QG_RUNTIME_DB_PASSWORD: ${QG_RUNTIME_DB_PASSWORD:-quantumguard-runtime-local}
+      QG_SCAN_WORKER_DB_PASSWORD: ${QG_SCAN_WORKER_DB_PASSWORD-}
+      QG_SCAN_RETENTION_DB_PASSWORD: ${QG_SCAN_RETENTION_DB_PASSWORD-}
     entrypoint: ["python", "-m", "app.provision"]
+
+  scan-retention:
+    <<: *api-source
+    profiles: [tools]
+    networks:
+      - database
+    environment:
+      <<: *api-environment
+      QG_DB_USER: quantumguard_scan_retention
+      QG_DB_PASSWORD: ${QG_SCAN_RETENTION_DB_PASSWORD-}
+    entrypoint: ["python", "-m", "app.evidence_retention"]
+
+  scan-worker:
+    <<: *api-source
+    profiles: [tools]
+    volumes:
+      - ./apps/api:/workspace:ro
+      - /var/run/docker.sock:/run/quantumguard-docker.sock
+    networks:
+      - database
+    environment:
+      <<: *api-environment
+      QG_DB_USER: quantumguard_scan_worker
+      QG_DB_PASSWORD: ${QG_SCAN_WORKER_DB_PASSWORD-}
+    entrypoint: ["python", "-m", "app.scan_dispatch", "--socket", "/run/quantumguard-docker.sock"]
 
   db-test:
     profiles: [integration]
@@ -107,7 +136,7 @@ services:
       timeout: 2s
       retries: 20
 
-  api-db-test:
+  api-db-test: &api-db-test
     <<: *api-source
     profiles: [integration]
     environment:
@@ -115,12 +144,21 @@ services:
       QG_DB_HOST: db-test
       QG_DB_NAME: quantumguard_test
       QG_DB_PASSWORD: quantumguard-test-only
-    command: ["python", "-m", "unittest", "discover", "-s", "integration"]
+    command: ["python", "-m", "unittest", "discover", "-s", "integration", "-t", "."]
     depends_on:
       db-test:
         condition: service_healthy
     networks:
       - test-database
+
+  api-dispatch-test:
+    <<: *api-db-test
+    profiles: [dispatch]
+    volumes:
+      - ./apps/api:/workspace:ro
+      - ./labs/legacy-go-app:/fixture:ro
+      - /var/run/docker.sock:/run/quantumguard-docker.sock
+    command: ["python", "-m", "unittest", "integration.test_scan_dispatch"]
 
   web:
     image: quantumguard-web:local
@@ -204,6 +242,16 @@ services:
         read_only: true
         bind:
           create_host_path: false
+
+  scanner-dispatch-fixture:
+    <<: *scanner-fixture
+    profiles: [dispatch]
+    image: quantumguard-dispatch-fixture:local
+    build:
+      context: .
+      dockerfile: services/scanner/Dockerfile
+      target: dispatch-fixture
+    volumes: []
 
 networks:
   database:

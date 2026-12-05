@@ -3,7 +3,7 @@ COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm --no-deps --pull never
 SCANNER_PYTHON := $(CURDIR)/services/scanner/internal/inventory/python_ast.py
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -14,6 +14,8 @@ help:
 		'test               Run baseline unit tests without network access' \
 		'scanner-fixture    Inventory Go crypto imports in the isolated synthetic fixture' \
 		'scanner-verify     Verify the runner policy, reference evidence and scanner contract' \
+		'scanner-dispatch-verify  Verify authorized worker dispatch in disposable PostgreSQL' \
+		'scan-console-verify  Verify the scan console with the isolated fixture and disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -46,6 +48,19 @@ scanner-fixture:
 
 scanner-verify: scanner-image
 	bash scripts/verify-scanner-fixture.sh
+
+scanner-dispatch-verify:
+	$(COMPOSE) --profile integration --profile dispatch build scanner-dispatch-fixture
+	@project=qg-b09-test-$$$$; \
+	image=$$(docker image inspect --format '{{.Id}}' quantumguard-dispatch-fixture:local) || exit 1; \
+	trap '$(COMPOSE) -p "$$project" --profile integration --profile dispatch down --timeout 5' EXIT; \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test && \
+	$(COMPOSE) -p "$$project" --profile integration --profile dispatch run -T --rm --no-deps --pull never \
+		-e "QG_TEST_SCANNER_IMAGE=$$image" api-dispatch-test
+
+scan-console-verify: web-image
+	$(COMPOSE) --profile integration --profile dispatch build scanner-dispatch-fixture
+	bash scripts/verify-scan-console.sh
 
 down:
 	$(COMPOSE) down

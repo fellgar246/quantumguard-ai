@@ -306,6 +306,13 @@ h1 { font-size: clamp(1.6rem, 2.3vw, 2rem); font-weight: 650; letter-spacing: -.
 .section-links a { padding-block: 6px; }
 .service-nav { margin: 10px 12px; }
 .registry-error { color: var(--destructive); margin-block: 10px; }
+.scan-stack { display: grid; gap: 12px; min-width: 0; }
+.scan-stack > .page-heading { margin-bottom: 4px; }
+.scan-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; min-width: 0; }
+.scan-filters label { display: grid; gap: 5px; min-width: 0; max-width: 100%; }
+.scan-filters .field { width: 100%; max-width: 100%; }
+.scan-filters p { overflow-wrap: anywhere; min-width: 0; }
+#scan-summary, #scan-attempts, #scan-results, #scan-evidence { min-width: 0; }
 
 @media (max-width: 520px) {
   .topbar-authenticated { flex-wrap: wrap; padding-block: 6px; }

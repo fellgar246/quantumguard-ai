@@ -157,6 +157,8 @@ Format = Literal[
 ]
 FORMAT_NAMES = get_args(Format)
 Protocol = Literal["ssl-2", "ssl-3", "tls-1-0", "tls-1-1", "tls-1-2", "tls-1-3"]
+AssetType = Literal["algorithm", "library", "tls_protocol", "certificate"]
+UsageLevel = Literal["declared_dependency", "imported", "observed_call", "configured"]
 
 
 class FormatCoverage(ScannerModel):
@@ -198,7 +200,7 @@ class CertificateMetadata(ScannerModel):
 
 
 class DiscoveryEvidence(ScannerModel):
-    asset_type: Literal["algorithm", "library", "tls_protocol", "certificate"]
+    asset_type: AssetType
     algorithm_id: AlgorithmID | None = None
     asset_id: Digest
     parameter_set: Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=64)] | None = None
@@ -210,7 +212,7 @@ class DiscoveryEvidence(ScannerModel):
     line_start: Line
     line_end: Line
     detection_method: Literal["ast", "manifest", "lockfile", "configuration", "certificate"]
-    usage_level: Literal["declared_dependency", "imported", "observed_call", "configured"]
+    usage_level: UsageLevel
     confidence: Literal["high", "medium", "low", "unknown"]
     rule_id: Annotated[str, Field(pattern=r"^DISC-[A-Z0-9-]{1,60}$")]
     evidence_hash: Digest
