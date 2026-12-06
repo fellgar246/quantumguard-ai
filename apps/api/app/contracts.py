@@ -12,6 +12,7 @@ from app.access import AccessError, Principal
 API_PREFIX = "/api/v1"
 CORRELATION_HEADER = "X-Correlation-ID"
 Cursor = Annotated[str, Field(min_length=1, max_length=2048)]
+Snapshot = Annotated[str, Field(pattern=r"^(commit:[a-f0-9]{40}|sha256:[a-f0-9]{64})$")]
 
 
 class CursorQuery(BaseModel):

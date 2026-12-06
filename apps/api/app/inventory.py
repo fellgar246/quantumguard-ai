@@ -12,6 +12,7 @@ from app.contracts import (
     API_PREFIX,
     Cursor,
     CursorQuery,
+    Snapshot,
     decode_text_cursor,
     encode_text_cursor,
     invalid_cursor,
@@ -21,7 +22,6 @@ from app.scans import (
     SESSION_SECURITY,
     WORKSPACE_HEADER,
     PublishedScanStatus,
-    Snapshot,
     require_readable_evidence,
     scan_access,
 )

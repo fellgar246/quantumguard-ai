@@ -19,6 +19,7 @@ from app.contracts import (
     API_PREFIX,
     Cursor,
     CursorQuery,
+    Snapshot,
     decode_text_cursor,
     decode_uuid_cursor,
     encode_text_cursor,
@@ -77,7 +78,6 @@ UtcTime = Annotated[
 ]
 ScanStatus = Literal["queued", "running", "completed", "partial", "failed", "cancelled"]
 PublishedScanStatus = Literal["completed", "partial"]
-Snapshot = Annotated[str, Field(pattern=r"^(commit:[a-f0-9]{40}|sha256:[a-f0-9]{64})$")]
 FailureCode = Literal[
     "authorization_inactive",
     "requester_not_permitted",

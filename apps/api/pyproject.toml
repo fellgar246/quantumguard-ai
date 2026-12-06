@@ -6,14 +6,18 @@ dependencies = [
     "alembic==1.20.1",
     "argon2-cffi==25.1.0",
     "fastapi==0.165.1",
+    "jsonschema==4.26.0",
     "psycopg[binary]==3.3.9",
     "pydantic==2.14.4",
+    "referencing==0.37.0",
+    "rfc3339-validator==0.1.4",  # Enables Draft 7 date-time checking.
+    "rfc3986-validator==0.1.1",  # Enables Draft 7 URI checking for JSF.
     "sqlalchemy==2.1.9",
     "uvicorn==0.55.0",
 ]
 
 [project.optional-dependencies]
-dev = ["bandit==1.9.4", "httpx2==2.18.0", "mypy==2.4.1", "ruff==0.17.6"]
+dev = ["bandit==1.9.4", "httpx2==2.18.0", "mypy==2.4.1", "ruff==0.17.6", "types-jsonschema==4.26.0.20261006"]
 
 [tool.mypy]
 strict = true

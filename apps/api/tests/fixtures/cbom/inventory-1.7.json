@@ -1,0 +1,65 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "00000000-0000-4000-8000-000000000001",
+      "bom-ref": "urn:quantumguard:application:00000000-0000-4000-8000-000000000001"
+    },
+    "properties": [
+      {"name": "quantumguard:mappingVersion", "value": "1"},
+      {"name": "quantumguard:snapshot", "value": "commit:5555555555555555555555555555555555555555"}
+    ]
+  },
+  "components": [
+    {
+      "bom-ref": "urn:quantumguard:asset:algorithm:1111111111111111111111111111111111111111111111111111111111111111",
+      "type": "cryptographic-asset",
+      "name": "ecdsa",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {"parameterSetIdentifier": "p-256"}
+      },
+      "properties": [
+        {"name": "quantumguard:keySizeBits", "value": "256"},
+        {"name": "quantumguard:purpose", "value": "signature"}
+      ]
+    },
+    {
+      "bom-ref": "urn:quantumguard:asset:certificate:4444444444444444444444444444444444444444444444444444444444444444",
+      "type": "cryptographic-asset",
+      "name": "X.509 certificate",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "notValidBefore": "2025-01-01T00:00:00Z",
+          "notValidAfter": "2027-01-01T00:00:00Z"
+        }
+      },
+      "properties": [
+        {"name": "quantumguard:certificate:isCA", "value": "false"},
+        {"name": "quantumguard:certificate:publicKeyAlgorithm", "value": "ecdsa"},
+        {"name": "quantumguard:certificate:signatureAlgorithm", "value": "ecdsa-sha256"},
+        {"name": "quantumguard:keySizeBits", "value": "256"}
+      ]
+    },
+    {
+      "bom-ref": "urn:quantumguard:asset:library:2222222222222222222222222222222222222222222222222222222222222222",
+      "type": "library",
+      "name": "pypi:cryptography"
+    },
+    {
+      "bom-ref": "urn:quantumguard:asset:tls_protocol:3333333333333333333333333333333333333333333333333333333333333333",
+      "type": "cryptographic-asset",
+      "name": "tls-1-3",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {"type": "tls", "version": "1.3"}
+      }
+    }
+  ]
+}
