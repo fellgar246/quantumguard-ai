@@ -149,6 +149,7 @@ class ScanEvidenceSource:
     finished_at: datetime
     report: ScanReportSummary
     observations: list[str]
+    authorization_active: bool
 
     def render(self) -> bytes:
         return render_cbom(
@@ -448,6 +449,7 @@ def get_scan(scan_id: UUID, request: Request) -> Scan:
 
 def read_scan_evidence_source(
     session: Session, organization_id: UUID, scan_id: UUID, *, application_id: UUID | None = None,
+    require_current_authorization: bool = False,
 ) -> ScanEvidenceSource:
     # Read scope, retention, summary and observations in one database snapshot.
     row = (
@@ -455,6 +457,7 @@ def read_scan_evidence_source(
             text("""
                 SELECT job.application_id, job.repository_id, job.snapshot, job.status, job.finished_at,
                     run.evidence_expires_at <= statement_timestamp() AS expired,
+                    current_grant.active AS authorization_active,
                     stored.scan_id IS NOT NULL AS retained, stored.summary, stored.evidence_count,
                     stored.input_manifest_digest, stored.processed_manifest_digest,
                     ARRAY(
@@ -468,10 +471,25 @@ def read_scan_evidence_source(
                 LEFT JOIN quantumguard.scan_reports AS stored
                     ON (stored.organization_id, stored.scan_id) = (job.organization_id, job.id)
                     AND run.evidence_expires_at > statement_timestamp()
+                CROSS JOIN LATERAL (SELECT EXISTS (
+                    SELECT 1 FROM quantumguard.authorizations AS grant_row
+                    WHERE (grant_row.organization_id, grant_row.application_id, grant_row.id)
+                        = (job.organization_id, job.application_id, job.authorization_id)
+                        AND grant_row.repository_id = job.repository_id
+                        AND grant_row.snapshot = job.snapshot
+                        AND grant_row.expires_at = job.authorization_expires_at
+                        AND grant_row.revoked_at IS NULL
+                        AND grant_row.expires_at > statement_timestamp()
+                ) AS active) AS current_grant
                 WHERE job.organization_id = :organization_id AND job.id = :scan_id
                     AND (CAST(:application_id AS uuid) IS NULL OR job.application_id = :application_id)
+                    AND (NOT :require_current_authorization OR current_grant.active)
                 """),
-            {"organization_id": organization_id, "scan_id": scan_id, "application_id": application_id},
+            {
+                "organization_id": organization_id, "scan_id": scan_id,
+                "application_id": application_id,
+                "require_current_authorization": require_current_authorization,
+            },
         )
         .mappings()
         .one_or_none()
@@ -487,7 +505,7 @@ def read_scan_evidence_source(
         raise RuntimeError("The published scan evidence is inconsistent.")
     return ScanEvidenceSource(
         row["application_id"], row["repository_id"], row["snapshot"], status, row["finished_at"],
-        report, row["observations"],
+        report, row["observations"], row["authorization_active"],
     )
 
 

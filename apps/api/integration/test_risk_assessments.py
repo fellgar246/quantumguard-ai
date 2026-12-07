@@ -27,7 +27,7 @@ ACTIVATIONS = "/api/v1/risk-catalog/activations"
 ACTIVE = "/api/v1/risk-catalog/active"
 
 
-class RiskAssessmentTests(ScanEvidenceTestCase, TLSScanTestCase):
+class RiskAssessmentTestCase(ScanEvidenceTestCase, TLSScanTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.catalog = load_catalog(Path("/risk-rules/catalog.v1.yaml"))
@@ -89,6 +89,8 @@ class RiskAssessmentTests(ScanEvidenceTestCase, TLSScanTestCase):
             ],
         )
 
+
+class RiskAssessmentTests(RiskAssessmentTestCase):
     def test_mixed_assessment_is_traceable_to_sources_policy_and_audit(self) -> None:
         admin, headers = self.signed_in(organization_id=self.alpha.organization_id)
         analyst, analyst_headers = self.signed_in(ANALYST_EMAIL)

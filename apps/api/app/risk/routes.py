@@ -4,7 +4,7 @@ import json
 import logging
 from datetime import date, datetime
 from time import perf_counter
-from typing import Annotated, Literal, Self, cast
+from typing import Annotated, Self, cast
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Query, Request, Response
@@ -23,23 +23,25 @@ from app.contracts import (
     encode_text_cursor,
     invalid_cursor,
 )
-from app.risk.catalog import Reference, RuleID, Severity, Version, canonical_json
+from app.risk.catalog import Version, canonical_json
 from app.risk.evaluation import (
     FindingLimitExceeded,
     InventoryCoverage,
     InventoryInput,
-    InventoryLink,
     TLSInput,
-    TLSLink,
     evaluate,
 )
+from app.risk.findings import Finding
 from app.risk.policy_store import active_policy, checked_catalog
+from app.risk.readiness_evidence import application_scope, measure_readiness
+from app.risk.readiness_history import capture_measurement
 from app.scanner_contract import Digest, ScannerReportV13
 from app.scans import (
     CSRF_HEADER,
     ORIGIN_HEADER,
     SESSION_SECURITY,
     WORKSPACE_HEADER,
+    ScanEvidenceSource,
     UtcTime,
     read_scan_evidence_source,
     scan_access,
@@ -101,27 +103,6 @@ class Assessment(BaseModel):
     tls_sources: list[AssessmentTLSSource]
     finding_count: int
     policy: PolicyActivation
-
-
-class AssessmentTLSLink(TLSLink):
-    tls_scan_id: UUID
-
-
-class Finding(Command):
-    id: Digest
-    rule_id: RuleID
-    rule_version: Version
-    category: Literal["conventional", "pqc_transition", "evidence_quality"]
-    disposition: Literal["risk", "observation", "needs_review", "control_observed"]
-    base_severity: Severity
-    rationale: str
-    recommendation_category: str
-    references: list[Reference]
-    evidence: Annotated[
-        InventoryLink | AssessmentTLSLink, Field(discriminator="source")
-    ]
-    matched_facts: dict[str, str | int]
-    observed_facts: dict[str, str | int]
 
 
 class FindingPage(Command):
@@ -205,7 +186,11 @@ def assessment_record(
     row = (
         session.execute(
             text("""
-        SELECT assessment.*, activation.version, activation.digest, activation.activated_by, activation.activated_at
+        SELECT assessment.id, assessment.application_id, assessment.requested_by, assessment.correlation_id,
+            assessment.assessed_on, assessment.created_at, assessment.input_digest, assessment.scan_id,
+            assessment.approved_snapshot, assessment.inventory_coverage, assessment.tls_sources,
+            assessment.finding_count, assessment.activation_id,
+            activation.version, activation.digest, activation.activated_by, activation.activated_at
         FROM quantumguard.risk_assessments AS assessment
         JOIN quantumguard.risk_catalog_activations AS activation
           ON (activation.organization_id, activation.id) = (assessment.organization_id, assessment.activation_id)
@@ -243,10 +228,10 @@ def assessment_inputs(
     organization: UUID,
     payload: AssessmentSubmission,
 ) -> tuple[
-    InventoryInput | None, str | None, list[TLSInput], list[AssessmentTLSSource]
+    InventoryInput | None, ScanEvidenceSource | None, list[TLSInput], list[AssessmentTLSSource]
 ]:
     inventory = None
-    snapshot = None
+    source = None
     if payload.scan_id is not None:
         source = read_scan_evidence_source(
             session,
@@ -254,7 +239,6 @@ def assessment_inputs(
             payload.scan_id,
             application_id=payload.application_id,
         )
-        snapshot = source.snapshot
         report = source.report.model_dump(
             mode="json",
             exclude={
@@ -286,7 +270,7 @@ def assessment_inputs(
         pointers.append(
             AssessmentTLSSource(tls_scan_id=job_id, attempt_id=job.attempt.id)
         )
-    return inventory, snapshot, tls, pointers
+    return inventory, source, tls, pointers
 
 
 @router.post(
@@ -300,8 +284,8 @@ def create_assessment(
 ) -> Assessment:
     started = perf_counter()
     with scan_access(request) as (session, principal):
-        application_record(session, principal, payload.application_id)
-        inventory, snapshot, tls, pointers = assessment_inputs(
+        application = application_record(session, principal, payload.application_id)
+        inventory, source, tls, pointers = assessment_inputs(
             session, principal.organization_id, payload
         )
         policy = active_policy(session, principal.organization_id)
@@ -322,15 +306,32 @@ def create_assessment(
 
         rows = cast(list[dict[str, object]], result["findings"])
         coverage = result["inventory_coverage"]
+        jobs = {
+            str(pointer.attempt_id): str(pointer.tls_scan_id) for pointer in pointers
+        }
+        for finding in rows:
+            evidence = cast(dict[str, str], finding["evidence"])
+            if evidence["source"] == "tls":
+                evidence["tls_scan_id"] = jobs[evidence["attempt_id"]]
+
+        documents = [(row["id"], canonical_json(row)) for row in rows]
+        scope = application_scope(session, principal.organization_id, application.id)
+        readiness = measure_readiness(
+            application, scope, source,
+            [Finding.model_validate_json(document) for _, document in documents],
+        )
+        measurement = capture_measurement(readiness, scope, source, catalog, timestamp.date())
         assessment_id = uuid4()
         keys = {"org": principal.organization_id, "id": assessment_id}
         session.execute(
             text("""
             INSERT INTO quantumguard.risk_assessments (
                 organization_id, id, application_id, activation_id, requested_by, correlation_id,
-                assessed_on, created_at, input_digest, scan_id, approved_snapshot, inventory_coverage, tls_sources, finding_count
+                assessed_on, created_at, input_digest, scan_id, approved_snapshot, inventory_coverage, tls_sources, finding_count,
+                readiness_measurement
             ) VALUES (:org, :id, :app, :activation, :actor, :correlation,
-                :assessed_on, :created_at, :input_digest, :scan, :snapshot, CAST(:coverage AS jsonb), CAST(:tls AS jsonb), :count)
+                :assessed_on, :created_at, :input_digest, :scan, :snapshot, CAST(:coverage AS jsonb), CAST(:tls AS jsonb), :count,
+                CAST(:measurement AS jsonb))
         """),
             {
                 **keys,
@@ -342,21 +343,15 @@ def create_assessment(
                 "created_at": timestamp,
                 "input_digest": result["input_digest"],
                 "scan": payload.scan_id,
-                "snapshot": snapshot,
+                "snapshot": source.snapshot if source is not None else None,
                 "coverage": canonical_json(coverage) if coverage is not None else None,
                 "tls": canonical_json(
                     [pointer.model_dump(mode="json") for pointer in pointers]
                 ),
                 "count": len(rows),
+                "measurement": measurement.model_dump_json(),
             },
         )
-        jobs = {
-            str(pointer.attempt_id): str(pointer.tls_scan_id) for pointer in pointers
-        }
-        for finding in rows:
-            evidence = cast(dict[str, str], finding["evidence"])
-            if evidence["source"] == "tls":
-                evidence["tls_scan_id"] = jobs[evidence["attempt_id"]]
         if rows:
             session.execute(
                 text("""
@@ -367,10 +362,10 @@ def create_assessment(
                     {
                         **keys,
                         "position": position,
-                        "digest": finding["id"],
-                        "finding": canonical_json(finding),
+                        "digest": digest,
+                        "finding": document,
                     }
-                    for position, finding in enumerate(rows, 1)
+                    for position, (digest, document) in enumerate(documents, 1)
                 ],
             )
         audit(session, request, "assessment.created", resource_id=assessment_id)

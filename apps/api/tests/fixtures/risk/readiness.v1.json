@@ -1,0 +1,71 @@
+{
+  "formula_version": "1.0.0",
+  "cases": [
+    {"name": "verified-baseline", "coverage": 10000, "score": 10000, "band": "high"},
+    {
+      "name": "critical-remains-visible-in-high-band",
+      "findings": [["urgent-governance", "governance", "critical"]],
+      "coverage": 10000, "score": 9000, "band": "high", "critical": ["urgent-governance"]
+    },
+    {
+      "name": "critical-remains-visible-without-a-score",
+      "evidence": {"inventory": [0, 0, 0]},
+      "findings": [["urgent-algorithm", "algorithm_readiness", "critical"]],
+      "coverage": 7500, "score": null, "reason": "missing_inventory_baseline", "critical": ["urgent-algorithm"]
+    },
+    {
+      "name": "both-minimums-are-inclusive",
+      "evidence": {"inventory": [8, 0, 2], "tls": [5, 0, 5], "crypto_agility": [5, 0, 5], "governance": [0, 0, 10]},
+      "coverage": 7000, "score": 7000, "band": "developing"
+    },
+    {
+      "name": "weighted-coverage-just-below-minimum",
+      "evidence": {"inventory": [8, 0, 2], "tls": [49999, 0, 50001], "crypto_agility": [5, 0, 5], "governance": [0, 0, 10]},
+      "coverage": 6999, "score": null, "reason": "insufficient_weighted_coverage"
+    },
+    {
+      "name": "inventory-just-below-minimum",
+      "evidence": {"inventory": [79999, 0, 20001]},
+      "coverage": 9499, "score": null, "reason": "insufficient_inventory_coverage"
+    },
+    {
+      "name": "known-failure-keeps-coverage-without-credit",
+      "evidence": {"inventory": [7, 1, 2], "tls": [5, 0, 5], "crypto_agility": [5, 0, 5], "governance": [0, 0, 10]},
+      "coverage": 7000, "score": 6750, "band": "developing"
+    },
+    {
+      "name": "justified-tls-exemption-renormalizes-weights",
+      "evidence": {"tls": "no_tls_endpoints", "algorithm_readiness": [5, 0, 5]},
+      "coverage": 7812, "score": 7812, "band": "developing", "applicable_weight": 80
+    },
+    {
+      "name": "applicable-dimension-without-a-baseline-keeps-its-weight",
+      "evidence": {"algorithm_readiness": [0, 0, 0]},
+      "coverage": 6500, "score": null, "reason": "insufficient_weighted_coverage"
+    },
+    {
+      "name": "high-band-boundary",
+      "evidence": {"tls": [0, 10, 0]},
+      "coverage": 10000, "score": 8000, "band": "high"
+    },
+    {
+      "name": "developing-band-boundary",
+      "evidence": {"algorithm_readiness": [0, 10, 0], "governance": [5, 5, 0]},
+      "coverage": 10000, "score": 6000, "band": "developing"
+    },
+    {
+      "name": "below-developing-band",
+      "evidence": {"algorithm_readiness": [0, 10, 0], "governance": [49999, 50001, 0]},
+      "coverage": 10000, "score": 5999, "band": "low"
+    }
+  ],
+  "risk_progression": [
+    {"findings": [], "score": 10000},
+    {"findings": [["algorithm", "algorithm_readiness", "low"]], "score": 9125},
+    {"findings": [["algorithm", "algorithm_readiness", "medium"]], "score": 8250},
+    {"findings": [["algorithm", "algorithm_readiness", "high"]], "score": 7375},
+    {"findings": [["algorithm", "algorithm_readiness", "critical"]], "score": 6500, "critical": ["algorithm"]},
+    {"findings": [["algorithm", "algorithm_readiness", "critical"], ["additional", "algorithm_readiness", "high"]], "score": 6500, "critical": ["algorithm"]},
+    {"findings": [["algorithm", "algorithm_readiness", "critical"], ["additional", "algorithm_readiness", "high"], ["tls", "tls", "medium"]], "score": 5500, "critical": ["algorithm"]}
+  ]
+}

@@ -241,6 +241,169 @@
         "title": "ApplicationPatch",
         "type": "object"
       },
+      "ApplicationReadiness": {
+        "additionalProperties": false,
+        "properties": {
+          "applicable_weight": {
+            "title": "Applicable Weight",
+            "type": "integer"
+          },
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "assessment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadinessAssessment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "band": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "developing",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          },
+          "critical_finding_count": {
+            "title": "Critical Finding Count",
+            "type": "integer"
+          },
+          "critical_finding_ids": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Critical Finding Ids",
+            "type": "array"
+          },
+          "dimensions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DimensionReadiness"
+            },
+            "propertyNames": {
+              "enum": [
+                "inventory",
+                "algorithm_readiness",
+                "tls",
+                "crypto_agility",
+                "governance"
+              ]
+            },
+            "title": "Dimensions",
+            "type": "object"
+          },
+          "formula_version": {
+            "title": "Formula Version",
+            "type": "string"
+          },
+          "insufficient_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "missing_inventory_baseline",
+                  "insufficient_inventory_coverage",
+                  "insufficient_weighted_coverage"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insufficient Reason"
+          },
+          "inventory_state": {
+            "enum": [
+              "not_assessed",
+              "scope_incomplete",
+              "unavailable",
+              "expired",
+              "retained"
+            ],
+            "title": "Inventory State",
+            "type": "string"
+          },
+          "prioritized_findings": {
+            "items": {
+              "$ref": "#/components/schemas/PrioritizedFinding"
+            },
+            "title": "Prioritized Findings",
+            "type": "array"
+          },
+          "priority_context": {
+            "$ref": "#/components/schemas/PriorityContext"
+          },
+          "priority_version": {
+            "maxLength": 32,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "title": "Priority Version",
+            "type": "string"
+          },
+          "score_basis_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Basis Points"
+          },
+          "status": {
+            "enum": [
+              "scored",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tls_fixture_endpoints": {
+            "title": "Tls Fixture Endpoints",
+            "type": "integer"
+          },
+          "weighted_coverage_basis_points": {
+            "title": "Weighted Coverage Basis Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "formula_version",
+          "dimensions",
+          "applicable_weight",
+          "weighted_coverage_basis_points",
+          "status",
+          "score_basis_points",
+          "band",
+          "insufficient_reason",
+          "critical_finding_count",
+          "critical_finding_ids",
+          "application_id",
+          "assessment",
+          "inventory_state",
+          "tls_fixture_endpoints",
+          "priority_version",
+          "priority_context",
+          "prioritized_findings"
+        ],
+        "title": "ApplicationReadiness",
+        "type": "object"
+      },
       "Assessment": {
         "properties": {
           "application_id": {
@@ -945,6 +1108,64 @@
         "title": "CoverageComparison",
         "type": "object"
       },
+      "DimensionReadiness": {
+        "additionalProperties": false,
+        "properties": {
+          "covered_units": {
+            "title": "Covered Units",
+            "type": "integer"
+          },
+          "credit_ceiling": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Ceiling"
+          },
+          "credit_denominator": {
+            "title": "Credit Denominator",
+            "type": "integer"
+          },
+          "credit_numerator": {
+            "title": "Credit Numerator",
+            "type": "integer"
+          },
+          "eligible_units": {
+            "title": "Eligible Units",
+            "type": "integer"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceCounts"
+              },
+              {
+                "$ref": "#/components/schemas/NotApplicable"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weight",
+          "evidence",
+          "covered_units",
+          "eligible_units",
+          "credit_ceiling",
+          "credit_numerator",
+          "credit_denominator"
+        ],
+        "title": "DimensionReadiness",
+        "type": "object"
+      },
       "DiscoveryEvidence": {
         "additionalProperties": false,
         "properties": {
@@ -1263,6 +1484,33 @@
           "endpoint_id"
         ],
         "title": "EndpointScope",
+        "type": "object"
+      },
+      "EvidenceCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "failed": {
+            "minimum": 0.0,
+            "title": "Failed",
+            "type": "integer"
+          },
+          "passed": {
+            "minimum": 0.0,
+            "title": "Passed",
+            "type": "integer"
+          },
+          "unknown": {
+            "minimum": 0.0,
+            "title": "Unknown",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "passed",
+          "failed",
+          "unknown"
+        ],
+        "title": "EvidenceCounts",
         "type": "object"
       },
       "EvidenceItem": {
@@ -1889,6 +2137,30 @@
         "title": "MemberChange",
         "type": "object"
       },
+      "NotApplicable": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Evidence Digest",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "no_cryptographic_usage",
+              "no_tls_endpoints"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "evidence_digest"
+        ],
+        "title": "NotApplicable",
+        "type": "object"
+      },
       "Page_Application_": {
         "properties": {
           "items": {
@@ -2042,6 +2314,146 @@
         "title": "PolicyActivation",
         "type": "object"
       },
+      "PrioritizedFinding": {
+        "additionalProperties": false,
+        "properties": {
+          "adjustments": {
+            "items": {
+              "$ref": "#/components/schemas/PriorityAdjustment"
+            },
+            "title": "Adjustments",
+            "type": "array"
+          },
+          "base_severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Base Severity",
+            "type": "string"
+          },
+          "finding_id": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "priority_points": {
+            "title": "Priority Points",
+            "type": "integer"
+          },
+          "rule_id": {
+            "pattern": "^(PQC|CRYPTO)-[0-9]{3}$",
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_version": {
+            "maxLength": 32,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "title": "Rule Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_id",
+          "rule_id",
+          "rule_version",
+          "base_severity",
+          "priority_points",
+          "adjustments"
+        ],
+        "title": "PrioritizedFinding",
+        "type": "object"
+      },
+      "PriorityAdjustment": {
+        "additionalProperties": false,
+        "properties": {
+          "factor": {
+            "enum": [
+              "high_application_criticality",
+              "critical_application",
+              "production_environment",
+              "confidential_data",
+              "restricted_data",
+              "long_confidentiality_horizon"
+            ],
+            "title": "Factor",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "factor",
+          "points"
+        ],
+        "title": "PriorityAdjustment",
+        "type": "object"
+      },
+      "PriorityContext": {
+        "additionalProperties": false,
+        "properties": {
+          "application_criticality": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Application Criticality",
+            "type": "string"
+          },
+          "assessed_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessed On"
+          },
+          "confidentiality_until": {
+            "format": "date",
+            "title": "Confidentiality Until",
+            "type": "string"
+          },
+          "exposure": {
+            "const": "unknown",
+            "default": "unknown",
+            "title": "Exposure",
+            "type": "string"
+          },
+          "production": {
+            "title": "Production",
+            "type": "boolean"
+          },
+          "sensitivity": {
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Sensitivity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessed_on",
+          "application_criticality",
+          "production",
+          "sensitivity",
+          "confidentiality_until"
+        ],
+        "title": "PriorityContext",
+        "type": "object"
+      },
       "ProblemDetails": {
         "properties": {
           "code": {
@@ -2084,6 +2496,398 @@
           "timestamp"
         ],
         "title": "ProblemDetails",
+        "type": "object"
+      },
+      "ReadinessAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "catalog_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Catalog Digest",
+            "type": "string"
+          },
+          "catalog_version": {
+            "maxLength": 32,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "title": "Catalog Version",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "input_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Input Digest",
+            "type": "string"
+          },
+          "inventory_scan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inventory Scan Id"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "input_digest",
+          "catalog_version",
+          "catalog_digest",
+          "inventory_scan_id"
+        ],
+        "title": "ReadinessAssessment",
+        "type": "object"
+      },
+      "ReadinessCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "covered_units": {
+            "minimum": 0.0,
+            "title": "Covered Units",
+            "type": "integer"
+          },
+          "eligible_units": {
+            "minimum": 0.0,
+            "title": "Eligible Units",
+            "type": "integer"
+          },
+          "not_applicable_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_cryptographic_usage",
+                  "no_tls_endpoints"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Applicable Reason"
+          },
+          "weight": {
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weight",
+          "covered_units",
+          "eligible_units",
+          "not_applicable_reason"
+        ],
+        "title": "ReadinessCoverage",
+        "type": "object"
+      },
+      "ReadinessHistoryComparison": {
+        "additionalProperties": false,
+        "properties": {
+          "delta_basis_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Basis Points"
+          },
+          "previous_assessment_id": {
+            "format": "uuid",
+            "title": "Previous Assessment Id",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "enum": [
+                "measurement_unavailable",
+                "insufficient_evidence",
+                "formula_changed",
+                "scope_changed",
+                "coverage_changed",
+                "risk_policy_changed"
+              ],
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "comparable",
+              "incompatible"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "previous_assessment_id",
+          "status",
+          "reasons",
+          "delta_basis_points"
+        ],
+        "title": "ReadinessHistoryComparison",
+        "type": "object"
+      },
+      "ReadinessHistoryEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "assessed_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Assessed At",
+            "type": "string"
+          },
+          "assessment_id": {
+            "format": "uuid",
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadinessHistoryComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "critical_finding_count": {
+            "minimum": 0.0,
+            "title": "Critical Finding Count",
+            "type": "integer"
+          },
+          "measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadinessMeasurement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "assessment_id",
+          "assessed_at",
+          "measurement",
+          "critical_finding_count"
+        ],
+        "title": "ReadinessHistoryEntry",
+        "type": "object"
+      },
+      "ReadinessHistoryPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadinessHistoryEntry"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ReadinessHistoryPage",
+        "type": "object"
+      },
+      "ReadinessMeasurement": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ReadinessCoverage"
+            },
+            "propertyNames": {
+              "enum": [
+                "inventory",
+                "algorithm_readiness",
+                "tls",
+                "crypto_agility",
+                "governance"
+              ]
+            },
+            "title": "Coverage",
+            "type": "object"
+          },
+          "coverage_profile_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Coverage Profile Digest",
+            "type": "string"
+          },
+          "critical_finding_count": {
+            "minimum": 0.0,
+            "title": "Critical Finding Count",
+            "type": "integer"
+          },
+          "formula_version": {
+            "maxLength": 32,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "title": "Formula Version",
+            "type": "string"
+          },
+          "risk_policy_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Risk Policy Digest",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "1",
+            "default": "1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "scope_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Scope Digest",
+            "type": "string"
+          },
+          "score_basis_points": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Basis Points"
+          },
+          "weighted_coverage_basis_points": {
+            "minimum": 0.0,
+            "title": "Weighted Coverage Basis Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "formula_version",
+          "score_basis_points",
+          "weighted_coverage_basis_points",
+          "coverage",
+          "scope_digest",
+          "coverage_profile_digest",
+          "risk_policy_digest",
+          "critical_finding_count"
+        ],
+        "title": "ReadinessMeasurement",
+        "type": "object"
+      },
+      "ReadinessPortfolio": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregation_version": {
+            "const": "1.0.0",
+            "default": "1.0.0",
+            "title": "Aggregation Version",
+            "type": "string"
+          },
+          "applications_with_critical_findings": {
+            "minimum": 0.0,
+            "title": "Applications With Critical Findings",
+            "type": "integer"
+          },
+          "critical_finding_count": {
+            "minimum": 0.0,
+            "title": "Critical Finding Count",
+            "type": "integer"
+          },
+          "eligible_applications": {
+            "minimum": 0.0,
+            "title": "Eligible Applications",
+            "type": "integer"
+          },
+          "formula_version": {
+            "maxLength": 32,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "title": "Formula Version",
+            "type": "string"
+          },
+          "insufficient_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_applications",
+                  "missing_scores",
+                  "incompatible_formula",
+                  "incompatible_risk_policy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insufficient Reason"
+          },
+          "measured_applications": {
+            "minimum": 0.0,
+            "title": "Measured Applications",
+            "type": "integer"
+          },
+          "score_basis_points": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Basis Points"
+          },
+          "scored_applications": {
+            "minimum": 0.0,
+            "title": "Scored Applications",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "formula_version",
+          "eligible_applications",
+          "measured_applications",
+          "scored_applications",
+          "critical_finding_count",
+          "applications_with_critical_findings",
+          "score_basis_points",
+          "insufficient_reason"
+        ],
+        "title": "ReadinessPortfolio",
         "type": "object"
       },
       "ReadinessStatus": {
@@ -4412,6 +5216,278 @@
         ]
       }
     },
+    "/api/v1/applications/{application_id}/readiness": {
+      "get": {
+        "description": "Requires an administrator or analyst in the active workspace. The latest application assessment supplies findings, including critical IDs when the score is unavailable. Prioritized findings include their original severity and versioned business context adjustments. Only currently authorized, retained evidence can contribute coverage. TLS fixtures are counted separately from operational TLS coverage. Scores and weighted coverage are in basis points (10,000 equals 100%).",
+        "operationId": "readApplicationReadiness",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationReadiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Read an application's readiness and critical findings",
+        "tags": [
+          "Application readiness"
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/readiness/history": {
+      "get": {
+        "description": "Lists immutable measurement summaries in reverse chronological order. Each comparison uses the immediately older assessment, including across page boundaries. A score change is returned only when both scores have matching formulas, scope, coverage and risk policy. The critical finding count is included even when a measurement or comparison is unavailable.",
+        "operationId": "listApplicationReadinessHistory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessHistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Read recorded application readiness with comparisons between adjacent assessments",
+        "tags": [
+          "Application readiness"
+        ]
+      }
+    },
     "/api/v1/applications/{application_id}/repositories": {
       "get": {
         "operationId": "repositories_api_v1_applications__application_id__repositories_get",
@@ -6403,6 +7479,117 @@
         "summary": "Change Member",
         "tags": [
           "Membership"
+        ]
+      }
+    },
+    "/api/v1/readiness/portfolio": {
+      "get": {
+        "description": "Requires an administrator or analyst in the active workspace. The score gives equal weight to each registered application's latest recorded score. The workspace score requires a score for every application under the current formula and the same risk policy. Application denominators and critical finding counts are available in every result.",
+        "operationId": "readReadinessPortfolio",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessPortfolio"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Read a workspace's latest recorded readiness",
+        "tags": [
+          "Application readiness"
         ]
       }
     },
