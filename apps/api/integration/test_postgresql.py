@@ -11,7 +11,9 @@ from app.settings import Settings
 
 BASE_REVISION = "0001_application_schema"
 ARTIFACT_POLICY_REVISION = "0011_audit_retention"
-HEAD_REVISION = "0012_cbom_versions"
+CBOM_REVISION = "0012_cbom_versions"
+TLS_JOBS_REVISION = "0013_tls_jobs"
+HEAD_REVISION = "0014_tls_executor"
 
 
 class PostgreSQLTests(TestCase):
@@ -40,6 +42,7 @@ class PostgreSQLTests(TestCase):
         self.assertEqual(self.scalar("SELECT '[1,2]'::vector::text"), "[1,2]")
         self.assertEqual(self.scalar("SHOW TimeZone"), "UTC")
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.cbom_versions') IS NOT NULL"))
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.tls_attempts') IS NOT NULL"))
 
     def test_previous_revision_upgrades_and_downgrades(self) -> None:
         command.upgrade(self.config, BASE_REVISION)
@@ -61,6 +64,14 @@ class PostgreSQLTests(TestCase):
         command.upgrade(self.config, "head")
         self.assertEqual(self.current_revision(), HEAD_REVISION)
         self.assertEqual(self.scalar("SELECT artifact_retention_days FROM quantumguard.organizations"), 17)
+        command.downgrade(self.config, TLS_JOBS_REVISION)
+        self.assertEqual(self.current_revision(), TLS_JOBS_REVISION)
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.tls_attempts') IS NOT NULL"))
+        command.downgrade(self.config, CBOM_REVISION)
+        self.assertFalse(self.scalar("SELECT to_regclass('quantumguard.tls_jobs') IS NOT NULL"))
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.cbom_versions') IS NOT NULL"))
+        command.upgrade(self.config, "head")
+        self.assertEqual(self.current_revision(), HEAD_REVISION)
         command.downgrade(self.config, ARTIFACT_POLICY_REVISION)
         self.assertEqual(self.current_revision(), ARTIFACT_POLICY_REVISION)
         self.assertFalse(self.scalar("SELECT to_regclass('quantumguard.cbom_versions') IS NOT NULL"))

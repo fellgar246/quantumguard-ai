@@ -1271,6 +1271,7 @@
         "title": "InventoryPage",
         "type": "object"
       },
+      "JsonValue": {},
       "LivenessStatus": {
         "properties": {
           "status": {
@@ -2127,6 +2128,617 @@
           "organization_id"
         ],
         "title": "SwitchWorkspace",
+        "type": "object"
+      },
+      "TLSAttempt": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "anyOf": [
+              {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "else": {
+                      "properties": {
+                        "certificate_chain": {
+                          "maxItems": 0
+                        },
+                        "key_establishment": {
+                          "const": "unknown"
+                        },
+                        "negotiation": {
+                          "type": "null"
+                        },
+                        "profile_capability": {
+                          "const": "unknown"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "if": {
+                      "properties": {
+                        "outcome": {
+                          "const": "verified"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "certificate_chain": {
+                          "minItems": 1
+                        },
+                        "certificate_trust": {
+                          "const": "verified"
+                        },
+                        "negotiation": {
+                          "type": "object"
+                        },
+                        "reason": {
+                          "type": "null"
+                        },
+                        "server_identity": {
+                          "const": "verified"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "outcome": {
+                          "const": "blocked"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "reason": {
+                          "enum": [
+                            "authorization_inactive",
+                            "scope_mismatch",
+                            "address_policy",
+                            "resolution_unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "outcome": {
+                          "const": "inconclusive"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "reason": {
+                          "enum": [
+                            "timeout",
+                            "handshake_failed",
+                            "certificate_verification_failed"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "outcome": {
+                          "const": "verified"
+                        }
+                      }
+                    },
+                    "then": {
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "key_establishment": {
+                              "const": "unknown"
+                            },
+                            "negotiation": {
+                              "properties": {
+                                "group": {
+                                  "type": "null"
+                                }
+                              }
+                            },
+                            "profile_capability": {
+                              "const": "unknown"
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "key_establishment": {
+                              "const": "classical_observed"
+                            },
+                            "negotiation": {
+                              "properties": {
+                                "group": {
+                                  "const": {
+                                    "id": 29,
+                                    "name": "X25519"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "key_establishment": {
+                              "const": "confirmed_hybrid"
+                            },
+                            "negotiation": {
+                              "properties": {
+                                "group": {
+                                  "const": {
+                                    "id": 4588,
+                                    "name": "X25519MLKEM768"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "key_establishment": {
+                          "enum": [
+                            "classical_observed",
+                            "confirmed_hybrid"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "else": {
+                        "properties": {
+                          "profile_capability": {
+                            "const": "not_observed"
+                          }
+                        }
+                      },
+                      "if": {
+                        "anyOf": [
+                          {
+                            "properties": {
+                              "key_establishment": {
+                                "const": "classical_observed"
+                              },
+                              "profile_id": {
+                                "const": "tls13-x25519-v1"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "key_establishment": {
+                                "const": "confirmed_hybrid"
+                              },
+                              "profile_id": {
+                                "const": "tls13-x25519mlkem768-v1"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "then": {
+                        "properties": {
+                          "profile_capability": {
+                            "const": "confirmed"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "else": {
+                      "if": {
+                        "properties": {
+                          "outcome": {
+                            "enum": [
+                              "blocked",
+                              "inconclusive"
+                            ]
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "certificate_trust": {
+                            "const": "unknown"
+                          },
+                          "server_identity": {
+                            "const": "unknown"
+                          }
+                        }
+                      }
+                    },
+                    "if": {
+                      "properties": {
+                        "reason": {
+                          "const": "certificate_verification_failed"
+                        }
+                      }
+                    },
+                    "then": {
+                      "anyOf": [
+                        {
+                          "properties": {
+                            "certificate_trust": {
+                              "const": "failed"
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "server_identity": {
+                              "const": "failed"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "properties": {
+                  "certificate_chain": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "not_after": {
+                          "format": "date-time",
+                          "pattern": "Z$",
+                          "type": "string"
+                        },
+                        "not_before": {
+                          "format": "date-time",
+                          "pattern": "Z$",
+                          "type": "string"
+                        },
+                        "signature_algorithm": {
+                          "pattern": "^[A-Za-z0-9-]{1,32}$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "signature_algorithm",
+                        "not_before",
+                        "not_after"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 8,
+                    "type": "array"
+                  },
+                  "certificate_trust": {
+                    "enum": [
+                      "verified",
+                      "failed",
+                      "unknown"
+                    ]
+                  },
+                  "handshake_authentication": {
+                    "const": "unknown"
+                  },
+                  "key_establishment": {
+                    "enum": [
+                      "classical_observed",
+                      "confirmed_hybrid",
+                      "unknown"
+                    ]
+                  },
+                  "negotiation": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "cipher_suite": {
+                            "enum": [
+                              "TLS_AES_128_GCM_SHA256",
+                              "TLS_AES_256_GCM_SHA384",
+                              "TLS_CHACHA20_POLY1305_SHA256"
+                            ]
+                          },
+                          "group": {
+                            "oneOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "const": {
+                                  "id": 29,
+                                  "name": "X25519"
+                                }
+                              },
+                              {
+                                "const": {
+                                  "id": 4588,
+                                  "name": "X25519MLKEM768"
+                                }
+                              }
+                            ]
+                          },
+                          "protocol": {
+                            "const": "TLS 1.3"
+                          }
+                        },
+                        "required": [
+                          "protocol",
+                          "cipher_suite",
+                          "group"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "observed_at": {
+                    "format": "date-time",
+                    "pattern": "Z$",
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "verified",
+                      "inconclusive",
+                      "blocked"
+                    ]
+                  },
+                  "profile_capability": {
+                    "enum": [
+                      "confirmed",
+                      "not_observed",
+                      "unknown"
+                    ]
+                  },
+                  "profile_id": {
+                    "enum": [
+                      "tls13-x25519-v1",
+                      "tls13-x25519mlkem768-v1"
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      null,
+                      "authorization_inactive",
+                      "scope_mismatch",
+                      "address_policy",
+                      "resolution_unavailable",
+                      "timeout",
+                      "handshake_failed",
+                      "certificate_verification_failed"
+                    ]
+                  },
+                  "runtime": {
+                    "pattern": "^go1\\.[0-9]+\\.[0-9]+$",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "1"
+                  },
+                  "server_identity": {
+                    "enum": [
+                      "verified",
+                      "failed",
+                      "unknown"
+                    ]
+                  },
+                  "source": {
+                    "enum": [
+                      "fixture",
+                      "authorized_endpoint"
+                    ]
+                  },
+                  "trust_bundle_id": {
+                    "pattern": "^sha256:[a-f0-9]{64}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "source",
+                  "observed_at",
+                  "profile_id",
+                  "trust_bundle_id",
+                  "runtime",
+                  "outcome",
+                  "reason",
+                  "negotiation",
+                  "key_establishment",
+                  "profile_capability",
+                  "certificate_trust",
+                  "server_identity",
+                  "handshake_authentication",
+                  "certificate_chain"
+                ],
+                "title": "QuantumGuard TLS evidence v1",
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "authorization_inactive",
+                  "requester_not_permitted",
+                  "scope_mismatch",
+                  "address_policy",
+                  "resolution_unavailable"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "invalid_tls_evidence",
+                  "tls_executor_unavailable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Finished At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "blocked",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "started_at",
+          "finished_at",
+          "failure_code",
+          "evidence"
+        ],
+        "title": "TLSAttempt",
+        "type": "object"
+      },
+      "TLSJob": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TLSAttempt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correlation_id": {
+            "format": "uuid",
+            "title": "Correlation Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "queued_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Queued At",
+            "type": "string"
+          },
+          "requested_by": {
+            "format": "uuid",
+            "title": "Requested By",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/TLSSubmission"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "completed",
+                  "blocked",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "queued",
+                "type": "string"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "id",
+          "requested_by",
+          "correlation_id",
+          "scope",
+          "status",
+          "queued_at",
+          "attempt"
+        ],
+        "title": "TLSJob",
+        "type": "object"
+      },
+      "TLSSubmission": {
+        "additionalProperties": false,
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "authorization_id": {
+            "format": "uuid",
+            "title": "Authorization Id",
+            "type": "string"
+          },
+          "endpoint_id": {
+            "format": "uuid",
+            "title": "Endpoint Id",
+            "type": "string"
+          },
+          "profile_id": {
+            "enum": [
+              "tls13-x25519-v1",
+              "tls13-x25519mlkem768-v1"
+            ],
+            "title": "Profile Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "endpoint_id",
+          "authorization_id",
+          "profile_id"
+        ],
+        "title": "TLSSubmission",
         "type": "object"
       },
       "VersionCoverage": {
@@ -5794,6 +6406,271 @@
         "summary": "Read redacted evidence for a completed or partial scan",
         "tags": [
           "Scans"
+        ]
+      }
+    },
+    "/api/v1/tls-scans": {
+      "post": {
+        "operationId": "submit_tls_scan_api_v1_tls_scans_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-CSRF",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TLSSubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TLSJob"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Submit Tls Scan",
+        "tags": [
+          "TLS scans"
+        ]
+      }
+    },
+    "/api/v1/tls-scans/{id}": {
+      "get": {
+        "operationId": "read_tls_scan_api_v1_tls_scans__id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TLSJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Read Tls Scan",
+        "tags": [
+          "TLS scans"
         ]
       }
     },

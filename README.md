@@ -68,6 +68,12 @@ The fixture runner mounts a synthetic snapshot read-only and runs without networ
 
 The CLI is `quantumguard scan --path DIRECTORY --format json --output -`. Use `--timeout` to lower the default 120-second deadline. For a new output file, use `--output FILE` outside the input directory. Exit codes are `0` for a completed report, `1` for failure without a usable report, `2` for invalid input or policy rejection and `3` for a partial report with usable coverage.
 
+## Local TLS lab
+
+After `make bootstrap`, run `make tls-executor-verify` to submit TLS jobs through the API, run the classical and hybrid profiles against synthetic services, and read the stored results from disposable PostgreSQL. The TLS executor runs in a container with network mode `none`. Its designated DNS resolver and TLS services use loopback. The worker uses a shared Unix socket and keeps database credentials outside the executor. The test removes its containers, database and socket volume on exit. [TLS evidence schema](packages/contracts/v1/tls-evidence.schema.json)
+
+With the pinned Go toolchain and a local OpenSSL executable that supports `X25519MLKEM768`, run `QG_TEST_OPENSSL=/path/to/openssl go test -v -run '^TestOpenSSLLoopbackInteroperability$' ./internal/tlscontract` from `services/scanner` to check interoperability with the synthetic loopback server.
+
 ## Evidence retention
 
 Evidence and report summaries expire 30 days after publication by default. Set an organization's policy in days with `provision evidence-retention`. Existing scan deadlines are fixed at publication. A policy of zero days expires evidence immediately.

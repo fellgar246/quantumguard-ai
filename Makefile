@@ -3,7 +3,7 @@ COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm --no-deps --pull never
 SCANNER_PYTHON := $(CURDIR)/services/scanner/internal/inventory/python_ast.py
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -16,6 +16,9 @@ help:
 		'scanner-verify     Verify the runner policy, reference evidence and scanner contract' \
 		'scanner-dispatch-verify  Verify authorized worker dispatch in disposable PostgreSQL' \
 		'scan-console-verify  Verify the scan console with the isolated fixture and disposable PostgreSQL' \
+		'tls-contract-verify  Check the TLS evidence schema with isolated loopback fixtures' \
+		'tls-persistence-verify  Verify TLS jobs with loopback evidence and disposable PostgreSQL' \
+		'tls-executor-verify  Run live DNS and TLS fixtures in a loopback-only sandbox with disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -100,6 +103,16 @@ contracts:
 	$(RUN) -T api-tools python -m app.scanner_contract schema-1.1 | diff - packages/contracts/v1/scanner-report.v1.1.schema.json
 	$(RUN) -T api-tools python -m app.scanner_contract schema-1.2 | diff - packages/contracts/v1/scanner-report.v1.2.schema.json
 	$(RUN) -T api-tools python -m app.scanner_contract schema-1.3 | diff - packages/contracts/v1/scanner-report.v1.3.schema.json
+	cmp apps/api/app/tls-evidence.schema.json packages/contracts/v1/tls-evidence.schema.json
+
+tls-contract-verify:
+	bash -o pipefail -c '$(RUN) -T scanner go test -json -count=1 ./internal/tlscontract | $(RUN) -T --volume "$(CURDIR)/scripts/check-tls-evidence.py:/check-tls-evidence.py:ro" --volume "$(CURDIR)/packages/contracts/v1/tls-evidence.schema.json:/tls-evidence.schema.json:ro" api-tools python /check-tls-evidence.py /tls-evidence.schema.json'
+
+tls-persistence-verify:
+	bash scripts/verify-tls-persistence.sh
+
+tls-executor-verify:
+	bash scripts/verify-tls-executor.sh
 
 integration:
 	@project=qg-b02-test-$$$$; \

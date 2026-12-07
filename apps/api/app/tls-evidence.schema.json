@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QuantumGuard TLS evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "source", "observed_at", "profile_id", "trust_bundle_id", "runtime",
+    "outcome", "reason", "negotiation", "key_establishment", "profile_capability",
+    "certificate_trust", "server_identity", "handshake_authentication", "certificate_chain"
+  ],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "source": { "enum": ["fixture", "authorized_endpoint"] },
+    "observed_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "profile_id": { "enum": ["tls13-x25519-v1", "tls13-x25519mlkem768-v1"] },
+    "trust_bundle_id": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "runtime": { "type": "string", "pattern": "^go1\\.[0-9]+\\.[0-9]+$" },
+    "outcome": { "enum": ["verified", "inconclusive", "blocked"] },
+    "reason": {
+      "enum": [null, "authorization_inactive", "scope_mismatch", "address_policy", "resolution_unavailable",
+        "timeout", "handshake_failed", "certificate_verification_failed"]
+    },
+    "negotiation": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["protocol", "cipher_suite", "group"],
+          "properties": {
+            "protocol": { "const": "TLS 1.3" },
+            "cipher_suite": { "enum": ["TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"] },
+            "group": {
+              "oneOf": [
+                { "type": "null" },
+                { "const": { "id": 29, "name": "X25519" } },
+                { "const": { "id": 4588, "name": "X25519MLKEM768" } }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "key_establishment": { "enum": ["classical_observed", "confirmed_hybrid", "unknown"] },
+    "profile_capability": { "enum": ["confirmed", "not_observed", "unknown"] },
+    "certificate_trust": { "enum": ["verified", "failed", "unknown"] },
+    "server_identity": { "enum": ["verified", "failed", "unknown"] },
+    "handshake_authentication": { "const": "unknown" },
+    "certificate_chain": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["signature_algorithm", "not_before", "not_after"],
+        "properties": {
+          "signature_algorithm": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,32}$" },
+          "not_before": { "type": "string", "format": "date-time", "pattern": "Z$" },
+          "not_after": { "type": "string", "format": "date-time", "pattern": "Z$" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "verified" } } },
+      "then": { "properties": {
+        "reason": { "type": "null" }, "negotiation": { "type": "object" },
+        "certificate_trust": { "const": "verified" }, "server_identity": { "const": "verified" },
+        "certificate_chain": { "minItems": 1 }
+      } },
+      "else": { "properties": {
+        "reason": { "type": "string" }, "negotiation": { "type": "null" },
+        "key_establishment": { "const": "unknown" }, "profile_capability": { "const": "unknown" },
+        "certificate_chain": { "maxItems": 0 }
+      } }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "blocked" } } },
+      "then": { "properties": { "reason": { "enum": ["authorization_inactive", "scope_mismatch", "address_policy", "resolution_unavailable"] } } }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "inconclusive" } } },
+      "then": { "properties": { "reason": { "enum": ["timeout", "handshake_failed", "certificate_verification_failed"] } } }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "verified" } } },
+      "then": {
+        "oneOf": [
+          { "properties": {
+            "negotiation": { "properties": { "group": { "type": "null" } } },
+            "key_establishment": { "const": "unknown" }, "profile_capability": { "const": "unknown" }
+          } },
+          { "properties": {
+            "negotiation": { "properties": { "group": { "const": { "id": 29, "name": "X25519" } } } },
+            "key_establishment": { "const": "classical_observed" }
+          } },
+          { "properties": {
+            "negotiation": { "properties": { "group": { "const": { "id": 4588, "name": "X25519MLKEM768" } } } },
+            "key_establishment": { "const": "confirmed_hybrid" }
+          } }
+        ]
+      }
+    },
+    {
+      "if": { "properties": { "key_establishment": { "enum": ["classical_observed", "confirmed_hybrid"] } } },
+      "then": {
+        "if": { "anyOf": [
+          { "properties": { "profile_id": { "const": "tls13-x25519-v1" }, "key_establishment": { "const": "classical_observed" } } },
+          { "properties": { "profile_id": { "const": "tls13-x25519mlkem768-v1" }, "key_establishment": { "const": "confirmed_hybrid" } } }
+        ] },
+        "then": { "properties": { "profile_capability": { "const": "confirmed" } } },
+        "else": { "properties": { "profile_capability": { "const": "not_observed" } } }
+      }
+    },
+    {
+      "if": { "properties": { "reason": { "const": "certificate_verification_failed" } } },
+      "then": { "anyOf": [
+        { "properties": { "certificate_trust": { "const": "failed" } } },
+        { "properties": { "server_identity": { "const": "failed" } } }
+      ] },
+      "else": {
+        "if": { "properties": { "outcome": { "enum": ["blocked", "inconclusive"] } } },
+        "then": { "properties": { "certificate_trust": { "const": "unknown" }, "server_identity": { "const": "unknown" } } }
+      }
+    }
+  ]
+}

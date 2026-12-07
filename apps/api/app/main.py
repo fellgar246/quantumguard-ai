@@ -26,6 +26,7 @@ from app.problems import ProblemDetails, problem_contract, problem_response
 from app.scans import SCAN_SECURITY_SCHEMES
 from app.scans import router as scans_router
 from app.settings import Settings
+from app.tls_scans import router as tls_scans_router
 
 logger = logging.getLogger("quantumguard.api")
 
@@ -80,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(
         cbom_versions_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 500, 503)
     )
+    app.include_router(tls_scans_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
 
     @app.middleware("http")
     async def correlate(
