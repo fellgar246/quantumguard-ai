@@ -13,6 +13,7 @@ from sqlalchemy import RowMapping, text
 from sqlalchemy.exc import DBAPIError
 
 from app.access import context_value
+from app.cbom.validation import validate_cbom
 from app.database import Database
 from app.provision import configure_scan_worker
 from app.scan_dispatch import ScanDispatcher
@@ -220,6 +221,20 @@ class ScanDispatchTests(ScanPersistenceTestCase):
                 (item["source_count"], item["usage_count"]) == (1, 1) for item in assets
             )
         )
+        cbom = client.get(f"{location}/cbom", headers=headers)
+        self.assertEqual(cbom.status_code, 200, cbom.text)
+        document = cbom.json()
+        validate_cbom(document)
+        self.assertCountEqual(
+            [(item["bom-ref"], item["name"]) for item in document["components"]],
+            [
+                (f"urn:quantumguard:asset:algorithm:{item['asset_id'].removeprefix('sha256:')}", item["algorithm_id"])
+                for item in observations
+            ],
+        )
+        for observation in observations:
+            self.assertNotIn(observation["path"], cbom.text)
+        self.assertEqual(client.get(f"{location}/cbom", headers=headers).content, cbom.content)
         history = client.get(
             "/api/v1/scans", headers=headers, params={"status": "completed"}
         )

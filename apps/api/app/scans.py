@@ -1,5 +1,6 @@
 """Protected scan submission, lifecycle and evidence endpoints."""
 
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -15,6 +16,8 @@ from sqlalchemy.orm import Session
 from app.access import AccessError, Principal, audit, authorized, not_found
 from app.assets import application_record
 from app.auth import Command
+from app.cbom import CBOM_MEDIA_TYPE, MAPPING_VERSION, CBOMCoverage, render_cbom
+from app.cbom.validation import SPEC_VERSION, InvalidCBOM
 from app.contracts import (
     API_PREFIX,
     Cursor,
@@ -39,6 +42,7 @@ from app.scanner_contract import (
 )
 
 router = APIRouter(prefix=f"{API_PREFIX}/scans", tags=["Scans"])
+cbom_logger = logging.getLogger("uvicorn.error.quantumguard.cbom")
 SCAN_SECURITY_SCHEMES = {
     "LocalSession": {"type": "apiKey", "in": "cookie", "name": "qg_session_local"},
     "SecureSession": {"type": "apiKey", "in": "cookie", "name": "__Host-qg_session"},
@@ -224,6 +228,19 @@ def require_readable_evidence(row: RowMapping | None) -> PublishedScanStatus:
     return cast(PublishedScanStatus, row["status"])
 
 
+def scan_report_summary(row: RowMapping) -> ScanReportSummary:
+    if row["summary"] is None:
+        raise RuntimeError("The published report summary is unavailable.")
+    return ScanReportSummary.model_validate(
+        {
+            **row["summary"],
+            "input_manifest_digest": row["input_manifest_digest"],
+            "processed_manifest_digest": row["processed_manifest_digest"],
+            "evidence_count": row["evidence_count"],
+        }
+    )
+
+
 def scan_record(session: Session, organization_id: UUID, scan_id: UUID) -> Scan:
     # Read the job, attempts and report summary in one database snapshot.
     row = (
@@ -261,18 +278,7 @@ def scan_record(session: Session, organization_id: UUID, scan_id: UUID) -> Scan:
     )
     if row is None:
         raise not_found()
-    report = None
-    if row["evidence_status"] == "available":
-        if row["summary"] is None:
-            raise RuntimeError("The published report summary is unavailable.")
-        report = ScanReportSummary.model_validate(
-            {
-                **row["summary"],
-                "input_manifest_digest": row["input_manifest_digest"],
-                "processed_manifest_digest": row["processed_manifest_digest"],
-                "evidence_count": row["evidence_count"],
-            }
-        )
+    report = scan_report_summary(row) if row["evidence_status"] == "available" else None
     return Scan.model_validate({**row, "scope": scan_scope(row), "report": report})
 
 
@@ -418,6 +424,91 @@ def create_scan(
 def get_scan(scan_id: UUID, request: Request) -> Scan:
     with scan_access(request) as (session, principal):
         return scan_record(session, principal.organization_id, scan_id)
+
+
+@router.get(
+    "/{scan_id}/cbom",
+    operation_id="downloadScanCBOM",
+    summary="Download the validated CycloneDX CBOM for a completed or partial scan",
+    description=(
+        "Requires an administrator or analyst in the active workspace. "
+        "The CBOM metadata properties include `quantumguard:scanStatus` and "
+        "`quantumguard:coverage`. The latter contains JSON with `coverage`, "
+        "`language_coverage`, and `warnings` from the retained report. "
+        "Evidence expiry makes the download unavailable, including after purge."
+    ),
+    response_class=Response,
+    responses={
+        200: {
+            "description": "CycloneDX 1.7 JSON attachment with scan status and reported coverage.",
+            "content": {CBOM_MEDIA_TYPE: {"schema": {"type": "object"}}},
+            "headers": {"Content-Disposition": {"schema": {"type": "string"}}},
+        },
+        **problem_contract(410, 500),
+    },
+    openapi_extra={"security": SESSION_SECURITY, "parameters": [WORKSPACE_HEADER]},
+)
+def download_scan_cbom(scan_id: UUID, request: Request) -> Response:
+    with scan_access(request) as (session, principal):
+        # Read scope, retention, summary and observations in one database snapshot.
+        row = (
+            session.execute(
+                text("""
+                SELECT job.application_id, job.snapshot, job.status,
+                    run.evidence_expires_at <= statement_timestamp() AS expired,
+                    stored.scan_id IS NOT NULL AS retained, stored.summary, stored.evidence_count,
+                    stored.input_manifest_digest, stored.processed_manifest_digest,
+                    ARRAY(
+                        SELECT evidence.observation::text
+                        FROM quantumguard.scan_evidence AS evidence
+                        WHERE (evidence.organization_id, evidence.scan_id) = (stored.organization_id, stored.scan_id)
+                    ) AS observations
+                FROM quantumguard.scan_jobs AS job
+                LEFT JOIN quantumguard.scan_runs AS run
+                    ON (run.organization_id, run.scan_id) = (job.organization_id, job.id)
+                LEFT JOIN quantumguard.scan_reports AS stored
+                    ON (stored.organization_id, stored.scan_id) = (job.organization_id, job.id)
+                    AND run.evidence_expires_at > statement_timestamp()
+                WHERE job.organization_id = :organization_id AND job.id = :scan_id
+                """),
+                {"organization_id": principal.organization_id, "scan_id": scan_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            raise not_found()
+        status = require_readable_evidence(row)
+        report = scan_report_summary(row)
+        if (
+            report.evidence_count != len(row["observations"])
+            or report.coverage.traversal_complete != (status == "completed")
+        ):
+            raise RuntimeError("The published CBOM inputs are inconsistent.")
+
+    correlation_id = request.state.correlation_id
+    try:
+        content = render_cbom(
+            row["application_id"],
+            row["snapshot"],
+            (DiscoveryEvidence.model_validate_json(observation) for observation in row["observations"]),
+            scan_coverage=CBOMCoverage(report.coverage, report.language_coverage, report.warnings),
+        )
+    except InvalidCBOM:
+        cbom_logger.warning(
+            "cbom_validation_failed schema_version=%s mapping_version=%s correlation_id=%s",
+            SPEC_VERSION, MAPPING_VERSION, correlation_id,
+        )
+        raise
+    cbom_logger.info(
+        "cbom_validated schema_version=%s mapping_version=%s artifact_bytes=%d correlation_id=%s",
+        SPEC_VERSION, MAPPING_VERSION, len(content), correlation_id,
+    )
+    return Response(
+        content,
+        media_type=CBOM_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="scan-{scan_id}.cbom.json"'},
+    )
 
 
 @router.get(

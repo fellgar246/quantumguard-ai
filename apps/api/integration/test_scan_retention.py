@@ -72,6 +72,7 @@ class ScanRetentionTests(ScanEvidenceTestCase):
         body = details.json()
         for result in (
             client.get(f"{scan}/evidence", headers=headers),
+            client.get(f"{scan}/cbom", headers=headers),
             client.get(
                 f"/api/v1/applications/{body['scope']['application_id']}/inventory",
                 headers=headers,
@@ -81,6 +82,7 @@ class ScanRetentionTests(ScanEvidenceTestCase):
             self.assertEqual(result.status_code, expected, result.text)
             if expected == 410:
                 self.assertEqual(result.json()["code"], "evidence_expired")
+                self.assertNotIn("Content-Disposition", result.headers)
 
     def test_organization_policy_is_fixed_when_evidence_is_published(self) -> None:
         before = self.publish(self.alpha, self.alpha_grant, [algorithm_observation(1)])
@@ -146,6 +148,7 @@ class ScanRetentionTests(ScanEvidenceTestCase):
         self.assertIsNone(before["report"])
         self.assert_evidence_status(alpha, alpha_headers, expired, 410)
         self.assert_evidence_status(beta, beta_headers, other, 410)
+        self.assertEqual(beta.get(f"{expired}/cbom", headers=beta_headers).status_code, 404)
 
         expired_id, active_id, other_id = (
             UUID(scan.rsplit("/", 1)[1]) for scan in (expired, active, other)
@@ -205,6 +208,7 @@ class ScanRetentionTests(ScanEvidenceTestCase):
             )
         self.assertEqual(alpha.get(expired, headers=alpha_headers).json(), before)
         self.assert_evidence_status(alpha, alpha_headers, expired, 410)
+        self.assertEqual(beta.get(f"{expired}/cbom", headers=beta_headers).status_code, 404)
         self.assert_evidence_status(alpha, alpha_headers, active, 200)
         self.assertEqual(
             purge_expired_evidence(self.retention_database, self.alpha.organization_id),

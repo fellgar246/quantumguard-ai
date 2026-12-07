@@ -1,7 +1,8 @@
 """Deterministic CycloneDX CBOM rendering from normalized observations."""
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
@@ -9,10 +10,27 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.cbom.validation import SCHEMA_URI, SPEC_VERSION, InvalidCBOM, validate_cbom
 from app.contracts import Snapshot
-from app.scanner_contract import DiscoveryEvidence
+from app.scanner_contract import (
+    Coverage,
+    DiscoveryEvidence,
+    DiscoveryWarning,
+    FormatCoverage,
+)
 
 MAPPING_VERSION = "1"
+CBOM_MEDIA_TYPE = "application/vnd.cyclonedx+json"
 _SNAPSHOT_ADAPTER: TypeAdapter[Snapshot] = TypeAdapter(Snapshot)
+
+
+@dataclass(frozen=True)
+class CBOMCoverage:
+    coverage: Coverage
+    language_coverage: Sequence[FormatCoverage]
+    warnings: Sequence[DiscoveryWarning]
+
+
+def _serialize(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
 
 
 def _property(name: str, value: str) -> dict[str, str]:
@@ -71,7 +89,13 @@ def _component(observation: DiscoveryEvidence) -> dict[str, Any]:
     return component
 
 
-def render_cbom(application_id: UUID, snapshot: str, observations: Iterable[DiscoveryEvidence]) -> bytes:
+def render_cbom(
+    application_id: UUID,
+    snapshot: str,
+    observations: Iterable[DiscoveryEvidence],
+    *,
+    scan_coverage: CBOMCoverage | None = None,
+) -> bytes:
     """Render a validated snapshot inventory from observations scoped by the caller."""
     try:
         snapshot = _SNAPSHOT_ADAPTER.validate_python(snapshot, strict=True)
@@ -85,6 +109,22 @@ def render_cbom(application_id: UUID, snapshot: str, observations: Iterable[Disc
         if components.setdefault(ref, component) != component:
             raise InvalidCBOM("The CBOM contains conflicting observations for one asset.")
 
+    properties = [_property("mappingVersion", MAPPING_VERSION), _property("snapshot", snapshot)]
+    if scan_coverage is not None:
+        coverage = {
+            "coverage": scan_coverage.coverage.model_dump(mode="json"),
+            "language_coverage": [
+                row.model_dump(mode="json")
+                for row in sorted(scan_coverage.language_coverage, key=lambda row: row.language)
+            ],
+            "warnings": [
+                warning.model_dump(mode="json")
+                for warning in sorted(scan_coverage.warnings, key=lambda warning: (warning.code, warning.count))
+            ],
+        }
+        status = "completed" if scan_coverage.coverage.traversal_complete else "partial"
+        properties.extend([_property("coverage", _serialize(coverage)), _property("scanStatus", status)])
+
     document = {
         "$schema": SCHEMA_URI,
         "bomFormat": "CycloneDX",
@@ -95,10 +135,9 @@ def render_cbom(application_id: UUID, snapshot: str, observations: Iterable[Disc
                 "type": "application", "name": application,
                 "bom-ref": f"urn:quantumguard:application:{application}",
             },
-            "properties": [_property("mappingVersion", MAPPING_VERSION), _property("snapshot", snapshot)],
+            "properties": sorted(properties, key=lambda prop: prop["name"]),
         },
         "components": [components[ref] for ref in sorted(components)],
     }
     validate_cbom(document)
-    serialized = json.dumps(document, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
-    return (serialized + "\n").encode("utf-8")
+    return (_serialize(document) + "\n").encode("utf-8")
