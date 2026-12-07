@@ -86,19 +86,22 @@ class TLSScanTestCase(ScanPersistenceTestCase):
         headers: dict[str, str],
         principal: Principal,
         *,
+        application_id: UUID | None = None,
         bind: bool = True,
         host: str = "service.test",
         port: int = 8443,
         profile: str = PROFILE,
         trust_bundle: str | None = None,
     ) -> dict[str, str]:
-        with self.owner.transaction() as session:
-            application = session.scalar(
-                text("""
-                SELECT id FROM quantumguard.applications WHERE organization_id = :org ORDER BY id LIMIT 1
-            """),
-                {"org": principal.organization_id},
-            )
+        application = application_id
+        if application is None:
+            with self.owner.transaction() as session:
+                application = session.scalar(
+                    text("""
+                    SELECT id FROM quantumguard.applications WHERE organization_id = :org ORDER BY id LIMIT 1
+                """),
+                    {"org": principal.organization_id},
+                )
         self.assertIsNotNone(application)
         endpoint = client.post(
             f"/api/v1/applications/{application}/endpoints",

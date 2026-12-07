@@ -51,7 +51,7 @@ class TLSJob(Command):
     attempt: TLSAttempt | None
 
 
-def tls_job(session: Session, organization: UUID, job_id: UUID) -> TLSJob:
+def tls_job(session: Session, organization: UUID, job_id: UUID, *, application_id: UUID | None = None) -> TLSJob:
     row = (
         session.execute(
             text("""
@@ -66,8 +66,9 @@ def tls_job(session: Session, organization: UUID, job_id: UUID) -> TLSJob:
         LEFT JOIN quantumguard.tls_attempts AS attempt
           ON (attempt.organization_id, attempt.job_id) = (job.organization_id, job.id)
         WHERE job.organization_id = :org AND job.id = :job
+          AND (CAST(:application_id AS uuid) IS NULL OR scope.application_id = :application_id)
     """),
-            {"org": organization, "job": job_id},
+            {"org": organization, "job": job_id, "application_id": application_id},
         )
         .mappings()
         .one_or_none()

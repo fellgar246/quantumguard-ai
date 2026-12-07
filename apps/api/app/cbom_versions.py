@@ -26,10 +26,10 @@ from app.scans import (
     SESSION_SECURITY,
     WORKSPACE_HEADER,
     PublishedScanStatus,
-    ScanCBOMSource,
+    ScanEvidenceSource,
     UtcTime,
     history_position,
-    read_scan_cbom_source,
+    read_scan_evidence_source,
     scan_access,
 )
 
@@ -141,7 +141,7 @@ def warning_counts(coverage: VersionCoverage) -> Counter[str]:
     return counts
 
 
-def storage_metadata(scan: ScanCBOMSource, scan_id: UUID) -> VersionMetadata:
+def storage_metadata(scan: ScanEvidenceSource, scan_id: UUID) -> VersionMetadata:
     report = scan.report
     return VersionMetadata(
         provenance=VersionProvenance(
@@ -212,7 +212,7 @@ def lock_publication(session: Session, namespace: int, key: str) -> None:
 def publish_version(session: Session, organization_id: UUID, scan_id: UUID) -> tuple[CBOMVersion, bool]:
     scope = {"organization_id": organization_id, "scan_id": scan_id}
     lock_publication(session, 1, f"{organization_id}/{scan_id}")
-    scan = read_scan_cbom_source(session, organization_id, scan_id)
+    scan = read_scan_evidence_source(session, organization_id, scan_id)
     linked = session.scalar(text("""
         SELECT version_id FROM quantumguard.cbom_sources
         WHERE organization_id = :organization_id AND scan_id = :scan_id

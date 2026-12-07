@@ -141,7 +141,7 @@ class ScanReportSummary(Command):
 
 
 @dataclass(frozen=True)
-class ScanCBOMSource:
+class ScanEvidenceSource:
     application_id: UUID
     repository_id: UUID
     snapshot: str
@@ -446,7 +446,9 @@ def get_scan(scan_id: UUID, request: Request) -> Scan:
         return scan_record(session, principal.organization_id, scan_id)
 
 
-def read_scan_cbom_source(session: Session, organization_id: UUID, scan_id: UUID) -> ScanCBOMSource:
+def read_scan_evidence_source(
+    session: Session, organization_id: UUID, scan_id: UUID, *, application_id: UUID | None = None,
+) -> ScanEvidenceSource:
     # Read scope, retention, summary and observations in one database snapshot.
     row = (
         session.execute(
@@ -467,8 +469,9 @@ def read_scan_cbom_source(session: Session, organization_id: UUID, scan_id: UUID
                     ON (stored.organization_id, stored.scan_id) = (job.organization_id, job.id)
                     AND run.evidence_expires_at > statement_timestamp()
                 WHERE job.organization_id = :organization_id AND job.id = :scan_id
+                    AND (CAST(:application_id AS uuid) IS NULL OR job.application_id = :application_id)
                 """),
-            {"organization_id": organization_id, "scan_id": scan_id},
+            {"organization_id": organization_id, "scan_id": scan_id, "application_id": application_id},
         )
         .mappings()
         .one_or_none()
@@ -481,8 +484,8 @@ def read_scan_cbom_source(session: Session, organization_id: UUID, scan_id: UUID
         report.evidence_count != len(row["observations"])
         or report.coverage.traversal_complete != (status == "completed")
     ):
-        raise RuntimeError("The published CBOM inputs are inconsistent.")
-    return ScanCBOMSource(
+        raise RuntimeError("The published scan evidence is inconsistent.")
+    return ScanEvidenceSource(
         row["application_id"], row["repository_id"], row["snapshot"], status, row["finished_at"],
         report, row["observations"],
     )
@@ -512,7 +515,7 @@ def read_scan_cbom_source(session: Session, organization_id: UUID, scan_id: UUID
 )
 def download_scan_cbom(scan_id: UUID, request: Request) -> Response:
     with scan_access(request) as (session, principal):
-        source = read_scan_cbom_source(session, principal.organization_id, scan_id)
+        source = read_scan_evidence_source(session, principal.organization_id, scan_id)
     correlation_id = request.state.correlation_id
     try:
         content = source.render()

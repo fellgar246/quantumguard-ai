@@ -1,0 +1,512 @@
+{
+  "$defs": {
+    "InventoryMatch": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selection_Annotated_str__FieldInfo_annotation_NoneType__required_True__metadata___PydanticGeneralMetadata_pattern____a-z0-9-__1_64________"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "asset_type": {
+          "enum": [
+            "algorithm",
+            "library",
+            "tls_protocol",
+            "certificate"
+          ],
+          "title": "Asset Type",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selection_Literal__high____medium____low____unknown___"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/app__risk__catalog__Selection_Annotated_str__StringConstraints____1"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selection_Literal__key_establishment____encryption____signature____hashing____mac____kdf____random____unknown___"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source": {
+          "const": "inventory",
+          "title": "Source",
+          "type": "string"
+        },
+        "usage_level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selection_Literal__declared_dependency____imported____observed_call____configured___"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "source",
+        "asset_type"
+      ],
+      "title": "InventoryMatch",
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": false,
+      "properties": {
+        "edition": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Edition",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Z0-9][A-Z0-9-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "location": {
+          "maxLength": 512,
+          "pattern": "^(https://[A-Za-z0-9.-]+/[^\\s]+|packages/contracts/v1/[a-z0-9][a-z0-9.-]*\\.json)$",
+          "title": "Location",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "edition",
+        "location"
+      ],
+      "title": "Reference",
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "base_severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "informational",
+            "unassessed"
+          ],
+          "title": "Base Severity",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "conventional",
+            "pqc_transition",
+            "evidence_quality"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "disposition": {
+          "enum": [
+            "risk",
+            "observation",
+            "needs_review",
+            "control_observed"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "effective_date": {
+          "format": "date",
+          "title": "Effective Date",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^(PQC|CRYPTO)-[0-9]{3}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "match": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "inventory": "#/$defs/InventoryMatch",
+                "tls": "#/$defs/TLSMatch"
+              },
+              "propertyName": "source"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/InventoryMatch"
+              },
+              {
+                "$ref": "#/$defs/TLSMatch"
+              }
+            ]
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Match",
+          "type": "array"
+        },
+        "rationale": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "recommendation_category": {
+          "enum": [
+            "replace_legacy_primitive",
+            "plan_key_establishment_transition",
+            "plan_signature_transition",
+            "verify_tls_profile",
+            "review_evidence",
+            "review_dependency",
+            "record_hybrid_observation"
+          ],
+          "title": "Recommendation Category",
+          "type": "string"
+        },
+        "reference_ids": {
+          "$ref": "#/$defs/app__risk__catalog__Selection_Annotated_str__StringConstraints____2"
+        },
+        "tests": {
+          "items": {
+            "$ref": "#/$defs/RuleTest"
+          },
+          "maxItems": 32,
+          "minItems": 2,
+          "title": "Tests",
+          "type": "array"
+        },
+        "version": {
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "category",
+        "disposition",
+        "match",
+        "base_severity",
+        "rationale",
+        "reference_ids",
+        "recommendation_category",
+        "effective_date",
+        "tests"
+      ],
+      "title": "Rule",
+      "type": "object"
+    },
+    "RuleTest": {
+      "additionalProperties": false,
+      "properties": {
+        "case": {
+          "pattern": "^[a-z][a-z0-9-]{0,63}$",
+          "title": "Case",
+          "type": "string"
+        },
+        "expect": {
+          "enum": [
+            "match",
+            "no_match"
+          ],
+          "title": "Expect",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case",
+        "expect"
+      ],
+      "title": "RuleTest",
+      "type": "object"
+    },
+    "Selection_Annotated_str__FieldInfo_annotation_NoneType__required_True__metadata___PydanticGeneralMetadata_pattern____a-z0-9-__1_64________": {
+      "items": {
+        "pattern": "^[a-z0-9-]{1,64}$",
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Selection_Literal__classical_observed____confirmed_hybrid____unknown___": {
+      "items": {
+        "enum": [
+          "classical_observed",
+          "confirmed_hybrid",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Selection_Literal__confirmed____not_observed____unknown___": {
+      "items": {
+        "enum": [
+          "confirmed",
+          "not_observed",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Selection_Literal__declared_dependency____imported____observed_call____configured___": {
+      "items": {
+        "enum": [
+          "declared_dependency",
+          "imported",
+          "observed_call",
+          "configured"
+        ],
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Selection_Literal__high____medium____low____unknown___": {
+      "items": {
+        "enum": [
+          "high",
+          "medium",
+          "low",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Selection_Literal__key_establishment____encryption____signature____hashing____mac____kdf____random____unknown___": {
+      "items": {
+        "enum": [
+          "key_establishment",
+          "encryption",
+          "signature",
+          "hashing",
+          "mac",
+          "kdf",
+          "random",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Selection_Literal__verified____failed____unknown___": {
+      "items": {
+        "enum": [
+          "verified",
+          "failed",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Selection_Literal__verified____inconclusive____blocked___": {
+      "items": {
+        "enum": [
+          "verified",
+          "inconclusive",
+          "blocked"
+        ],
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "TLSMatch": {
+      "additionalProperties": false,
+      "properties": {
+        "certificate_trust": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selection_Literal__verified____failed____unknown___"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "key_establishment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selection_Literal__classical_observed____confirmed_hybrid____unknown___"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selection_Literal__verified____inconclusive____blocked___"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "profile_capability": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selection_Literal__confirmed____not_observed____unknown___"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "server_identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selection_Literal__verified____failed____unknown___"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source": {
+          "const": "tls",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "TLSMatch",
+      "type": "object"
+    },
+    "app__risk__catalog__Selection_Annotated_str__StringConstraints____1": {
+      "items": {
+        "pattern": "^[a-z][a-z_]{0,47}$",
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "app__risk__catalog__Selection_Annotated_str__StringConstraints____2": {
+      "items": {
+        "pattern": "^[A-Z0-9][A-Z0-9-]{0,47}$",
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "references": {
+      "items": {
+        "$ref": "#/$defs/Reference"
+      },
+      "maxItems": 128,
+      "minItems": 1,
+      "title": "References",
+      "type": "array"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/Rule"
+      },
+      "maxItems": 128,
+      "minItems": 1,
+      "title": "Rules",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "version": {
+      "maxLength": 32,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "version",
+    "references",
+    "rules"
+  ],
+  "title": "Catalog",
+  "type": "object"
+}

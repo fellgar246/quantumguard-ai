@@ -84,6 +84,18 @@ After `make bootstrap`, run `make tls-executor-verify` to submit TLS jobs throug
 
 With the pinned Go toolchain and a local OpenSSL executable that supports `X25519MLKEM768`, run `QG_TEST_OPENSSL=/path/to/openssl go test -v -run '^TestOpenSSLLoopbackInteroperability$' ./internal/tlscontract` from `services/scanner` to check interoperability with the synthetic loopback server.
 
+## Risk assessments
+
+Register a validated catalog through the local provisioner after migrating PostgreSQL.
+
+```sh
+docker compose run --rm --no-deps provision risk-catalog /risk-rules/catalog.v1.yaml
+```
+
+Use the printed `version` and `digest` with `POST /api/v1/risk-catalog/activations` as a workspace administrator. `GET /api/v1/risk-catalog/active` returns the active catalog. Administrators and analysts can create an assessment with `POST /api/v1/assessments`, providing the application ID and a scan ID, TLS scan IDs, or both. The sources must belong to that application. The assessment pins the active catalog and exposes its findings through `GET /api/v1/assessments/{id}/findings`.
+
+New assessments require retained source evidence. Existing assessments preserve their rule, snapshot and evidence identifiers after source retention expires. [API contract](packages/contracts/v1/openapi.json)
+
 ## Evidence retention
 
 Evidence and report summaries expire 30 days after publication by default. Set an organization's policy in days with `provision evidence-retention`. Existing scan deadlines are fixed at publication. A policy of zero days expires evidence immediately.

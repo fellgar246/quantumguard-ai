@@ -23,6 +23,7 @@ from app.health import router as health_router
 from app.inventory import router as inventory_router
 from app.members import router as members_router
 from app.problems import ProblemDetails, problem_contract, problem_response
+from app.risk.routes import router as risk_router
 from app.scans import SCAN_SECURITY_SCHEMES
 from app.scans import router as scans_router
 from app.settings import Settings
@@ -82,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cbom_versions_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 500, 503)
     )
     app.include_router(tls_scans_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
+    app.include_router(risk_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 500, 503))
 
     @app.middleware("http")
     async def correlate(

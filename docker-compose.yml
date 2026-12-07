@@ -45,6 +45,9 @@ services:
     <<: *api-source
     profiles: [tools]
     build: apps/api
+    volumes:
+      - ./apps/api:/workspace:ro
+      - ./packages/risk-rules:/risk-rules:ro
     network_mode: none
     environment: *api-environment
     command: ["python", "-m", "unittest", "discover", "-s", "tests"]
@@ -85,6 +88,9 @@ services:
   provision:
     <<: *api-source
     profiles: [tools]
+    volumes:
+      - ./apps/api:/workspace:ro
+      - ./packages/risk-rules:/risk-rules:ro
     networks:
       - database
     environment:
@@ -139,6 +145,9 @@ services:
   api-db-test: &api-db-test
     <<: *api-source
     profiles: [integration]
+    volumes:
+      - ./apps/api:/workspace:ro
+      - ./packages/risk-rules:/risk-rules:ro
     environment:
       <<: *api-environment
       QG_DB_HOST: db-test

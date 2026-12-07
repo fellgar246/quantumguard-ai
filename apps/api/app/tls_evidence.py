@@ -16,6 +16,10 @@ _validator = Draft202012Validator(
 TLSEvidence = Annotated[dict[str, JsonValue], WithJsonSchema(EVIDENCE_SCHEMA)]
 
 
+def is_valid_tls_evidence(evidence: TLSEvidence) -> bool:
+    return _validator.is_valid(evidence)
+
+
 def valid_fixture_evidence(
     evidence: TLSEvidence, *, profile: str, trust_bundle: str
 ) -> bool:
@@ -24,5 +28,5 @@ def valid_fixture_evidence(
         and evidence.get("profile_id") == profile
         and evidence.get("trust_bundle_id") == trust_bundle
         and evidence.get("outcome") in ("verified", "inconclusive")
-        and _validator.is_valid(evidence)
+        and is_valid_tls_evidence(evidence)
     )

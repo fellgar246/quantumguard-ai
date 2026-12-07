@@ -4,6 +4,7 @@ import argparse
 import os
 import sys
 from getpass import getpass
+from pathlib import Path
 from secrets import token_urlsafe
 from uuid import UUID, uuid4
 
@@ -24,6 +25,8 @@ from app.evidence_retention import (
     set_audit_retention,
     set_evidence_retention,
 )
+from app.risk.catalog import load_catalog
+from app.risk.policy_store import register_catalog
 from app.settings import Settings
 
 
@@ -179,6 +182,8 @@ def main() -> int:
     commands.add_parser("runtime")
     commands.add_parser("scan-worker")
     commands.add_parser("scan-retention")
+    catalogs = commands.add_parser("risk-catalog")
+    catalogs.add_argument("path", type=Path)
     retention_commands = {
         "evidence-retention": set_evidence_retention,
         "audit-retention": set_audit_retention,
@@ -212,6 +217,9 @@ def main() -> int:
             database = Database(settings)
             if args.action == "demo":
                 seed_demo(database)
+            elif args.action == "risk-catalog":
+                catalog = load_catalog(args.path)
+                print(f"Registered risk catalog {catalog.version} ({register_catalog(database, catalog)}).")
             elif args.action in retention_commands:
                 retention_commands[args.action](database, args.organization_id, args.days)
                 print(f"Retention for {args.organization_id} set to {args.days} days.")
@@ -237,7 +245,7 @@ def main() -> int:
                     create_organization(
                         session, name, create_user(session, email, password)
                     )
-    except (psycopg.Error, SQLAlchemyError, ValidationError, ValueError):
+    except (OSError, psycopg.Error, SQLAlchemyError, ValidationError, ValueError):
         print(
             "Local provisioning failed. Check database settings, existing records and input.",
             file=sys.stderr,

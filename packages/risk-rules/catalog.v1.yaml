@@ -1,0 +1,232 @@
+schema_version: "1.0"
+version: "1.0.0"
+references:
+  - id: NIST-IR-8547
+    title: Transition to Post-Quantum Cryptography Standards
+    edition: Final, October 2026
+    location: https://csrc.nist.gov/pubs/ir/8547/final
+  - id: RFC-6151
+    title: MD5 and HMAC-MD5 Security Considerations
+    edition: March 2011
+    location: https://www.rfc-editor.org/rfc/rfc6151.html
+  - id: NIST-SP-800-131A-R2
+    title: Transitioning the Use of Cryptographic Algorithms and Key Lengths
+    edition: Revision 2, March 2019
+    location: https://csrc.nist.gov/pubs/sp/800/131/a/r2/final
+  - id: RFC-8446
+    title: The Transport Layer Security Protocol Version 1.3
+    edition: August 2018
+    location: https://www.rfc-editor.org/rfc/rfc8446.html
+  - id: RFC-10024
+    title: Post-Quantum Traditional Hybrid Key Agreement Mechanisms for TLS 1.3
+    edition: August 2026
+    location: https://www.rfc-editor.org/rfc/rfc10024.html
+  - id: QG-INVENTORY-1-3
+    title: Scanner report and normalized inventory evidence
+    edition: Version 1.3
+    location: packages/contracts/v1/scanner-report.v1.3.schema.json
+  - id: QG-TLS-1
+    title: TLS evidence and verification outcomes
+    edition: Version 1
+    location: packages/contracts/v1/tls-evidence.schema.json
+rules:
+  - id: PQC-001
+    version: "1.0.0"
+    category: pqc_transition
+    disposition: risk
+    match:
+      - source: inventory
+        asset_type: algorithm
+        algorithm_id: [rsa]
+        purpose: [key_establishment]
+        usage_level: [observed_call]
+        confidence: [medium, high]
+    base_severity: high
+    rationale: Static evidence identifies RSA in key establishment. Assess the confidentiality lifetime and plan a transition for the affected use.
+    reference_ids: [NIST-IR-8547, QG-INVENTORY-1-3]
+    recommendation_category: plan_key_establishment_transition
+    effective_date: 2026-12-07
+    tests:
+      - {case: rsa-key-establishment, expect: match}
+      - {case: rsa-encryption, expect: no_match}
+      - {case: rsa-import, expect: no_match}
+  - id: PQC-002
+    version: "1.0.0"
+    category: pqc_transition
+    disposition: risk
+    match:
+      - source: inventory
+        asset_type: algorithm
+        algorithm_id: [dh, ecdh, x25519]
+        purpose: [key_establishment]
+        usage_level: [observed_call]
+        confidence: [medium, high]
+    base_severity: high
+    rationale: Static evidence identifies classical Diffie–Hellman or elliptic-curve key establishment. Review the confidentiality lifetime of the protected data.
+    reference_ids: [NIST-IR-8547, QG-INVENTORY-1-3]
+    recommendation_category: plan_key_establishment_transition
+    effective_date: 2026-12-07
+    tests:
+      - {case: ecdh-key-establishment, expect: match}
+      - {case: hybrid-inventory, expect: no_match}
+  - id: PQC-003
+    version: "1.0.0"
+    category: pqc_transition
+    disposition: risk
+    match:
+      - source: inventory
+        asset_type: algorithm
+        algorithm_id: [rsa]
+        purpose: [signature]
+        operation: [sign]
+        usage_level: [observed_call]
+        confidence: [medium, high]
+    base_severity: medium
+    rationale: Static evidence identifies RSA signature generation. Assess the lifetime and migration needs of signatures produced by this use.
+    reference_ids: [NIST-IR-8547, QG-INVENTORY-1-3]
+    recommendation_category: plan_signature_transition
+    effective_date: 2026-12-07
+    tests:
+      - {case: rsa-signature, expect: match}
+      - {case: rsa-verify, expect: no_match}
+  - id: PQC-004
+    version: "1.0.0"
+    category: pqc_transition
+    disposition: risk
+    match:
+      - source: inventory
+        asset_type: algorithm
+        algorithm_id: [ecdsa, ed25519]
+        purpose: [signature]
+        operation: [sign]
+        usage_level: [observed_call]
+        confidence: [medium, high]
+    base_severity: medium
+    rationale: Static evidence identifies elliptic-curve signature generation. Assess the signature use and verifier compatibility for transition.
+    reference_ids: [NIST-IR-8547, QG-INVENTORY-1-3]
+    recommendation_category: plan_signature_transition
+    effective_date: 2026-12-07
+    tests:
+      - {case: ed25519-signature, expect: match}
+      - {case: tls-hybrid, expect: no_match}
+  - id: PQC-005
+    version: "1.0.0"
+    category: pqc_transition
+    disposition: observation
+    match:
+      - source: tls
+        outcome: [verified]
+        key_establishment: [classical_observed]
+    base_severity: informational
+    rationale: The verified handshake negotiated a classical group. This observation applies to the tested profile and leaves other profiles unassessed.
+    reference_ids: [RFC-8446, QG-TLS-1]
+    recommendation_category: verify_tls_profile
+    effective_date: 2026-12-07
+    tests:
+      - {case: tls-classical, expect: match}
+      - {case: tls-hybrid, expect: no_match}
+      - {case: tls-timeout, expect: no_match}
+  - id: PQC-006
+    version: "1.0.0"
+    category: evidence_quality
+    disposition: needs_review
+    match:
+      - source: inventory
+        asset_type: algorithm
+        purpose: [unknown]
+      - source: inventory
+        asset_type: algorithm
+        usage_level: [imported, configured]
+      - source: inventory
+        asset_type: algorithm
+        confidence: [low, unknown]
+      - source: inventory
+        asset_type: algorithm
+        algorithm_id: [md5, sha-1]
+        purpose: [hashing]
+      - source: tls
+        key_establishment: [unknown]
+    base_severity: unassessed
+    rationale: The evidence leaves a cryptographic use, security context or negotiated group unresolved. Review the observation before assigning risk or credit.
+    reference_ids: [QG-INVENTORY-1-3, QG-TLS-1]
+    recommendation_category: review_evidence
+    effective_date: 2026-12-07
+    tests:
+      - {case: rsa-import, expect: match}
+      - {case: md5-generic-hash, expect: match}
+      - {case: tls-timeout, expect: match}
+      - {case: tls-unknown-group, expect: match}
+      - {case: tls-hybrid, expect: no_match}
+      - {case: aes-encryption, expect: no_match}
+  - id: PQC-007
+    version: "1.0.0"
+    category: pqc_transition
+    disposition: control_observed
+    match:
+      - source: tls
+        outcome: [verified]
+        key_establishment: [confirmed_hybrid]
+        profile_capability: [confirmed]
+    base_severity: informational
+    rationale: The verified handshake negotiated the configured hybrid group. The observation covers key establishment for that profile. Handshake authentication remains a separate evidence field.
+    reference_ids: [RFC-10024, QG-TLS-1]
+    recommendation_category: record_hybrid_observation
+    effective_date: 2026-12-07
+    tests:
+      - {case: tls-hybrid, expect: match}
+      - {case: tls-wrong-ca, expect: no_match}
+      - {case: hybrid-inventory, expect: no_match}
+  - id: PQC-008
+    version: "1.0.0"
+    category: evidence_quality
+    disposition: needs_review
+    match:
+      - source: inventory
+        asset_type: library
+        usage_level: [declared_dependency]
+    base_severity: unassessed
+    rationale: The inventory records a declared library dependency. Verify whether the application exercises cryptographic functions from that dependency.
+    reference_ids: [QG-INVENTORY-1-3]
+    recommendation_category: review_dependency
+    effective_date: 2026-12-07
+    tests:
+      - {case: declared-library, expect: match}
+      - {case: aes-encryption, expect: no_match}
+  - id: CRYPTO-001
+    version: "1.0.0"
+    category: conventional
+    disposition: risk
+    match:
+      - source: inventory
+        asset_type: algorithm
+        algorithm_id: [md5]
+        purpose: [signature]
+        usage_level: [observed_call]
+        confidence: [medium, high]
+    base_severity: high
+    rationale: MD5 is observed in a digital-signature context that relies on collision resistance. Review the affected use and migrate to an appropriate stronger primitive.
+    reference_ids: [RFC-6151, QG-INVENTORY-1-3]
+    recommendation_category: replace_legacy_primitive
+    effective_date: 2026-12-07
+    tests:
+      - {case: md5-signature, expect: match}
+      - {case: md5-generic-hash, expect: no_match}
+  - id: CRYPTO-002
+    version: "1.0.0"
+    category: conventional
+    disposition: risk
+    match:
+      - source: inventory
+        asset_type: algorithm
+        algorithm_id: [sha-1]
+        purpose: [signature]
+        usage_level: [observed_call]
+        confidence: [medium, high]
+    base_severity: high
+    rationale: SHA-1 is observed in a digital-signature context. Review digest migration and distinguish signature generation from legacy verification.
+    reference_ids: [NIST-SP-800-131A-R2, QG-INVENTORY-1-3]
+    recommendation_category: replace_legacy_primitive
+    effective_date: 2026-12-07
+    tests:
+      - {case: sha1-signature, expect: match}
+      - {case: aes-encryption, expect: no_match}

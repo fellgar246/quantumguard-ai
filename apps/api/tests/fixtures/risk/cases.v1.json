@@ -1,0 +1,26 @@
+{
+  "inventory": {
+    "aes-encryption": {"algorithm_id": "aes", "purpose": "encryption", "operation": "encrypt", "findings": []},
+    "declared-library": {"asset_type": "library", "algorithm_id": null, "library_id": "npm:@noble/hashes", "purpose": "unknown", "operation": "unknown", "detection_method": "manifest", "usage_level": "declared_dependency", "findings": ["PQC-008"]},
+    "ecdh-key-establishment": {"algorithm_id": "ecdh", "purpose": "key_establishment", "operation": "derive", "findings": ["PQC-002"]},
+    "ed25519-signature": {"algorithm_id": "ed25519", "purpose": "signature", "operation": "sign", "findings": ["PQC-004"]},
+    "hybrid-inventory": {"algorithm_id": "x25519mlkem768", "purpose": "key_establishment", "operation": "derive", "findings": []},
+    "md5-generic-hash": {"algorithm_id": "md5", "purpose": "hashing", "operation": "hash", "findings": ["PQC-006"]},
+    "md5-signature": {"algorithm_id": "md5", "purpose": "signature", "operation": "sign", "findings": ["CRYPTO-001"]},
+    "rsa-encryption": {"algorithm_id": "rsa", "purpose": "encryption", "operation": "encrypt", "findings": []},
+    "rsa-import": {"algorithm_id": "rsa", "purpose": "unknown", "operation": "unknown", "usage_level": "imported", "findings": ["PQC-006"]},
+    "rsa-key-establishment": {"algorithm_id": "rsa", "purpose": "key_establishment", "operation": "encapsulate", "findings": ["PQC-001"]},
+    "rsa-signature": {"algorithm_id": "rsa", "purpose": "signature", "operation": "sign", "findings": ["PQC-003"]},
+    "rsa-verify": {"algorithm_id": "rsa", "purpose": "signature", "operation": "verify", "findings": []},
+    "sha1-signature": {"algorithm_id": "sha-1", "purpose": "signature", "operation": "sign", "findings": ["CRYPTO-002"]},
+    "sha1-low-confidence": {"algorithm_id": "sha-1", "purpose": "signature", "operation": "sign", "confidence": "low", "findings": ["PQC-006"]}
+  },
+  "tls": {
+    "tls-classical": {"group": {"id": 29, "name": "X25519"}, "key_establishment": "classical_observed", "findings": ["PQC-005"]},
+    "tls-hybrid": {"group": {"id": 4588, "name": "X25519MLKEM768"}, "profile_id": "tls13-x25519mlkem768-v1", "key_establishment": "confirmed_hybrid", "findings": ["PQC-007"]},
+    "tls-unknown-group": {"group": null, "findings": ["PQC-006"]},
+    "tls-timeout": {"outcome": "inconclusive", "reason": "timeout", "findings": ["PQC-006"]},
+    "tls-wrong-ca": {"profile_id": "tls13-x25519mlkem768-v1", "outcome": "inconclusive", "reason": "certificate_verification_failed", "certificate_trust": "failed", "server_identity": "verified", "findings": ["PQC-006"]},
+    "tls-blocked": {"profile_id": "tls13-x25519mlkem768-v1", "outcome": "blocked", "reason": "address_policy", "findings": ["PQC-006"]}
+  }
+}
