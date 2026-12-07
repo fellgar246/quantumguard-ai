@@ -14,14 +14,57 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.access import context_value, record_audit
 from app.auth import Email, hasher
 from app.database import Database
 from app.evidence_retention import (
+    MAX_RETENTION_DAYS,
     SCAN_RETENTION_ROLE,
+    set_artifact_retention,
     set_audit_retention,
     set_evidence_retention,
 )
 from app.settings import Settings
+
+
+def configure_cbom_export(
+    database: Database, organization_id: UUID, application_id: UUID, repository_id: UUID, user_id: UUID,
+    days: int | None,
+) -> None:
+    if days is not None and not 1 <= days <= MAX_RETENTION_DAYS:
+        raise ValueError("Export grant duration must be between 1 and 32767 days.")
+    scope = {"org": organization_id, "application": application_id, "repository": repository_id, "user_id": user_id}
+    with database.transaction() as session:
+        context_value(session, "organization", organization_id)
+        if days is None:
+            changed = session.scalar(text("""
+                DELETE FROM quantumguard.cbom_export_grants
+                WHERE (organization_id, application_id, repository_id, user_id)
+                    = (:org, :application, :repository, :user_id) RETURNING user_id
+                """), scope)
+            event = "cbom.export_revoked"
+        else:
+            changed = session.scalar(text("""
+                INSERT INTO quantumguard.cbom_export_grants
+                    (organization_id, application_id, repository_id, user_id, expires_at)
+                SELECT repo.organization_id, repo.application_id, repo.id, member.user_id,
+                    statement_timestamp() + make_interval(hours => :days * 24)
+                FROM quantumguard.repositories AS repo
+                JOIN quantumguard.memberships AS member ON member.organization_id = repo.organization_id
+                WHERE (repo.organization_id, repo.application_id, repo.id) = (:org, :application, :repository)
+                    AND member.user_id = :user_id AND member.active AND member.role IN ('admin', 'analyst')
+                ON CONFLICT (organization_id, application_id, repository_id, user_id)
+                    DO UPDATE SET expires_at = EXCLUDED.expires_at RETURNING user_id
+                """), {**scope, "days": days})
+            if changed is None:
+                raise ValueError("Select a repository and an active administrator or analyst in its organization.")
+            event = "cbom.export_granted"
+        if changed is not None:
+            record_audit(
+                session, organization_id=organization_id, actor_id=None, correlation_id=uuid4(),
+                event=event, occurred_at=session.execute(text("SELECT statement_timestamp()")).scalar_one(),
+                resource_id=repository_id,
+            )
 
 
 def configure_runtime(settings: Settings) -> None:
@@ -136,10 +179,21 @@ def main() -> int:
     commands.add_parser("runtime")
     commands.add_parser("scan-worker")
     commands.add_parser("scan-retention")
-    for action in ("evidence-retention", "audit-retention"):
+    retention_commands = {
+        "evidence-retention": set_evidence_retention,
+        "audit-retention": set_audit_retention,
+        "artifact-retention": set_artifact_retention,
+    }
+    for action in retention_commands:
         retention = commands.add_parser(action)
         retention.add_argument("organization_id", type=UUID)
         retention.add_argument("days", type=int)
+    for action in ("cbom-export-grant", "cbom-export-revoke"):
+        export = commands.add_parser(action)
+        for field in ("organization_id", "application_id", "repository_id", "user_id"):
+            export.add_argument(field, type=UUID)
+        if action == "cbom-export-grant":
+            export.add_argument("days", type=int)
     commands.add_parser("demo")
     admin = commands.add_parser("admin")
     admin.add_argument("organization")
@@ -158,14 +212,15 @@ def main() -> int:
             database = Database(settings)
             if args.action == "demo":
                 seed_demo(database)
-            elif args.action in {"evidence-retention", "audit-retention"}:
-                configure = (
-                    set_evidence_retention
-                    if args.action == "evidence-retention"
-                    else set_audit_retention
-                )
-                configure(database, args.organization_id, args.days)
+            elif args.action in retention_commands:
+                retention_commands[args.action](database, args.organization_id, args.days)
                 print(f"Retention for {args.organization_id} set to {args.days} days.")
+            elif args.action in {"cbom-export-grant", "cbom-export-revoke"}:
+                configure_cbom_export(
+                    database, args.organization_id, args.application_id, args.repository_id,
+                    args.user_id, getattr(args, "days", None),
+                )
+                print("CBOM export grant updated.")
             else:
                 name = args.organization.strip()
                 email = TypeAdapter(Email).validate_python(args.email)

@@ -18,9 +18,11 @@ export class WorkspaceError extends Error {
   }
 }
 
-export async function workspaceRequest<T>(path: string, options: {
+type RequestOptions = {
   method?: "POST" | "PATCH"; body?: object; session?: Session; signal?: AbortSignal; idempotencyKey?: string;
-} = {}): Promise<T> {
+};
+
+export async function workspaceResponse(path: string, options: RequestOptions = {}): Promise<Response> {
   const headers = new Headers();
   if (options.session) {
     headers.set("x-qg-workspace", options.session.active.organization_id);
@@ -39,6 +41,11 @@ export async function workspaceRequest<T>(path: string, options: {
       ? error.detail : "The request could not be completed.";
     throw new WorkspaceError(response.status, message);
   }
+  return response;
+}
+
+export async function workspaceRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await workspaceResponse(path, options);
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
@@ -47,9 +54,11 @@ export function workspaceFailure(error: unknown) {
   return error instanceof WorkspaceError ? error.message : "Unable to reach the workspace service. Try again.";
 }
 
+export const sessionChangeChannel = "qg-session-change";
+
 export function notifySessionChange() {
   if (typeof BroadcastChannel === "undefined") return;
-  const channel = new BroadcastChannel("qg-session-change");
+  const channel = new BroadcastChannel(sessionChangeChannel);
   channel.postMessage("changed");
   channel.close();
 }

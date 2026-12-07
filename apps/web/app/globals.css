@@ -314,6 +314,28 @@ h1 { font-size: clamp(1.6rem, 2.3vw, 2rem); font-weight: 650; letter-spacing: -.
 .scan-filters p { overflow-wrap: anywhere; min-width: 0; }
 #scan-summary, #scan-attempts, #scan-results, #scan-evidence { min-width: 0; }
 
+.cbom-stack, .cbom-stack .registry-card, .cbom-stack .scan-filters label, .cbom-comparison {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cbom-stack .field, .cbom-comparison > section, .cbom-coverage-panel { min-width: 0; }
+.cbom-comparison { display: grid; gap: 14px; border-top: 1px solid var(--border); padding-top: 14px; }
+.cbom-comparison :is(h3, h4, h5) { margin: 0 0 8px; font-weight: 600; }
+.cbom-comparison > .button { justify-self: start; }
+.cbom-coverage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cbom-coverage-panel { border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.cbom-coverage-panel p { margin: 4px 0; }
+.cbom-reasons { margin: 6px 0 10px; padding-inline-start: 22px; }
+.cbom-snapshot { overflow-wrap: anywhere; }
+.cbom-change-table { margin-block: 10px; }
+.cbom-change-table table { width: 100%; table-layout: fixed; text-align: left; font-size: .875rem; }
+.cbom-change-table :is(th, td) { padding: 7px 8px; vertical-align: top; overflow-wrap: anywhere; border-bottom: 1px solid var(--border); }
+.cbom-change-table th { background: var(--muted); }
+.cbom-change-table th:nth-child(1) { width: 30%; }
+.cbom-change-table th:nth-child(2) { width: 22%; }
+@media (max-width: 640px) {
+  .cbom-coverage-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 520px) {
   .topbar-authenticated { flex-wrap: wrap; padding-block: 6px; }
   .topbar-authenticated .topbar-actions { flex-wrap: wrap; }

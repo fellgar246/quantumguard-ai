@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated, Literal, cast
 from uuid import UUID
@@ -137,6 +138,25 @@ class ScanReportSummary(Command):
     ]
     warnings: Annotated[list[DiscoveryWarning], Field(max_length=32)]
     evidence_count: Annotated[int, Field(ge=0, le=4096)]
+
+
+@dataclass(frozen=True)
+class ScanCBOMSource:
+    application_id: UUID
+    repository_id: UUID
+    snapshot: str
+    status: PublishedScanStatus
+    finished_at: datetime
+    report: ScanReportSummary
+    observations: list[str]
+
+    def render(self) -> bytes:
+        return render_cbom(
+            self.application_id,
+            self.snapshot,
+            (DiscoveryEvidence.model_validate_json(observation) for observation in self.observations),
+            scan_coverage=CBOMCoverage(self.report.coverage, self.report.language_coverage, self.report.warnings),
+        )
 
 
 class ScanSummary(BaseModel):
@@ -426,6 +446,48 @@ def get_scan(scan_id: UUID, request: Request) -> Scan:
         return scan_record(session, principal.organization_id, scan_id)
 
 
+def read_scan_cbom_source(session: Session, organization_id: UUID, scan_id: UUID) -> ScanCBOMSource:
+    # Read scope, retention, summary and observations in one database snapshot.
+    row = (
+        session.execute(
+            text("""
+                SELECT job.application_id, job.repository_id, job.snapshot, job.status, job.finished_at,
+                    run.evidence_expires_at <= statement_timestamp() AS expired,
+                    stored.scan_id IS NOT NULL AS retained, stored.summary, stored.evidence_count,
+                    stored.input_manifest_digest, stored.processed_manifest_digest,
+                    ARRAY(
+                        SELECT evidence.observation::text
+                        FROM quantumguard.scan_evidence AS evidence
+                        WHERE (evidence.organization_id, evidence.scan_id) = (stored.organization_id, stored.scan_id)
+                    ) AS observations
+                FROM quantumguard.scan_jobs AS job
+                LEFT JOIN quantumguard.scan_runs AS run
+                    ON (run.organization_id, run.scan_id) = (job.organization_id, job.id)
+                LEFT JOIN quantumguard.scan_reports AS stored
+                    ON (stored.organization_id, stored.scan_id) = (job.organization_id, job.id)
+                    AND run.evidence_expires_at > statement_timestamp()
+                WHERE job.organization_id = :organization_id AND job.id = :scan_id
+                """),
+            {"organization_id": organization_id, "scan_id": scan_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        raise not_found()
+    status = require_readable_evidence(row)
+    report = scan_report_summary(row)
+    if (
+        report.evidence_count != len(row["observations"])
+        or report.coverage.traversal_complete != (status == "completed")
+    ):
+        raise RuntimeError("The published CBOM inputs are inconsistent.")
+    return ScanCBOMSource(
+        row["application_id"], row["repository_id"], row["snapshot"], status, row["finished_at"],
+        report, row["observations"],
+    )
+
+
 @router.get(
     "/{scan_id}/cbom",
     operation_id="downloadScanCBOM",
@@ -450,50 +512,10 @@ def get_scan(scan_id: UUID, request: Request) -> Scan:
 )
 def download_scan_cbom(scan_id: UUID, request: Request) -> Response:
     with scan_access(request) as (session, principal):
-        # Read scope, retention, summary and observations in one database snapshot.
-        row = (
-            session.execute(
-                text("""
-                SELECT job.application_id, job.snapshot, job.status,
-                    run.evidence_expires_at <= statement_timestamp() AS expired,
-                    stored.scan_id IS NOT NULL AS retained, stored.summary, stored.evidence_count,
-                    stored.input_manifest_digest, stored.processed_manifest_digest,
-                    ARRAY(
-                        SELECT evidence.observation::text
-                        FROM quantumguard.scan_evidence AS evidence
-                        WHERE (evidence.organization_id, evidence.scan_id) = (stored.organization_id, stored.scan_id)
-                    ) AS observations
-                FROM quantumguard.scan_jobs AS job
-                LEFT JOIN quantumguard.scan_runs AS run
-                    ON (run.organization_id, run.scan_id) = (job.organization_id, job.id)
-                LEFT JOIN quantumguard.scan_reports AS stored
-                    ON (stored.organization_id, stored.scan_id) = (job.organization_id, job.id)
-                    AND run.evidence_expires_at > statement_timestamp()
-                WHERE job.organization_id = :organization_id AND job.id = :scan_id
-                """),
-                {"organization_id": principal.organization_id, "scan_id": scan_id},
-            )
-            .mappings()
-            .one_or_none()
-        )
-        if row is None:
-            raise not_found()
-        status = require_readable_evidence(row)
-        report = scan_report_summary(row)
-        if (
-            report.evidence_count != len(row["observations"])
-            or report.coverage.traversal_complete != (status == "completed")
-        ):
-            raise RuntimeError("The published CBOM inputs are inconsistent.")
-
+        source = read_scan_cbom_source(session, principal.organization_id, scan_id)
     correlation_id = request.state.correlation_id
     try:
-        content = render_cbom(
-            row["application_id"],
-            row["snapshot"],
-            (DiscoveryEvidence.model_validate_json(observation) for observation in row["observations"]),
-            scan_coverage=CBOMCoverage(report.coverage, report.language_coverage, report.warnings),
-        )
+        content = source.render()
     except InvalidCBOM:
         cbom_logger.warning(
             "cbom_validation_failed schema_version=%s mapping_version=%s correlation_id=%s",

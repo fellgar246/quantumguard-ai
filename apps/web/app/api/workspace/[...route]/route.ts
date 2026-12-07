@@ -1,13 +1,17 @@
 import type { NextRequest } from "next/server";
 import { apiOrigin, sessionCookies } from "../../../../src/api-origin";
+import { cbomMediaType, cbomFilename } from "../../../../src/cbom";
 
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const routes: Record<string, RegExp> = {
-  GET: new RegExp(`^(?:auth/me|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations|inventory))?)?|scans(?:/${uuid}(?:/evidence)?)?)$`),
-  POST: new RegExp(`^(?:auth/(?:login|logout|workspace)|memberships|applications(?:/${uuid}/(?:repositories|endpoints))?|authorizations(?:/${uuid}/revoke)?|scans(?:/${uuid}/cancel)?)$`),
+  GET: new RegExp(`^(?:auth/me|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations|inventory))?)?|scans(?:/${uuid}(?:/evidence)?)?|cboms(?:/diff|/${uuid}(?:/download)?)?)$`),
+  POST: new RegExp(`^(?:auth/(?:login|logout|workspace)|memberships|applications(?:/${uuid}/(?:repositories|endpoints))?|authorizations(?:/${uuid}/revoke)?|scans(?:/${uuid}/(?:cancel|cbom-versions))?)$`),
   PATCH: new RegExp(`^(?:applications|memberships)/${uuid}$`),
 };
 const scanLocation = new RegExp(`^/api/v1/scans/(${uuid})$`);
+const cbomLocation = new RegExp(`^/api/v1/cboms/(${uuid})$`);
+const cbomPublish = new RegExp(`^scans/${uuid}/cbom-versions$`);
+const cbomDownload = new RegExp(`^cboms/(${uuid})/download$`);
 const maxBody = 16_384;
 const privateHeaders = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 
@@ -38,7 +42,8 @@ async function jsonBody(request: NextRequest) {
 async function forward(request: NextRequest, context: RouteContext<"/api/workspace/[...route]">) {
   const route = (await context.params).route.join("/");
   if (!routes[request.method]?.test(route)) return error(404, "not_found", "The requested resource was not found.");
-  const headers = new Headers({ Accept: "application/json, application/problem+json" });
+  const download = request.method === "GET" ? cbomDownload.exec(route) : null;
+  const headers = new Headers({ Accept: `${download ? cbomMediaType : "application/json"}, application/problem+json` });
   for (const name of ["origin", "content-type", "x-qg-csrf", "x-qg-workspace", "x-qg-login"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
@@ -76,6 +81,19 @@ async function forward(request: NextRequest, context: RouteContext<"/api/workspa
     if (createsScan && result.status === 202) {
       const location = scanLocation.exec(result.headers.get("location") ?? "");
       if (location) responseHeaders.set("Location", `/api/workspace/scans/${location[1]}`);
+    }
+    if (request.method === "POST" && cbomPublish.test(route) && (result.status === 200 || result.status === 201)) {
+      const location = cbomLocation.exec(result.headers.get("location") ?? "");
+      if (location) responseHeaders.set("Location", `/api/workspace/cboms/${location[1]}`);
+    }
+    if (download && result.ok) {
+      const disposition = `attachment; filename="${cbomFilename(download[1])}"`;
+      if (result.status !== 200 || result.headers.get("content-type") !== cbomMediaType ||
+          result.headers.get("content-disposition") !== disposition) {
+        await result.body?.cancel();
+        return error(502, "invalid_cbom_response", "The CBOM download could not be verified.");
+      }
+      responseHeaders.set("Content-Disposition", disposition);
     }
     for (const cookie of result.headers.getSetCookie()) {
       if (sessionCookies.some((name) => cookie.startsWith(`${name}=`))) responseHeaders.append("Set-Cookie", cookie);

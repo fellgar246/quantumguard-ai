@@ -84,17 +84,22 @@ export function ApplicationForm({ record, onSave }: { record?: Application; onSa
   </ScopedForm>;
 }
 
-export function usePagedRecord<T>(path: string, revision: number) {
+export function usePagedRecord<T>(path: string, revision: number, options: { initialCursor?: string; label?: string } = {}) {
   const [history, setHistory] = useState<string[]>([]);
-  const cursor = history.at(-1);
+  const [initialCursor, setInitialCursor] = useState(options.initialCursor);
+  const cursor = history.at(-1) ?? initialCursor;
   const separator = path.includes("?") ? "&" : "?";
   const result = useRecord<Page<T>>(cursor ? `${path}${separator}cursor=${encodeURIComponent(cursor)}` : path, revision);
   const next = result?.value?.next_cursor;
   return {
     result,
-    reset: () => setHistory([]),
-    controls: (history.length > 0 || next) && <nav className="pagination" aria-label="Result pages">
-      <Button disabled={!history.length} onClick={() => setHistory((pages) => pages.slice(0, -1))}>Previous</Button>
+    cursor,
+    reset: () => { setHistory([]); setInitialCursor(undefined); },
+    controls: (cursor || next) && <nav className="pagination" aria-label={options.label ?? "Result pages"}>
+      <Button disabled={!cursor} onClick={() => {
+        if (history.length) setHistory((pages) => pages.slice(0, -1));
+        else setInitialCursor(undefined);
+      }}>{initialCursor && !history.length ? "First page" : "Previous"}</Button>
       <Button disabled={!next} onClick={() => { if (next) setHistory((pages) => [...pages, next]); }}>Next</Button>
     </nav>,
   };

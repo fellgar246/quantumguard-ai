@@ -1,4 +1,4 @@
-"""Manage evidence retention and purge expired reports for one organization."""
+"""Manage retention and purge expired data for one organization."""
 
 import argparse
 import sys
@@ -42,6 +42,37 @@ AUDIT_PURGE = text("""
     )
     SELECT count(*) FROM removed
     """)
+CBOM_PAYLOAD_PURGE = text("""
+    WITH due AS (
+        SELECT payload.organization_id, payload.version_id FROM quantumguard.cbom_payloads AS payload
+        JOIN quantumguard.cbom_versions AS version
+            ON (version.organization_id, version.id) = (payload.organization_id, payload.version_id)
+        WHERE payload.organization_id = :org AND version.expires_at <= :cutoff
+        ORDER BY version.expires_at, payload.version_id LIMIT :batch_size FOR UPDATE OF payload SKIP LOCKED
+    ), removed AS (
+        DELETE FROM quantumguard.cbom_payloads AS payload USING due
+        WHERE (payload.organization_id, payload.version_id) = (due.organization_id, due.version_id)
+        RETURNING 1
+    )
+    SELECT count(*) FROM removed
+    """)
+CBOM_MARKER_PURGE = text("""
+    WITH due AS (
+        SELECT version.organization_id, version.id FROM quantumguard.cbom_versions AS version
+        WHERE version.organization_id = :org AND version.marker_expires_at <= :cutoff
+          AND NOT EXISTS (SELECT 1 FROM quantumguard.cbom_payloads AS payload
+              WHERE (payload.organization_id, payload.version_id) = (version.organization_id, version.id))
+          AND NOT EXISTS (SELECT 1 FROM quantumguard.cbom_sources AS source
+              WHERE (source.organization_id, source.version_id) = (version.organization_id, version.id)
+                AND source.evidence_expires_at > :cutoff)
+        ORDER BY version.marker_expires_at, version.id LIMIT :batch_size FOR UPDATE OF version SKIP LOCKED
+    ), removed AS (
+        DELETE FROM quantumguard.cbom_versions AS version USING due
+        WHERE (version.organization_id, version.id) = (due.organization_id, due.id)
+        RETURNING 1
+    )
+    SELECT count(*) FROM removed
+    """)
 
 
 def set_evidence_retention(
@@ -70,6 +101,18 @@ def set_audit_retention(database: Database, organization_id: UUID, days: int) ->
     )
 
 
+def set_artifact_retention(database: Database, organization_id: UUID, days: int) -> None:
+    set_retention(
+        database,
+        organization_id,
+        days,
+        text("""
+        UPDATE quantumguard.organizations SET artifact_retention_days = :days
+        WHERE id = :org RETURNING id
+        """),
+    )
+
+
 def set_retention(
     database: Database, organization_id: UUID, days: int, command: TextClause
 ) -> None:
@@ -88,6 +131,12 @@ def purge_expired_evidence(database: Database, organization_id: UUID) -> int:
 
 def purge_expired_audit(database: Database, organization_id: UUID) -> int:
     return purge_expired(database, organization_id, AUDIT_PURGE)
+
+
+def purge_expired_cboms(database: Database, organization_id: UUID) -> tuple[int, int]:
+    payloads = purge_expired(database, organization_id, CBOM_PAYLOAD_PURGE)
+    markers = purge_expired(database, organization_id, CBOM_MARKER_PURGE)
+    return payloads, markers
 
 
 def purge_expired(
@@ -117,9 +166,11 @@ def purge_expired(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("organization_id", type=UUID)
-    parser.add_argument(
+    kind = parser.add_mutually_exclusive_group()
+    kind.add_argument(
         "--audit", action="store_true", help="Purge expired audit events."
     )
+    kind.add_argument("--cbom", action="store_true", help="Purge expired CBOM payloads and version markers.")
     args = parser.parse_args()
     database = None
     try:
@@ -127,8 +178,14 @@ def main() -> int:
         if settings.db_user != SCAN_RETENTION_ROLE:
             parser.error(f"QG_DB_USER must be {SCAN_RETENTION_ROLE}.")
         database = Database(settings)
-        operation = purge_expired_audit if args.audit else purge_expired_evidence
-        purged = operation(database, args.organization_id)
+        if args.cbom:
+            payloads, markers = purge_expired_cboms(database, args.organization_id)
+            print(f"Purged {payloads} CBOM payloads and {markers} version markers for organization {args.organization_id}.")
+        else:
+            operation = purge_expired_audit if args.audit else purge_expired_evidence
+            purged = operation(database, args.organization_id)
+            records = "audit events" if args.audit else "scan reports"
+            print(f"Purged {purged} {records} for organization {args.organization_id}.")
     except (ValueError, SQLAlchemyError):
         print(
             "Retention purge failed. Check the retention role and database configuration.",
@@ -138,8 +195,6 @@ def main() -> int:
     finally:
         if database is not None:
             database.engine.dispose()
-    records = "audit events" if args.audit else "scan reports"
-    print(f"Purged {purged} {records} for organization {args.organization_id}.")
     return 0
 
 

@@ -15,6 +15,7 @@ SCHEMA_FILENAME = f"bom-{SPEC_VERSION}.schema.json"
 SCHEMA_URI = f"http://cyclonedx.org/schema/{SCHEMA_FILENAME}"
 SCHEMA_DIR = Path(__file__).parent / "schema" / SPEC_VERSION
 SCHEMA_FILES = (SCHEMA_FILENAME, "cryptography-defs.schema.json", "jsf-0.82.schema.json", "spdx.schema.json")
+SCHEMA_BUNDLE_DIGEST = "sha256:87a42be01666adfdc79d37f2038e09b076df20a93860fe586f55883cab1581e4"
 
 
 class InvalidCBOM(ValueError):
@@ -37,6 +38,10 @@ def _schema_validator() -> Draft7Validator:
         if schema["$id"] != f"http://cyclonedx.org/schema/{filename}":
             raise RuntimeError("A vendored CycloneDX schema has an unexpected identifier.")
         schemas[filename] = schema
+
+    bundle = json.dumps({name: f"sha256:{checksums[name]}" for name in SCHEMA_FILES}, sort_keys=True, separators=(",", ":"))
+    if f"sha256:{sha256(bundle.encode()).hexdigest()}" != SCHEMA_BUNDLE_DIGEST:
+        raise RuntimeError("The vendored CycloneDX schema bundle does not match its profile.")
 
     registry: Registry[Any] = Registry().with_resources(
         (schema["$id"], Resource.from_contents(schema)) for schema in schemas.values()

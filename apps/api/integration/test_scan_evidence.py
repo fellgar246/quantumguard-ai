@@ -63,6 +63,7 @@ class ScanEvidenceTestCase(ScanPersistenceTestCase):
         observations: list[dict[str, object]],
         *,
         status: Literal["completed", "partial"] = "completed",
+        registry_digest: str = ALGORITHM_ASSET,
     ) -> str:
         scan_id = self.submit(principal, grant, str(uuid4())).scan_id
         worker = ScanWorker(self.worker_database, principal.organization_id)
@@ -80,7 +81,7 @@ class ScanEvidenceTestCase(ScanPersistenceTestCase):
                     "snapshot_id": CERTIFICATE_ASSET,
                     "config_hash": ALGORITHM_ASSET,
                     "registry_version": "1.0.0",
-                    "registry_digest": ALGORITHM_ASSET,
+                    "registry_digest": registry_digest,
                     "started_at": "2025-01-01T00:00:00Z",
                     "duration_ms": 1,
                     "status": status,

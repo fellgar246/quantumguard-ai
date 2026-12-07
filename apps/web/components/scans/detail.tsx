@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { type CBOMVersion, versionFilters } from "../../src/cbom";
 import { type Scan, scanActive, scanLabels, utcLabel } from "../../src/scans";
 import { workspaceRequest } from "../../src/workspace";
 import { PageHeading } from "../layout/page-heading";
@@ -94,6 +96,8 @@ function ScanDetailContent({ id, historyHref }: { id: string; historyHref: strin
         {canCancel && <Button disabled={busy} onClick={() => { void cancel(); }}>
           {busy ? "Requesting cancellation…" : "Cancel scan"}
         </Button>}
+        {scan.evidence_status === "available" && scan.report && (scan.status === "completed" || scan.status === "partial") &&
+          <PublishScanCBOM id={scan.id} />}
         <dl className="evidence-details">
           <div><dt>Scan ID</dt><dd><code>{scan.id}</code></dd></div>
           <div><dt>Application</dt><dd><Link href={`/applications/${scan.scope.application_id}`} prefetch={false}>
@@ -126,6 +130,35 @@ function ScanDetailContent({ id, historyHref }: { id: string; historyHref: strin
           </p></RegistryCard>}
       </div>
     </>}
+  </div>;
+}
+
+function PublishScanCBOM({ id }: { id: string }) {
+  const session = useWorkspace();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  async function publish() {
+    if (pending.current) return;
+    const request = new AbortController();
+    pending.current = request;
+    setBusy(true);
+    setError("");
+    try {
+      const version = await workspaceRequest<CBOMVersion>(`scans/${id}/cbom-versions`, { method: "POST", session, signal: request.signal });
+      if (!request.signal.aborted) router.push(`/cbom/${version.id}?${versionFilters(version.application_id, version.repository_id)}`);
+    } catch (cause) {
+      if (!request.signal.aborted) { setError(handleWorkspaceError(cause)); setBusy(false); }
+    } finally {
+      pending.current = null;
+    }
+  }
+  return <div>
+    <Button disabled={busy} onClick={() => { void publish(); }}>{busy ? "Publishing CBOM…" : "Publish CBOM"}</Button>
+    {error && <p className="registry-error" role="alert">{error}</p>}
   </div>;
 }
 

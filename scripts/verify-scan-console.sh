@@ -59,4 +59,7 @@ if [[ "$ready" != true ]]; then
   docker logs "$project-web"
   exit 1
 fi
-(cd apps/web && npm run test:e2e -- scans.spec.ts workspace.spec.ts)
+if [[ "$#" -eq 0 ]]; then
+  set -- scans.spec.ts workspace.spec.ts cbom.spec.ts
+fi
+(cd apps/web && npm run test:e2e -- "$@")

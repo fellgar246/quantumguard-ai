@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { AppShell } from "../layout/app-shell";
 import { AsyncBoundary } from "../shared/async-boundary";
 import { Button, Select } from "../ui/primitives";
-import { notifySessionChange, type Session, WorkspaceError, workspaceFailure, workspaceRequest } from "../../src/workspace";
+import { notifySessionChange, sessionChangeChannel, type Session, WorkspaceError, workspaceFailure, workspaceRequest } from "../../src/workspace";
 
 const SessionContext = createContext<Session | null>(null);
 
@@ -32,7 +32,7 @@ export function WorkspaceBoundary({ route, section, children }: { route: string;
     const conceal = () => { if (content.current) content.current.hidden = true; };
     const revalidate = () => { conceal(); window.location.replace("/applications"); };
     const restore = (event: PageTransitionEvent) => { if (event.persisted) revalidate(); };
-    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("qg-session-change") : null;
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(sessionChangeChannel) : null;
     channel?.addEventListener("message", revalidate);
     window.addEventListener("pagehide", conceal);
     window.addEventListener("pageshow", restore);

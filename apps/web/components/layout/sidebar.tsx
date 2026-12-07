@@ -29,7 +29,8 @@ export function SidebarNav({ activeRoute, authenticated = false, scansAvailable 
           <ul>
             {group.items.map(({ label, icon: Icon, href }) => {
               const route = href ?? (label === "Applications" && authenticated ? "/applications"
-                : label === "Scans" && scansAvailable ? "/scans" : undefined);
+                : label === "Scans" && scansAvailable ? "/scans"
+                : label === "CBOM explorer" && scansAvailable ? "/cbom" : undefined);
               return (
               <li key={label}>
                 {route ? (

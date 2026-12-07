@@ -29,7 +29,7 @@ class CBOMCoverage:
     warnings: Sequence[DiscoveryWarning]
 
 
-def _serialize(value: object) -> str:
+def canonical_json(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
 
 
@@ -123,7 +123,7 @@ def render_cbom(
             ],
         }
         status = "completed" if scan_coverage.coverage.traversal_complete else "partial"
-        properties.extend([_property("coverage", _serialize(coverage)), _property("scanStatus", status)])
+        properties.extend([_property("coverage", canonical_json(coverage)), _property("scanStatus", status)])
 
     document = {
         "$schema": SCHEMA_URI,
@@ -140,4 +140,4 @@ def render_cbom(
         "components": [components[ref] for ref in sorted(components)],
     }
     validate_cbom(document)
-    return (_serialize(document) + "\n").encode("utf-8")
+    return (canonical_json(document) + "\n").encode("utf-8")

@@ -16,6 +16,7 @@ from starlette.responses import Response
 from app.access import AccessError, audit_denial
 from app.assets import router as assets_router
 from app.auth import router as auth_router
+from app.cbom_versions import router as cbom_versions_router
 from app.contracts import API_PREFIX, CORRELATION_HEADER
 from app.database import Database
 from app.health import router as health_router
@@ -75,6 +76,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(
         inventory_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 503)
+    )
+    app.include_router(
+        cbom_versions_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 500, 503)
     )
 
     @app.middleware("http")

@@ -82,4 +82,17 @@ docker compose run --rm --no-deps scan-retention "$ORG_ID"
 
 The last command purges due reports and their observations in bounded batches for that organization. It can be rerun to pick up any reports locked by another purge. Expired evidence and inventory requests return `410 evidence_expired`. Scan status, attempts and the original deadline remain readable after purging.
 
-Organization audit events have a 90-day default. Set their publication policy with `provision audit-retention "$ORG_ID" DAYS` and purge due events separately with `scan-retention "$ORG_ID" --audit`. Artifact retention defaults to 30 days for artifact publishers.
+Organization audit events have a 90-day default. Set their publication policy with `provision audit-retention "$ORG_ID" DAYS` and purge due events separately with `scan-retention "$ORG_ID" --audit`.
+
+### Stored CBOM versions
+
+An administrator or analyst can select **Publish CBOM** on a completed or partial scan with retained evidence. **CBOM explorer** lists versions by application and repository and compares coverage separately from observed asset changes. The API publication route is `POST /api/v1/scans/{scan_id}/cbom-versions`. It returns an immutable version ID. Viewing or downloading stored artifact contents requires a separate, expiring export grant for the member and repository. Use the local provisioner to manage artifact retention and export access.
+
+```sh
+docker compose run --rm --no-deps provision artifact-retention "$ORG_ID" 30
+docker compose run --rm --no-deps provision cbom-export-grant "$ORG_ID" "$APP_ID" "$REPOSITORY_ID" "$USER_ID" 7
+docker compose run --rm --no-deps provision cbom-export-revoke "$ORG_ID" "$APP_ID" "$REPOSITORY_ID" "$USER_ID"
+docker compose run --rm --no-deps scan-retention "$ORG_ID" --cbom
+```
+
+The artifact deadline defaults to 30 days and is fixed at first publication. A zero-day policy disables new version storage. `--cbom` purges expired content and then removes expiry markers whose replay-protection windows have ended. The scan evidence and audit purge commands have their own deadlines and targets.
