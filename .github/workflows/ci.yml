@@ -29,6 +29,10 @@ jobs:
         run: make bootstrap
       - name: Check source and run tests
         run: make lint typecheck test contracts scanner-verify
+      - name: Verify the synthetic TLS lab
+        env:
+          LAB_PLATFORM: linux/${{ matrix.arch }}
+        run: make lab-build lab
       - name: Verify local database
         run: make integration up smoke recovery
       - name: Set up Node for browser checks
@@ -48,6 +52,11 @@ jobs:
           npm run test:e2e
       - name: Check security gates
         run: make security security-negative
+      - name: Clean up the TLS lab
+        if: always()
+        env:
+          LAB_PLATFORM: linux/${{ matrix.arch }}
+        run: make lab-clean
       - name: Stop local services
         if: always()
         run: make down

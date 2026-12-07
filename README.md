@@ -70,6 +70,16 @@ The CLI is `quantumguard scan --path DIRECTORY --format json --output -`. Use `-
 
 ## Local TLS lab
 
+Build and run the opt-in lab with Docker Buildx. The lab image pins Go 1.26.11 and OpenSSL 3.5.10 by digest. Each run creates synthetic certificates, exercises classical `X25519` and hybrid `X25519MLKEM768` on loopback, and checks incompatible groups, trust and server identity.
+
+```sh
+make lab-build
+make lab
+make lab-clean
+```
+
+The default platform is the Docker engine's architecture. Set `LAB_PLATFORM=linux/arm64` or `LAB_PLATFORM=linux/amd64` on each command to select a platform. Running the other architecture requires Docker emulation. The build fetches the pinned bases when needed. The lab runs with networking disabled outside loopback and removes its container and temporary certificates when it exits. `make lab-clean` removes an interrupted lab container for the selected platform and keeps the cached image.
+
 After `make bootstrap`, run `make tls-executor-verify` to submit TLS jobs through the API, run the classical and hybrid profiles against synthetic services, and read the stored results from disposable PostgreSQL. The TLS executor runs in a container with network mode `none`. Its designated DNS resolver and TLS services use loopback. The worker uses a shared Unix socket and keeps database credentials outside the executor. The test removes its containers, database and socket volume on exit. [TLS evidence schema](packages/contracts/v1/tls-evidence.schema.json)
 
 With the pinned Go toolchain and a local OpenSSL executable that supports `X25519MLKEM768`, run `QG_TEST_OPENSSL=/path/to/openssl go test -v -run '^TestOpenSSLLoopbackInteroperability$' ./internal/tlscontract` from `services/scanner` to check interoperability with the synthetic loopback server.

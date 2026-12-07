@@ -1,0 +1,9 @@
+**
+!services/
+!services/scanner/
+!services/scanner/go.mod
+!services/scanner/internal/
+!services/scanner/internal/tlscontract/
+!services/scanner/internal/tlscontract/*.go
+!services/scanner/internal/tlsprobe/
+!services/scanner/internal/tlsprobe/*.go

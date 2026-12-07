@@ -2,8 +2,9 @@
 COMPOSE := docker compose
 RUN := $(COMPOSE) run --rm --no-deps --pull never
 SCANNER_PYTHON := $(CURDIR)/services/scanner/internal/inventory/python_ast.py
+export LAB_PLATFORM
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -19,6 +20,7 @@ help:
 		'tls-contract-verify  Check the TLS evidence schema with isolated loopback fixtures' \
 		'tls-persistence-verify  Verify TLS jobs with loopback evidence and disposable PostgreSQL' \
 		'tls-executor-verify  Run live DNS and TLS fixtures in a loopback-only sandbox with disposable PostgreSQL' \
+		'lab-build / lab / lab-clean  Build, run, or clean up the opt-in synthetic TLS lab' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -113,6 +115,15 @@ tls-persistence-verify:
 
 tls-executor-verify:
 	bash scripts/verify-tls-executor.sh
+
+lab-build:
+	bash scripts/tls-lab.sh build
+
+lab:
+	bash scripts/tls-lab.sh run
+
+lab-clean:
+	bash scripts/tls-lab.sh clean
 
 integration:
 	@project=qg-b02-test-$$$$; \
