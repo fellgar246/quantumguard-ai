@@ -1,29 +1,13 @@
-import { ScanLine } from "lucide-react";
-import { AppShell } from "../../components/layout/app-shell";
-import { PageHeading, ScopeBar } from "../../components/layout/page-heading";
-import { ApiReadiness } from "../../components/overview/api-readiness";
-import { EvidenceTable } from "../../components/overview/evidence-table";
-import { ReadinessChart } from "../../components/overview/readiness-chart";
-import { RiskDistribution } from "../../components/overview/risk-distribution";
-import { Summary } from "../../components/overview/summary";
-import { Button } from "../../components/ui/primitives";
-import { fixtureSnapshot } from "../../src/fixtures";
+import { DashboardOverview } from "../../components/overview/dashboard";
+import { WorkspaceBoundary } from "../../components/workspace/session";
+import { dashboardQuery } from "../../src/dashboard";
 
 export const metadata = { title: "Security overview" };
 
-export default function Overview() {
-  return (
-    <AppShell activeRoute="/overview">
-      <PageHeading title="Security overview" description="Review cryptographic readiness, coverage, and priority evidence."
-        actions={<Button disabled className="scan-button"><ScanLine size={16} aria-hidden="true" />Run scan<span className="sr-only"> unavailable in fixture mode</span></Button>} />
-      <ScopeBar workspace="Demo workspace" mode="Synthetic data" dateTime={fixtureSnapshot.date} dateLabel="01 Dec 2026 UTC" />
-      <Summary />
-      <div className="chart-grid">
-        <ReadinessChart />
-        <RiskDistribution />
-      </div>
-      <EvidenceTable />
-      <ApiReadiness />
-    </AppShell>
-  );
+export default async function Overview({ searchParams }: PageProps<"/overview">) {
+  const { application_id, cursor } = await searchParams;
+  const query = dashboardQuery(application_id, cursor);
+  return <WorkspaceBoundary route="/overview" section="Overview" workspaceLanding="/overview">
+    <DashboardOverview key={query.toString()} query={query.toString()} />
+  </WorkspaceBoundary>;
 }

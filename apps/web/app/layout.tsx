@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "QuantumGuard", template: "%s | QuantumGuard" },
-  description: "A local fixture workspace for reviewing post-quantum readiness and evidence.",
+  description: "A local workspace for reviewing post-quantum readiness and evidence.",
 };
 
 const themeInitializer = "try { if (localStorage.getItem('qg-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}";

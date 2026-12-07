@@ -4,11 +4,12 @@ import { cbomMediaType, cbomFilename } from "../../../../src/cbom";
 
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const routes: Record<string, RegExp> = {
-  GET: new RegExp(`^(?:auth/me|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations|inventory))?)?|scans(?:/${uuid}(?:/evidence)?)?|cboms(?:/diff|/${uuid}(?:/download)?)?)$`),
-  POST: new RegExp(`^(?:auth/(?:login|logout|workspace)|memberships|applications(?:/${uuid}/(?:repositories|endpoints))?|authorizations(?:/${uuid}/revoke)?|scans(?:/${uuid}/(?:cancel|cbom-versions))?)$`),
+  GET: new RegExp(`^(?:auth/me|dashboard|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations|inventory|readiness(?:/history)?))?)?|scans(?:/${uuid}(?:/evidence)?)?|cboms(?:/diff|/${uuid}(?:/download)?)?|tls-scans/${uuid}|assessments/${uuid}(?:/findings(?:/sha256:[a-f0-9]{64})?)?)$`),
+  POST: new RegExp(`^(?:auth/(?:login|logout|workspace)|memberships|applications(?:/${uuid}/(?:repositories|endpoints))?|authorizations(?:/${uuid}/revoke)?|scans(?:/${uuid}/(?:cancel|cbom-versions))?|tls-scans)$`),
   PATCH: new RegExp(`^(?:applications|memberships)/${uuid}$`),
 };
 const scanLocation = new RegExp(`^/api/v1/scans/(${uuid})$`);
+const tlsLocation = new RegExp(`^/api/v1/tls-scans/(${uuid})$`);
 const cbomLocation = new RegExp(`^/api/v1/cboms/(${uuid})$`);
 const cbomPublish = new RegExp(`^scans/${uuid}/cbom-versions$`);
 const cbomDownload = new RegExp(`^cboms/(${uuid})/download$`);
@@ -81,6 +82,10 @@ async function forward(request: NextRequest, context: RouteContext<"/api/workspa
     if (createsScan && result.status === 202) {
       const location = scanLocation.exec(result.headers.get("location") ?? "");
       if (location) responseHeaders.set("Location", `/api/workspace/scans/${location[1]}`);
+    }
+    if (request.method === "POST" && route === "tls-scans" && result.status === 202) {
+      const location = tlsLocation.exec(result.headers.get("location") ?? "");
+      if (location) responseHeaders.set("Location", `/api/workspace/tls-scans/${location[1]}`);
     }
     if (request.method === "POST" && cbomPublish.test(route) && (result.status === 200 || result.status === 201)) {
       const location = cbomLocation.exec(result.headers.get("location") ?? "");

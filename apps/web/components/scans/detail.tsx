@@ -12,16 +12,18 @@ import { RecordState, RegistryCard } from "../workspace/records";
 import { handleWorkspaceError, useWorkspace } from "../workspace/session";
 import { ScanResults } from "./results";
 
-export function ScanDetail({ id, historyHref }: { id: string; historyHref: string }) {
+type ScanDetailProps = { id: string; historyHref: string; initialAsset?: string };
+
+export function ScanDetail(props: ScanDetailProps) {
   const session = useWorkspace();
   if (session.active.role === "viewer") {
     return <><PageHeading title="Scan details" description={session.active.name} />
       <p role="alert">Scan access requires an administrator or analyst.</p></>;
   }
-  return <ScanDetailContent key={id} id={id} historyHref={historyHref} />;
+  return <ScanDetailContent {...props} />;
 }
 
-function ScanDetailContent({ id, historyHref }: { id: string; historyHref: string }) {
+function ScanDetailContent({ id, historyHref, initialAsset }: ScanDetailProps) {
   const session = useWorkspace();
   const path = `scans/${id}`;
   const [record, setRecord] = useState<{ value?: Scan; error?: string }>();
@@ -97,7 +99,11 @@ function ScanDetailContent({ id, historyHref }: { id: string; historyHref: strin
           {busy ? "Requesting cancellation…" : "Cancel scan"}
         </Button>}
         {scan.evidence_status === "available" && scan.report && (scan.status === "completed" || scan.status === "partial") &&
-          <PublishScanCBOM id={scan.id} />}
+          <div className="scan-filters">
+            <Link className="button" href={`/inventory?${new URLSearchParams({ application_id: scan.scope.application_id, scan_id: scan.id })}`}
+              prefetch={false}>Open crypto inventory</Link>
+            <PublishScanCBOM id={scan.id} />
+          </div>}
         <dl className="evidence-details">
           <div><dt>Scan ID</dt><dd><code>{scan.id}</code></dd></div>
           <div><dt>Application</dt><dd><Link href={`/applications/${scan.scope.application_id}`} prefetch={false}>
@@ -124,7 +130,7 @@ function ScanDetailContent({ id, historyHref }: { id: string; historyHref: strin
         </li>)}</ol> : <p>No attempts have been claimed.</p>}
       </RegistryCard></div>
       <div id="scan-results" tabIndex={-1}>
-        {scan.evidence_status === "available" && scan.report ? <ScanResults scan={scan} /> :
+        {scan.evidence_status === "available" && scan.report ? <ScanResults scan={scan} initialAsset={initialAsset} /> :
           <RegistryCard title="Results"><p role="status">
             {scan.evidence_status === "expired" ? "The evidence retention period has ended." : "This scan has no published evidence."}
           </p></RegistryCard>}

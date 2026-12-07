@@ -4,7 +4,7 @@ RUN := $(COMPOSE) run --rm --no-deps --pull never
 SCANNER_PYTHON := $(CURDIR)/services/scanner/internal/inventory/python_ast.py
 export LAB_PLATFORM
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify dashboard-benchmark tls-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -17,6 +17,8 @@ help:
 		'scanner-verify     Verify the runner policy, reference evidence and scanner contract' \
 		'scanner-dispatch-verify  Verify authorized worker dispatch in disposable PostgreSQL' \
 		'scan-console-verify  Verify the scan console with the isolated fixture and disposable PostgreSQL' \
+		'dashboard-benchmark  Measure scoped API requests with 100 applications and 10,000 assets' \
+		'tls-console-verify  Verify the TLS analyzer with the B13 lab and disposable PostgreSQL' \
 		'tls-contract-verify  Check the TLS evidence schema with isolated loopback fixtures' \
 		'tls-persistence-verify  Verify TLS jobs with loopback evidence and disposable PostgreSQL' \
 		'tls-executor-verify  Run live DNS and TLS fixtures in a loopback-only sandbox with disposable PostgreSQL' \
@@ -67,6 +69,17 @@ scanner-dispatch-verify:
 scan-console-verify: web-image
 	$(COMPOSE) --profile integration --profile dispatch build scanner-dispatch-fixture
 	bash scripts/verify-scan-console.sh
+
+dashboard-benchmark:
+	@project=qg-dashboard-bench-$$$$; \
+	trap '$(COMPOSE) -p "$$project" --profile integration down --timeout 5' EXIT; \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test && \
+	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never api-db-test \
+		sh -ec 'alembic upgrade head && python -m integration.benchmark_dashboard'
+
+tls-console-verify: web-image lab-build
+	$(COMPOSE) --profile integration --profile dispatch build scanner-dispatch-fixture
+	bash scripts/verify-scan-console.sh tls.spec.ts
 
 down:
 	$(COMPOSE) down

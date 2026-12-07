@@ -23,7 +23,14 @@ from app.contracts import (
     encode_text_cursor,
     invalid_cursor,
 )
-from app.risk.catalog import Version, canonical_json
+from app.risk.catalog import (
+    Disposition,
+    RiskCategory,
+    RuleID,
+    Severity,
+    Version,
+    canonical_json,
+)
 from app.risk.evaluation import (
     FindingLimitExceeded,
     InventoryCoverage,
@@ -108,6 +115,13 @@ class Assessment(BaseModel):
 class FindingPage(Command):
     items: list[Finding]
     next_cursor: str | None
+
+
+class FindingQuery(CursorQuery):
+    severity: Severity | None = None
+    category: RiskCategory | None = None
+    rule_id: RuleID | None = None
+    disposition: Disposition | None = None
 
 
 def activation_view(row: RowMapping) -> PolicyActivation:
@@ -387,11 +401,17 @@ def read_assessment(assessment_id: UUID, request: Request) -> Assessment:
 
 @router.get("/assessments/{assessment_id}/findings", openapi_extra=READ)
 def read_findings(
-    assessment_id: UUID, query: Annotated[CursorQuery, Query()], request: Request
+    assessment_id: UUID, query: Annotated[FindingQuery, Query()], request: Request
 ) -> FindingPage:
     with scan_access(request) as (session, principal):
         assessment_record(session, principal.organization_id, assessment_id)
         key = f"risk-findings/{assessment_id}"
+        filters = query.model_dump(exclude={"cursor", "limit"}, exclude_none=True)
+        if "severity" in filters:
+            filters["base_severity"] = filters.pop("severity")
+        predicate = canonical_json(filters)
+        if filters:
+            key = f"{key}/{predicate}"
         position = 0
         if query.cursor is not None:
             decoded = decode_text_cursor(query.cursor, principal, key)
@@ -403,12 +423,14 @@ def read_findings(
                 text("""
             SELECT position, finding::text FROM quantumguard.risk_findings
             WHERE organization_id = :org AND assessment_id = :id AND position > :position
+              AND finding @> CAST(:filters AS jsonb)
             ORDER BY position LIMIT :limit
         """),
                 {
                     "org": principal.organization_id,
                     "id": assessment_id,
                     "position": position,
+                    "filters": predicate,
                     "limit": query.limit + 1,
                 },
             )
@@ -426,3 +448,22 @@ def read_findings(
             if len(page) > query.limit
             else None,
         )
+
+
+@router.get("/assessments/{assessment_id}/findings/{finding_id}", openapi_extra=READ)
+def read_finding(assessment_id: UUID, finding_id: Digest, request: Request) -> Finding:
+    with scan_access(request) as (session, principal):
+        document = session.scalar(
+            text("""
+            SELECT finding::text FROM quantumguard.risk_findings
+            WHERE organization_id = :org AND assessment_id = :assessment AND id = :finding
+            """),
+            {
+                "org": principal.organization_id,
+                "assessment": assessment_id,
+                "finding": finding_id,
+            },
+        )
+        if document is None:
+            raise not_found()
+        return Finding.model_validate_json(document)

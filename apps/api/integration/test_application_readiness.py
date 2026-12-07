@@ -1,4 +1,3 @@
-import json
 from datetime import date, timedelta
 from typing import Any
 from unittest.mock import patch
@@ -9,31 +8,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.access import context_value
-from app.risk.catalog import Catalog
-from app.risk.policy_store import register_catalog
 from integration.test_risk_assessments import ASSESSMENTS, RiskAssessmentTestCase
 from integration.test_scan_evidence import algorithm_observation
 from integration.test_scan_jobs import ANALYST_EMAIL
 
 
 class ApplicationReadinessTests(RiskAssessmentTestCase):
-    def activate_critical_catalog(
-        self, client: TestClient, headers: dict[str, str]
-    ) -> None:
-        data = self.catalog.model_dump(mode="json")
-        data["version"] = "1.0.1"
-        rule = next(rule for rule in data["rules"] if rule["id"] == "CRYPTO-001")
-        rule.update(version="1.0.1", base_severity="critical")
-        catalog = Catalog.model_validate_json(json.dumps(data))
-        self.activate(
-            client,
-            headers,
-            {
-                "version": catalog.version,
-                "digest": register_catalog(self.owner, catalog),
-            },
-        )
-
     def read_readiness(
         self, client: TestClient, headers: dict[str, str], application_id: object
     ) -> dict[str, Any]:

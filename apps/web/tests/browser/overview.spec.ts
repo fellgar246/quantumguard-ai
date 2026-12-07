@@ -13,7 +13,7 @@ test("keyboard navigation, reflow, and persistent themes work offline", async ({
     await route.continue();
   });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/overview");
+  await page.goto("/demo");
   await expect(page.getByRole("heading", { name: "Security overview" })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
@@ -64,10 +64,11 @@ test("keyboard navigation, reflow, and persistent themes work offline", async ({
 });
 
 test("fixture pagination resets on filter and restores focus after evidence details", async ({ page }) => {
-  await page.goto("/overview");
+  await page.goto("/demo");
   await expect(page.getByText("1–25 of 32 records")).toBeVisible();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("26–32 of 32 records")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/demo");
   await page.getByLabel("Filter by severity").selectOption("critical");
   await expect(page.getByText("1–4 of 4 records")).toBeVisible();
   expect(new URL(page.url()).searchParams.has("cursor")).toBe(false);
@@ -102,7 +103,7 @@ test("health check reveals unknown and redacted errors only after an explicit ac
       await route.fulfill({ json: { status: "ready" } });
     }
   });
-  await page.goto("/overview");
+  await page.goto("/demo");
   await expect(page.getByText("API readiness has not been checked.")).toBeVisible();
   expect(checks).toBe(0);
   const check = page.getByRole("button", { name: "Check API" });

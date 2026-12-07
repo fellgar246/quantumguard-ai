@@ -18,4 +18,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/login", "/applications/:path*", "/settings/:path*", "/scans/:path*"] };
+export const config = { matcher: ["/login", "/overview", "/inventory", "/applications/:path*", "/settings/:path*", "/scans/:path*", "/tls/:path*", "/findings/:path*"] };

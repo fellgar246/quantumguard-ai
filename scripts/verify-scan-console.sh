@@ -60,6 +60,6 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 if [[ "$#" -eq 0 ]]; then
-  set -- scans.spec.ts workspace.spec.ts cbom.spec.ts
+  set -- scans.spec.ts workspace.spec.ts cbom.spec.ts dashboard.spec.ts inventory.spec.ts findings.spec.ts
 fi
 (cd apps/web && npm run test:e2e -- "$@")

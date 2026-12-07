@@ -10,13 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.access import AccessError
 from app.assets import application_record
-from app.contracts import (
-    API_PREFIX,
-    CursorQuery,
-    decode_uuid_cursor,
-    encode_uuid_cursor,
-    invalid_cursor,
-)
+from app.contracts import API_PREFIX, CursorQuery
 from app.risk.catalog import PolicyModel, Version
 from app.risk.findings import Finding
 from app.risk.priorities import (
@@ -29,10 +23,8 @@ from app.risk.priorities import (
 from app.risk.readiness import Readiness
 from app.risk.readiness_evidence import application_scope, measure_readiness
 from app.risk.readiness_history import (
-    ReadinessHistoryEntry,
     ReadinessHistoryPage,
-    ReadinessMeasurement,
-    compare_measurements,
+    read_readiness_history,
 )
 from app.risk.readiness_portfolio import ReadinessPortfolio, read_readiness_portfolio
 from app.risk.routes import READ, Assessment, assessment_record
@@ -252,74 +244,7 @@ def list_application_readiness_history(
 ) -> ReadinessHistoryPage:
     with scan_access(request) as (session, principal):
         application_record(session, principal, application_id)
-        key = f"readiness-history/{application_id}"
-        position = None
-        if query.cursor is not None:
-            position = decode_uuid_cursor(query.cursor, principal, key)
-            if position is None:
-                raise invalid_cursor()
-        rows = session.execute(
-            text("""
-            WITH page AS (
-                SELECT assessment.id, assessment.created_at, assessment.readiness_measurement
-                FROM quantumguard.risk_assessments AS assessment
-                WHERE assessment.organization_id = :org AND assessment.application_id = :app
-                    AND (CAST(:position AS uuid) IS NULL OR (assessment.created_at, assessment.id) < (
-                        SELECT anchor.created_at, anchor.id FROM quantumguard.risk_assessments AS anchor
-                        WHERE anchor.organization_id = :org AND anchor.application_id = :app AND anchor.id = :position
-                    ))
-                ORDER BY assessment.created_at DESC, assessment.id DESC LIMIT :limit
-            )
-            SELECT page.id, page.created_at, page.readiness_measurement::text AS measurement,
-                CASE WHEN page.readiness_measurement IS NULL THEN (
-                    SELECT count(*) FROM quantumguard.risk_findings AS finding
-                    WHERE finding.organization_id = :org AND finding.assessment_id = page.id
-                        AND finding.finding ->> 'disposition' = 'risk'
-                        AND finding.finding ->> 'base_severity' = 'critical'
-                ) END AS legacy_critical_count
-            FROM page ORDER BY page.created_at DESC, page.id DESC
-            """),
-            {
-                "org": principal.organization_id,
-                "app": application_id,
-                "position": position,
-                "limit": query.limit + 1,
-            },
-        ).all()
-        entries = []
-        for row in rows:
-            measurement = (
-                ReadinessMeasurement.model_validate_json(row.measurement)
-                if row.measurement is not None
-                else None
-            )
-            entries.append(
-                ReadinessHistoryEntry(
-                    assessment_id=row.id,
-                    assessed_at=row.created_at,
-                    measurement=measurement,
-                    critical_finding_count=measurement.critical_finding_count
-                    if measurement is not None
-                    else row.legacy_critical_count,
-                )
-            )
-        return ReadinessHistoryPage(
-            items=tuple(
-                entry.model_copy(
-                    update={
-                        "comparison": compare_measurements(entry, entries[index + 1])
-                    }
-                )
-                if index + 1 < len(entries)
-                else entry
-                for index, entry in enumerate(entries[: query.limit])
-            ),
-            next_cursor=encode_uuid_cursor(
-                entries[query.limit - 1].assessment_id, principal, key
-            )
-            if len(entries) > query.limit
-            else None,
-        )
+        return read_readiness_history(session, principal, application_id, query)
 
 
 @router.get(

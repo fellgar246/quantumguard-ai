@@ -6,10 +6,11 @@ import { Button, Card, Input, Select } from "../ui/primitives";
 import { handleWorkspaceError, useWorkspace } from "./session";
 import { type Application, type Page, WorkspaceError, workspaceRequest } from "../../src/workspace";
 
-export function useRecord<T>(path: string, revision: number) {
+export function useRecord<T>(path: string | null, revision: number) {
   const session = useWorkspace();
   const [result, setResult] = useState<{ path: string; value?: T; error?: string; errorStatus?: number }>();
   useEffect(() => {
+    if (path === null) return;
     const abort = new AbortController();
     workspaceRequest<T>(path, { session, signal: abort.signal }).then((value) => {
       if (!abort.signal.aborted) setResult({ path, value });
@@ -28,9 +29,9 @@ export function RecordState({ result, loading }: { result?: { error?: string }; 
   return <AsyncBoundary status="loading" message={loading} />;
 }
 
-export function ScopedForm({ label, path, method = "POST", fields, onSave, children }: {
+export function ScopedForm<T>({ label, path, method = "POST", fields, onSave, children }: {
   label: string; path: string; method?: "POST" | "PATCH"; fields: (data: FormData) => object;
-  onSave: () => void; children: ReactNode;
+  onSave: (record: T) => void; children: ReactNode;
 }) {
   const session = useWorkspace();
   const [busy, setBusy] = useState(false);
@@ -49,10 +50,10 @@ export function ScopedForm({ label, path, method = "POST", fields, onSave, child
     setError("");
     const form = event.currentTarget;
     try {
-      await workspaceRequest(path, { method, body: fields(new FormData(form)), session, signal: abort.signal });
+      const value = await workspaceRequest<T>(path, { method, body: fields(new FormData(form)), session, signal: abort.signal });
       if (!abort.signal.aborted) {
         if (method === "POST") form.reset();
-        onSave();
+        onSave(value);
       }
     } catch (error) {
       if (!abort.signal.aborted) setError(handleWorkspaceError(error));

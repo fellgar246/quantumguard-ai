@@ -18,6 +18,7 @@ from app.assets import router as assets_router
 from app.auth import router as auth_router
 from app.cbom_versions import router as cbom_versions_router
 from app.contracts import API_PREFIX, CORRELATION_HEADER
+from app.dashboard import router as dashboard_router
 from app.database import Database
 from app.health import router as health_router
 from app.inventory import router as inventory_router
@@ -86,6 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tls_scans_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
     app.include_router(risk_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 500, 503))
     app.include_router(readiness_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
+    app.include_router(dashboard_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
 
     @app.middleware("http")
     async def correlate(

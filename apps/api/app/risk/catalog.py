@@ -35,6 +35,8 @@ Purpose = Literal[
 Confidence = Literal["high", "medium", "low", "unknown"]
 Operation = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z_]{0,47}$")]
 Severity = Literal["critical", "high", "medium", "low", "informational", "unassessed"]
+RiskCategory = Literal["conventional", "pqc_transition", "evidence_quality"]
+Disposition = Literal["risk", "observation", "needs_review", "control_observed"]
 type Selection[T] = Annotated[
     tuple[T, ...],
     Field(min_length=1, max_length=16, json_schema_extra={"uniqueItems": True}),
@@ -125,8 +127,8 @@ class RuleTest(PolicyModel):
 class Rule(PolicyModel):
     id: RuleID
     version: Version
-    category: Literal["conventional", "pqc_transition", "evidence_quality"]
-    disposition: Literal["risk", "observation", "needs_review", "control_observed"]
+    category: RiskCategory
+    disposition: Disposition
     match: Annotated[
         tuple[Annotated[InventoryMatch | TLSMatch, Field(discriminator="source")], ...],
         Field(min_length=1, max_length=16),

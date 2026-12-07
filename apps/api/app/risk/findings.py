@@ -1,13 +1,20 @@
 """Public finding records shared by assessments and readiness."""
 
 from collections.abc import Iterable, Iterator
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from pydantic import Field
 
 from app.auth import Command
-from app.risk.catalog import Reference, RuleID, Severity, Version
+from app.risk.catalog import (
+    Disposition,
+    Reference,
+    RiskCategory,
+    RuleID,
+    Severity,
+    Version,
+)
 from app.risk.evaluation import InventoryLink, TLSLink
 from app.risk.readiness import RiskSeverity
 from app.scanner_contract import Digest
@@ -21,8 +28,8 @@ class Finding(Command):
     id: Digest
     rule_id: RuleID
     rule_version: Version
-    category: Literal["conventional", "pqc_transition", "evidence_quality"]
-    disposition: Literal["risk", "observation", "needs_review", "control_observed"]
+    category: RiskCategory
+    disposition: Disposition
     base_severity: Severity
     rationale: str
     recommendation_category: str

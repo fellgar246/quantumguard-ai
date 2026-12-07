@@ -5,7 +5,16 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import NonNegativeInt
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
+from app.access import Principal
+from app.contracts import (
+    CursorQuery,
+    decode_uuid_cursor,
+    encode_uuid_cursor,
+    invalid_cursor,
+)
 from app.risk.catalog import Catalog, PolicyModel, Version, content_digest
 from app.risk.readiness import Dimension, ExemptionReason, NotApplicable, Readiness
 from app.risk.readiness_evidence import ReadinessScope
@@ -151,4 +160,85 @@ def compare_measurements(
         status="comparable" if delta is not None else "incompatible",
         reasons=tuple(reasons),
         delta_basis_points=delta,
+    )
+
+
+def read_readiness_history(
+    session: Session,
+    principal: Principal,
+    application_id: UUID,
+    query: CursorQuery,
+    *,
+    through_assessment_id: UUID | None = None,
+) -> ReadinessHistoryPage:
+    key = f"readiness-history/{application_id}"
+    position = None
+    if query.cursor is not None:
+        position = decode_uuid_cursor(query.cursor, principal, key)
+        if position is None:
+            raise invalid_cursor()
+    rows = session.execute(
+        text("""
+        WITH page AS (
+            SELECT assessment.id, assessment.created_at, assessment.readiness_measurement
+            FROM quantumguard.risk_assessments AS assessment
+            WHERE assessment.organization_id = :org AND assessment.application_id = :app
+                AND (CAST(:position AS uuid) IS NULL OR (assessment.created_at, assessment.id) < (
+                    SELECT anchor.created_at, anchor.id FROM quantumguard.risk_assessments AS anchor
+                    WHERE anchor.organization_id = :org AND anchor.application_id = :app AND anchor.id = :position
+                ))
+                AND (CAST(:through AS uuid) IS NULL OR (assessment.created_at, assessment.id) <= (
+                    SELECT ceiling.created_at, ceiling.id FROM quantumguard.risk_assessments AS ceiling
+                    WHERE ceiling.organization_id = :org AND ceiling.application_id = :app AND ceiling.id = :through
+                ))
+            ORDER BY assessment.created_at DESC, assessment.id DESC LIMIT :limit
+        )
+        SELECT page.id, page.created_at, page.readiness_measurement::text AS measurement,
+            CASE WHEN page.readiness_measurement IS NULL THEN (
+                SELECT count(*) FROM quantumguard.risk_findings AS finding
+                WHERE finding.organization_id = :org AND finding.assessment_id = page.id
+                    AND finding.finding ->> 'disposition' = 'risk'
+                    AND finding.finding ->> 'base_severity' = 'critical'
+            ) END AS legacy_critical_count
+        FROM page ORDER BY page.created_at DESC, page.id DESC
+        """),
+        {
+            "org": principal.organization_id,
+            "app": application_id,
+            "position": position,
+            "through": through_assessment_id,
+            "limit": query.limit + 1,
+        },
+    ).all()
+    entries = []
+    for row in rows:
+        measurement = (
+            ReadinessMeasurement.model_validate_json(row.measurement)
+            if row.measurement is not None
+            else None
+        )
+        entries.append(
+            ReadinessHistoryEntry(
+                assessment_id=row.id,
+                assessed_at=row.created_at,
+                measurement=measurement,
+                critical_finding_count=measurement.critical_finding_count
+                if measurement is not None
+                else row.legacy_critical_count,
+            )
+        )
+    return ReadinessHistoryPage(
+        items=tuple(
+            entry.model_copy(
+                update={"comparison": compare_measurements(entry, entries[index + 1])}
+            )
+            if index + 1 < len(entries)
+            else entry
+            for index, entry in enumerate(entries[: query.limit])
+        ),
+        next_cursor=encode_uuid_cursor(
+            entries[query.limit - 1].assessment_id, principal, key
+        )
+        if len(entries) > query.limit
+        else None,
     )

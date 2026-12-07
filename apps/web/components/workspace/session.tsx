@@ -22,7 +22,9 @@ export function handleWorkspaceError(error: unknown) {
   return workspaceFailure(error);
 }
 
-export function WorkspaceBoundary({ route, section, children }: { route: string; section: string; children: ReactNode }) {
+export function WorkspaceBoundary({ route, section, children, workspaceLanding = "/applications" }: {
+  route: string; section: string; children: ReactNode; workspaceLanding?: "/applications" | "/overview" | "/inventory" | "/tls" | "/findings";
+}) {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -30,7 +32,7 @@ export function WorkspaceBoundary({ route, section, children }: { route: string;
   useEffect(() => {
     const abort = new AbortController();
     const conceal = () => { if (content.current) content.current.hidden = true; };
-    const revalidate = () => { conceal(); window.location.replace("/applications"); };
+    const revalidate = () => { conceal(); window.location.replace(workspaceLanding); };
     const restore = (event: PageTransitionEvent) => { if (event.persisted) revalidate(); };
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(sessionChangeChannel) : null;
     channel?.addEventListener("message", revalidate);
@@ -45,7 +47,7 @@ export function WorkspaceBoundary({ route, section, children }: { route: string;
       window.removeEventListener("pagehide", conceal);
       window.removeEventListener("pageshow", restore);
     };
-  }, []);
+  }, [workspaceLanding]);
 
   async function transition(action: "workspace" | "logout", organization?: string) {
     if (!session || busy) return;
@@ -56,7 +58,7 @@ export function WorkspaceBoundary({ route, section, children }: { route: string;
         method: "POST", session, body: organization ? { organization_id: organization } : undefined,
       });
       notifySessionChange();
-      window.location.replace(action === "logout" ? "/login" : "/applications");
+      window.location.replace(action === "logout" ? "/login" : workspaceLanding);
     } catch (error) {
       setMessage(handleWorkspaceError(error));
       setBusy(false);

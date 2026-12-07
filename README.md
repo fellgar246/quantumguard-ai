@@ -18,7 +18,7 @@ make down
 
 PostgreSQL listens on `127.0.0.1:54329`, and the API listens on `127.0.0.1:58000`. The database and user are both `quantumguard`. The default password is `quantumguard-local-only` for disposable local development. Copy `.env.example` to the ignored `.env` file to override `QG_DB_PORT`, `QG_API_PORT` or `QG_DB_PASSWORD`. Set the password before the first startup because PostgreSQL preserves it in its data volume.
 
-Open the [local web console](http://127.0.0.1:53000/overview) after `make up`. Override the loopback port with `QG_WEB_PORT`. The overview uses synthetic data. **Check API** performs a read-only API readiness check. After editing web source, run `make web-image` before restarting the console.
+Open the [local web console](http://127.0.0.1:53000/overview) after `make up`. Sign in as an administrator or analyst to see recorded readiness for the active workspace. The [public demo](http://127.0.0.1:53000/demo) shows synthetic data and includes a read-only **Check API** control. Override the loopback port with `QG_WEB_PORT`. After editing web source, run `make web-image` before restarting the console.
 
 `make up` applies Alembic migrations before starting the API. The migration service provisions a separate `quantumguard_api` database role for the running API. To set its local password, set `QG_RUNTIME_DB_PASSWORD` in `.env` to a value distinct from `QG_DB_PASSWORD`. The default credentials are intended for disposable loopback development. Open the console using the exact configured web origin. Set `QG_BROWSER_ORIGIN` only if it differs from `http://127.0.0.1:<QG_WEB_PORT>`.
 
@@ -42,7 +42,9 @@ After `make bootstrap`, run `make scanner-fixture` for a JSON report from the in
 
 Run `make scanner-dispatch-verify` to submit a scan through `POST /api/v1/scans`, process the immutable Go fixture with a trusted worker harness, and read the result through `GET /api/v1/scans/{scan_id}`. The test uses disposable PostgreSQL and checks the snapshot digest, grant revalidation, idempotent submission and tenant-scoped report summaries. The harness uses the local Docker socket. The scanner container runs separately with a read-only root, no mounts or network, and resource limits.
 
-After installing the browser test dependencies, run `make scan-console-verify` to exercise the protected Scans section with the isolated Go fixture and disposable PostgreSQL. The browser test covers submission, status, cancellation, evidence and inventory. The command removes the test containers and database on exit. Set `QG_CHROMIUM_PATH` to use an installed Chromium executable.
+After installing the browser test dependencies, run `make scan-console-verify` to exercise the protected console with the isolated Go fixture and disposable PostgreSQL. Open **Crypto inventory** from the navigation or a published scan to filter assets and inspect their redacted evidence. The browser suite covers scans, inventory, findings and readiness. The command removes the test containers and database on exit. Set `QG_CHROMIUM_PATH` to use an installed Chromium executable.
+
+Administrators and analysts can use **TLS analyzer** to queue a B12 job for an authorized fixture endpoint, open the resulting scan and compare classical and hybrid observations for the same endpoint. The view reports the negotiated group, certificate trust, server identity and handshake authentication separately. Run `make tls-console-verify` to check the view with Playwright, disposable PostgreSQL and fresh observations from the B13 lab.
 
 To run a local worker, set a separate `QG_SCAN_WORKER_DB_PASSWORD` and provision it with `docker compose run --rm --no-deps provision scan-worker`. Supply the organization, application and repository UUIDs, the authorized manifest digest and the pinned scanner image ID. Supply every approved binding for that organization before polling.
 
@@ -95,6 +97,8 @@ docker compose run --rm --no-deps provision risk-catalog /risk-rules/catalog.v1.
 Use the printed `version` and `digest` with `POST /api/v1/risk-catalog/activations` as a workspace administrator. `GET /api/v1/risk-catalog/active` returns the active catalog. Administrators and analysts can create an assessment with `POST /api/v1/assessments`, providing the application ID and a scan ID, TLS scan IDs, or both. The sources must belong to that application. The assessment pins the active catalog and exposes its findings through `GET /api/v1/assessments/{id}/findings`.
 
 New assessments require retained source evidence. Existing assessments preserve their rule, snapshot and evidence identifiers after source retention expires. [API contract](packages/contracts/v1/openapi.json)
+
+Open **Findings** from the console navigation or a critical count on the overview. Select an application and assessment, then filter by severity, risk category, disposition or rule ID. The current readiness and critical findings come from the latest assessment. The detail view identifies the pinned rule catalog and snapshot and links to the source evidence.
 
 ## Evidence retention
 

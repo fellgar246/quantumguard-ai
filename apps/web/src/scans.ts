@@ -29,7 +29,8 @@ export type Scan = ScanSummary & {
     claimed_at: string; finished_at: string | null; failure_code: string | null;
   }[];
   report: {
-    scanner_version: string; input_manifest_digest: string; processed_manifest_digest: string;
+    scanner_version: string; registry_version: string; registry_digest: string;
+    input_manifest_digest: string; processed_manifest_digest: string;
     coverage: { files_eligible: number; files_analyzed: number; files_skipped: number; traversal_complete: boolean };
     warnings: { code: string; count: number }[];
     evidence_count: number;
@@ -40,7 +41,10 @@ export type Observation = {
   observation: {
     asset_type: AssetType; asset_id: string; algorithm_id?: string | null; library_id?: string | null;
     protocol?: string | null; path: string; line_start: number; line_end: number;
+    parameter_set?: string | null; key_size_bits: number | null; purpose: string; operation: string;
+    language: string; detection_method: string; evidence_hash: string;
     usage_level: string; confidence: string; rule_id: string;
+    certificate?: { public_key_algorithm: string; signature_algorithm: string; not_before: string; not_after: string; is_ca: boolean } | null;
   };
 };
 export type InventoryItem = {
@@ -52,6 +56,7 @@ export type InventoryPage = Page<InventoryItem> & {
 };
 
 export const scanIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+export const assetIdPattern = /^sha256:[a-f0-9]{64}$/;
 
 export function scanHistoryQuery(application: unknown, status: unknown) {
   const query = new URLSearchParams();

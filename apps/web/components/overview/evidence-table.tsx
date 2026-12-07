@@ -62,7 +62,7 @@ export function EvidenceTable() {
     for (const [key, value] of Object.entries({ ...current, ...values })) {
       if (value) next.set(key, value);
     }
-    const url = next.size ? `/overview?${next.toString()}` : "/overview";
+    const url = next.size ? `/demo?${next.toString()}` : "/demo";
     if (replace) window.history.replaceState(null, "", url);
     else window.history.pushState(null, "", url);
     window.dispatchEvent(new Event(evidenceLocationChange));
