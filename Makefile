@@ -4,7 +4,7 @@ RUN := $(COMPOSE) run --rm --no-deps --pull never
 SCANNER_PYTHON := $(CURDIR)/services/scanner/internal/inventory/python_ast.py
 export LAB_PLATFORM
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify dashboard-benchmark tls-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify dashboard-benchmark tls-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify knowledge-manifest-verify knowledge-ingestion-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -24,6 +24,8 @@ help:
 		'tls-executor-verify  Run live DNS and TLS fixtures in a loopback-only sandbox with disposable PostgreSQL' \
 		'lab-build / lab / lab-clean  Build, run, or clean up the opt-in synthetic TLS lab' \
 		'risk-rules-verify  Validate the risk catalog and replay local inventory and TLS fixtures' \
+		'knowledge-manifest-verify  Check the official source manifest and local snapshot fixtures offline' \
+		'knowledge-ingestion-verify  Check stable chunks and provenance with offline fixtures' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -121,10 +123,19 @@ contracts:
 	$(RUN) -T api-tools python -m app.scanner_contract schema-1.3 | diff - packages/contracts/v1/scanner-report.v1.3.schema.json
 	cmp apps/api/app/tls-evidence.schema.json packages/contracts/v1/tls-evidence.schema.json
 	$(RUN) -T api-tools python -m app.risk schema | diff - packages/contracts/v1/risk-rule-catalog.schema.json
+	$(RUN) -T api-tools python -m app.knowledge schema | diff - packages/contracts/v1/knowledge-source-manifest.schema.json
 
 risk-rules-verify:
 	$(RUN) -T api-tools python -m app.risk validate /risk-rules/catalog.v1.yaml
 	$(RUN) -T api-tools python -m unittest discover -s tests -p test_risk_rules.py
+
+knowledge-manifest-verify:
+	$(RUN) -T --volume "$(CURDIR)/knowledge/manifests:/knowledge-manifests:ro" api-tools python -m app.knowledge verify \
+		/knowledge-manifests/sources.v1.0.0.json cyclonedx-bom-schema 1.7.2 app/cbom/schema/1.7/bom-1.7.schema.json
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_knowledge_manifest.py
+
+knowledge-ingestion-verify: knowledge-manifest-verify
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_knowledge_ingest.py
 
 tls-contract-verify:
 	bash -o pipefail -c '$(RUN) -T scanner go test -json -count=1 ./internal/tlscontract | $(RUN) -T --volume "$(CURDIR)/scripts/check-tls-evidence.py:/check-tls-evidence.py:ro" --volume "$(CURDIR)/packages/contracts/v1/tls-evidence.schema.json:/tls-evidence.schema.json:ro" api-tools python /check-tls-evidence.py /tls-evidence.schema.json'

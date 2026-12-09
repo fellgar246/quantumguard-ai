@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0",
+  "version": "1.0.0",
+  "kind": "official",
+  "sources": [
+    {
+      "id": "cyclonedx-bom-schema",
+      "title": "CycloneDX 1.7 BOM JSON Schema",
+      "publisher": "OWASP Foundation",
+      "version": "1.7.2",
+      "status": "final",
+      "published_on": "2026-09-17",
+      "canonical_url": "https://github.com/CycloneDX/specification/releases/tag/1.7.2",
+      "artifact": {
+        "url": "https://raw.githubusercontent.com/CycloneDX/specification/349314a9d7671d7d2ca5b711a725f49a73979da6/schema/bom-1.7.schema.json",
+        "media_type": "application/json",
+        "byte_size": 315722,
+        "sha256": "sha256:73308edec3ab2d38bfffd993e96a042b594314143b6971a6e9ed98bbb6bd76ce",
+        "retrieved_at": "2026-12-07T23:12:35Z"
+      },
+      "usage": {
+        "license_id": "Apache-2.0",
+        "terms_url": "https://github.com/CycloneDX/specification/blob/349314a9d7671d7d2ca5b711a725f49a73979da6/LICENSE",
+        "local_processing": "allowed",
+        "redistribution": "with_notices",
+        "conditions": [
+          "Keep the applicable Apache-2.0 license and attribution notices with any distributed copy of this schema.",
+          "This review covers the pinned BOM schema. Evaluate other artifacts under their own terms."
+        ]
+      }
+    },
+    {
+      "id": "nist-fips-203",
+      "title": "Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+      "publisher": "National Institute of Standards and Technology",
+      "version": "2024-08-13",
+      "status": "final",
+      "published_on": "2024-08-13",
+      "canonical_url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "artifact": {
+        "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf",
+        "media_type": "application/pdf",
+        "byte_size": 1252341,
+        "sha256": "sha256:fe1f12f32a7e44ec9fdebbf400cda843a40b506dee676725234dc6f7923b6cac",
+        "retrieved_at": "2026-12-07T23:12:35Z"
+      },
+      "usage": {
+        "license_id": "LicenseRef-NIST-Technical-Series",
+        "terms_url": "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications",
+        "local_processing": "allowed",
+        "redistribution": "metadata_only",
+        "conditions": [
+          "Retain the publication title, identifier, publisher and citation.",
+          "Keep the PDF in the operator archive. This manifest is cleared for metadata distribution."
+        ]
+      }
+    },
+    {
+      "id": "nist-fips-204",
+      "title": "Module-Lattice-Based Digital Signature Standard",
+      "publisher": "National Institute of Standards and Technology",
+      "version": "2024-08-13",
+      "status": "final",
+      "published_on": "2024-08-13",
+      "canonical_url": "https://csrc.nist.gov/pubs/fips/204/final",
+      "artifact": {
+        "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf",
+        "media_type": "application/pdf",
+        "byte_size": 3291746,
+        "sha256": "sha256:57239b9f84c03227eda3ca0991204dc7764c79af9ce2e6824eda774918d46b6b",
+        "retrieved_at": "2026-12-07T23:12:35Z"
+      },
+      "usage": {
+        "license_id": "LicenseRef-NIST-Technical-Series",
+        "terms_url": "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications",
+        "local_processing": "allowed",
+        "redistribution": "metadata_only",
+        "conditions": [
+          "Retain the publication title, identifier, publisher and citation.",
+          "Keep the PDF in the operator archive. This manifest is cleared for metadata distribution."
+        ]
+      }
+    },
+    {
+      "id": "nist-fips-205",
+      "title": "Stateless Hash-Based Digital Signature Standard",
+      "publisher": "National Institute of Standards and Technology",
+      "version": "2024-08-13",
+      "status": "final",
+      "published_on": "2024-08-13",
+      "canonical_url": "https://csrc.nist.gov/pubs/fips/205/final",
+      "artifact": {
+        "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf",
+        "media_type": "application/pdf",
+        "byte_size": 1055752,
+        "sha256": "sha256:8ef34228276f3386d23cb0da8c14592b8cfb0db3358016bba64df7a004f8d13d",
+        "retrieved_at": "2026-12-07T23:12:35Z"
+      },
+      "usage": {
+        "license_id": "LicenseRef-NIST-Technical-Series",
+        "terms_url": "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications",
+        "local_processing": "allowed",
+        "redistribution": "metadata_only",
+        "conditions": [
+          "Retain the publication title, identifier, publisher and citation.",
+          "Keep the PDF in the operator archive. This manifest is cleared for metadata distribution."
+        ]
+      }
+    },
+    {
+      "id": "nist-ir-8547",
+      "title": "Transition to Post-Quantum Cryptography Standards",
+      "publisher": "National Institute of Standards and Technology",
+      "version": "2026-10-27",
+      "status": "final",
+      "published_on": "2026-10-27",
+      "canonical_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "artifact": {
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
+        "media_type": "application/pdf",
+        "byte_size": 739649,
+        "sha256": "sha256:3049cdfdd7c20417cf588a3d55ace6e8813982d1499502b7ef69e9593b2dc280",
+        "retrieved_at": "2026-12-07T23:12:35Z"
+      },
+      "usage": {
+        "license_id": "LicenseRef-NIST-Technical-Series",
+        "terms_url": "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications",
+        "local_processing": "allowed",
+        "redistribution": "metadata_only",
+        "conditions": [
+          "Retain the publication title, identifier, publisher and citation.",
+          "Keep the PDF in the operator archive. This manifest is cleared for metadata distribution."
+        ]
+      }
+    }
+  ]
+}

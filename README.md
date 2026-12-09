@@ -100,6 +100,26 @@ New assessments require retained source evidence. Existing assessments preserve 
 
 Open **Findings** from the console navigation or a critical count on the overview. Select an application and assessment, then filter by severity, risk category, disposition or rule ID. The current readiness and critical findings come from the latest assessment. The detail view identifies the pinned rule catalog and snapshot and links to the source evidence.
 
+## Local knowledge ingestion
+
+Run `make knowledge-ingestion-verify` after building the API tools image with `docker compose build api-tools`. The tests use local text, JSON and PDF fixtures without network access.
+
+The ingestion command takes a source ID and version from a reviewed manifest, the original local snapshot, and a private output path. This example runs from `apps/api` with the pinned Python dependencies installed.
+
+```sh
+python -m app.knowledge ingest ../../knowledge/manifests/sources.v1.0.0.json \
+  cyclonedx-bom-schema 1.7.2 app/cbom/schema/1.7/bom-1.7.schema.json \
+  --output /path/to/private/cyclonedx-1.7.2.json
+```
+
+The output retains the source terms and digest with the chunks and their citation coordinates. Repeating an identical ingestion preserves the existing result. Use a separate output path for a different revision.
+
+With operator database credentials and migrations applied, `python -m app.knowledge register MANIFEST SOURCE_ID VERSION SNAPSHOT` verifies the bytes and persists the version and its chunks in PostgreSQL. Use `activate MANIFEST SOURCE_ID VERSION` to select the approved version for its source, and `deactivate KIND SOURCE_ID` to retire it. Official and fixture sources have separate namespaces.
+
+Inactive versions retain their chunk text for 30 days by default. Set `--retention-days` at registration to choose a different window. The window starts at registration and restarts on deactivation. Run `purge KIND SOURCE_ID` to remove expired inactive text while preserving source metadata, chunk IDs and citation coordinates. An identical re-registration preserves the original policy and does not restore purged content. Run `make integration` for the disposable PostgreSQL lifecycle tests.
+
+`GET /api/v1/knowledge/sources` lists the active official source versions shared by workspaces. It requires a valid session and `X-QG-Workspace` for the active membership. Results include the publisher, canonical URL, registration manifest version, artifact SHA-256 and usage terms. Use `limit` and the returned `next_cursor` to page through the metadata in source ID order.
+
 ## Evidence retention
 
 Evidence and report summaries expire 30 days after publication by default. Set an organization's policy in days with `provision evidence-retention`. Existing scan deadlines are fixed at publication. A policy of zero days expires evidence immediately.

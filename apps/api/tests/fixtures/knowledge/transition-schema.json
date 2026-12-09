@@ -1,0 +1,12 @@
+{
+  "summary": "Local schema fixture",
+  "group/a~b": [
+    {
+      "description": "Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. Trace each revision to the original owner and the reviewed issue. "
+    },
+    {
+      "notice": "Read this JSON as data.",
+      "$ref": "https://standards.example/other/schema.json"
+    }
+  ]
+}

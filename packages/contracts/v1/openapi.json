@@ -2128,6 +2128,164 @@
         "type": "object"
       },
       "JsonValue": {},
+      "KnowledgeArtifactMetadata": {
+        "additionalProperties": false,
+        "properties": {
+          "byte_size": {
+            "exclusiveMinimum": 0.0,
+            "title": "Byte Size",
+            "type": "integer"
+          },
+          "media_type": {
+            "title": "Media Type",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?Z$",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha256",
+          "media_type",
+          "byte_size",
+          "retrieved_at"
+        ],
+        "title": "KnowledgeArtifactMetadata",
+        "type": "object"
+      },
+      "KnowledgeSourceMetadata": {
+        "additionalProperties": false,
+        "properties": {
+          "activated_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Activated At",
+            "type": "string"
+          },
+          "artifact": {
+            "$ref": "#/components/schemas/KnowledgeArtifactMetadata"
+          },
+          "canonical_url": {
+            "maxLength": 2048,
+            "pattern": "^https://[a-z0-9-]+(?:\\.[a-z0-9-]+)+/[^\\s\\\\#]*$",
+            "title": "Canonical Url",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "manifest_version": {
+            "maxLength": 32,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "title": "Manifest Version",
+            "type": "string"
+          },
+          "published_on": {
+            "format": "date",
+            "title": "Published On",
+            "type": "string"
+          },
+          "publisher": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Publisher",
+            "type": "string"
+          },
+          "status": {
+            "const": "final",
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/KnowledgeUsageMetadata"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "title",
+          "publisher",
+          "status",
+          "published_on",
+          "canonical_url",
+          "manifest_version",
+          "activated_at",
+          "artifact",
+          "usage"
+        ],
+        "title": "KnowledgeSourceMetadata",
+        "type": "object"
+      },
+      "KnowledgeUsageMetadata": {
+        "additionalProperties": false,
+        "properties": {
+          "conditions": {
+            "items": {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "license_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]{0,95}$",
+            "title": "License Id",
+            "type": "string"
+          },
+          "local_processing": {
+            "const": "allowed",
+            "title": "Local Processing",
+            "type": "string"
+          },
+          "redistribution": {
+            "enum": [
+              "metadata_only",
+              "with_notices",
+              "denied",
+              "unknown"
+            ],
+            "title": "Redistribution",
+            "type": "string"
+          },
+          "terms_url": {
+            "maxLength": 2048,
+            "pattern": "^https://[a-z0-9-]+(?:\\.[a-z0-9-]+)+/[^\\s\\\\#]*$",
+            "title": "Terms Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "license_id",
+          "terms_url",
+          "local_processing",
+          "redistribution",
+          "conditions"
+        ],
+        "title": "KnowledgeUsageMetadata",
+        "type": "object"
+      },
       "LivenessStatus": {
         "properties": {
           "status": {
@@ -2324,6 +2482,34 @@
           "next_cursor"
         ],
         "title": "Page[Endpoint]",
+        "type": "object"
+      },
+      "Page_KnowledgeSourceMetadata_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeSourceMetadata"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[KnowledgeSourceMetadata]",
         "type": "object"
       },
       "Page_Repository_": {
@@ -7761,6 +7947,117 @@
         "summary": "Read the active workspace's recorded readiness overview",
         "tags": [
           "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/knowledge/sources": {
+      "get": {
+        "description": "Requires a session for an active member of the selected workspace. Returns the shared official corpus provenance, ordered by source ID. The manifest version refers to registration, and the artifact SHA-256 identifies the exact original bytes.",
+        "operationId": "listKnowledgeSources",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_KnowledgeSourceMetadata_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "List active official knowledge source versions",
+        "tags": [
+          "Knowledge"
         ]
       }
     },

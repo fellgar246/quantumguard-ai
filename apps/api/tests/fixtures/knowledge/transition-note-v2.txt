@@ -1,0 +1,3 @@
+Synthetic transition note, revision 2.0.
+Track component ownership, implementation versions and review dates.
+This file is generated test material.

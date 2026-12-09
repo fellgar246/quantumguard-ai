@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "version": "1.0.0",
+  "kind": "fixture",
+  "sources": [
+    {
+      "id": "synthetic-transition-note",
+      "title": "Synthetic transition note",
+      "publisher": "QuantumGuard test fixtures",
+      "version": "1.0",
+      "status": "superseded",
+      "published_on": "2026-01-01",
+      "canonical_url": "https://standards.example/transition-note/1",
+      "artifact": {
+        "url": "https://standards.example/snapshots/transition-note-v1.txt",
+        "media_type": "text/plain",
+        "byte_size": 177,
+        "sha256": "sha256:0c8bd009aff39f793451ba0e185b4ed7c330f3e512770b57de62af423ac2dfce",
+        "retrieved_at": "2026-01-03T10:00:00Z"
+      },
+      "usage": {
+        "license_id": "LicenseRef-QuantumGuard-Synthetic-Fixture",
+        "terms_url": "https://standards.example/fixture-terms",
+        "local_processing": "allowed",
+        "redistribution": "metadata_only",
+        "conditions": [
+          "Use this original synthetic material for repository tests."
+        ]
+      }
+    },
+    {
+      "id": "synthetic-transition-note",
+      "title": "Synthetic transition note",
+      "publisher": "QuantumGuard test fixtures",
+      "version": "2.0",
+      "status": "final",
+      "published_on": "2026-01-02",
+      "canonical_url": "https://standards.example/transition-note/2",
+      "artifact": {
+        "url": "https://standards.example/snapshots/transition-note-v2.txt",
+        "media_type": "text/plain",
+        "byte_size": 148,
+        "sha256": "sha256:831e205d8cac1a53eeb0d20a62a6026df5265df1e7c09bf7dbe9eac8b4ecf2f2",
+        "retrieved_at": "2026-01-03T10:00:00Z"
+      },
+      "usage": {
+        "license_id": "LicenseRef-QuantumGuard-Synthetic-Fixture",
+        "terms_url": "https://standards.example/fixture-terms",
+        "local_processing": "allowed",
+        "redistribution": "metadata_only",
+        "conditions": [
+          "Use this original synthetic material for repository tests."
+        ]
+      }
+    },
+    {
+      "id": "synthetic-transition-pdf",
+      "title": "Synthetic transition fixture",
+      "publisher": "QuantumGuard test fixtures",
+      "version": "1.0",
+      "status": "final",
+      "published_on": "2026-01-02",
+      "canonical_url": "https://standards.example/synthetic-transition-pdf/1",
+      "artifact": {
+        "url": "https://standards.example/snapshots/transition-guide.pdf",
+        "media_type": "application/pdf",
+        "byte_size": 2452,
+        "sha256": "sha256:3af9fcfc8e4a05f6257707fbf8d591ba10385566af75d20285075705d8c5992d",
+        "retrieved_at": "2026-01-03T10:00:00Z"
+      },
+      "usage": {
+        "license_id": "LicenseRef-QuantumGuard-Synthetic-Fixture",
+        "terms_url": "https://standards.example/fixture-terms",
+        "local_processing": "allowed",
+        "redistribution": "metadata_only",
+        "conditions": [
+          "Use this original synthetic material for repository tests."
+        ]
+      }
+    },
+    {
+      "id": "synthetic-transition-schema",
+      "title": "Synthetic transition fixture",
+      "publisher": "QuantumGuard test fixtures",
+      "version": "1.0",
+      "status": "final",
+      "published_on": "2026-01-02",
+      "canonical_url": "https://standards.example/synthetic-transition-schema/1",
+      "artifact": {
+        "url": "https://standards.example/snapshots/transition-schema.json",
+        "media_type": "application/json",
+        "byte_size": 1930,
+        "sha256": "sha256:57c2697580f6c674822b99e563979921e33e4464403cbe9d304281db4d3e327b",
+        "retrieved_at": "2026-01-03T10:00:00Z"
+      },
+      "usage": {
+        "license_id": "LicenseRef-QuantumGuard-Synthetic-Fixture",
+        "terms_url": "https://standards.example/fixture-terms",
+        "local_processing": "allowed",
+        "redistribution": "metadata_only",
+        "conditions": [
+          "Use this original synthetic material for repository tests."
+        ]
+      }
+    }
+  ]
+}
