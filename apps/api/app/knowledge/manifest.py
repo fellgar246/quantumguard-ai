@@ -18,6 +18,9 @@ from app.scanner_contract import Digest
 SourceID = Annotated[
     str, StringConstraints(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=80)
 ]
+SourceVersion = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
+]
 ManifestVersion = Annotated[
     str,
     StringConstraints(
@@ -94,9 +97,7 @@ class Source(ManifestRecord):
     id: SourceID
     title: Text
     publisher: Text
-    version: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
-    ]
+    version: SourceVersion
     status: Literal["draft", "final", "superseded", "withdrawn"]
     published_on: date
     canonical_url: HttpsURL

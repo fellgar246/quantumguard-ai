@@ -1,0 +1,330 @@
+[
+  {
+    "id": "bom-serial-number",
+    "request": {
+      "query": "serial number URN uuid",
+      "top_k": 5
+    },
+    "expected": [
+      {
+        "source_id": "cyclonedx-bom-schema",
+        "source_version": "1.7.2",
+        "location": {
+          "kind": "json_pointer",
+          "pointer": "/properties/serialNumber"
+        }
+      }
+    ]
+  },
+  {
+    "id": "bom-component-media-type",
+    "request": {
+      "query": "component mime type",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "cyclonedx-bom-schema",
+          "version": "1.7.2"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "cyclonedx-bom-schema",
+        "source_version": "1.7.2",
+        "location": {
+          "kind": "json_pointer",
+          "pointer": "/definitions/component/properties/mime-type"
+        }
+      }
+    ]
+  },
+  {
+    "id": "bom-component-reference",
+    "request": {
+      "query": "bom-ref unique BOM",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "cyclonedx-bom-schema",
+          "version": "1.7.2"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "cyclonedx-bom-schema",
+        "source_version": "1.7.2",
+        "location": {
+          "kind": "json_pointer",
+          "pointer": "/definitions/component/properties/bom-ref"
+        }
+      }
+    ]
+  },
+  {
+    "id": "kem-key-generation",
+    "archives_required": true,
+    "request": {
+      "query": "ML-KEM Key Generation",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "nist-fips-203",
+          "version": "2024-08-13"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "nist-fips-203",
+        "source_version": "2024-08-13",
+        "location": {
+          "kind": "pdf_page",
+          "page": 44
+        }
+      }
+    ]
+  },
+  {
+    "id": "kem-encapsulation",
+    "archives_required": true,
+    "request": {
+      "query": "Encapsulation algorithm",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "nist-fips-203",
+          "version": "2024-08-13"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "nist-fips-203",
+        "source_version": "2024-08-13",
+        "location": {
+          "kind": "pdf_page",
+          "page": 45
+        }
+      },
+      {
+        "source_id": "nist-fips-203",
+        "source_version": "2024-08-13",
+        "location": {
+          "kind": "pdf_page",
+          "page": 46
+        }
+      }
+    ]
+  },
+  {
+    "id": "dsa-signature-generation",
+    "archives_required": true,
+    "request": {
+      "query": "ML-DSA Signature Generation",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "nist-fips-204",
+          "version": "2024-08-13"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "nist-fips-204",
+        "source_version": "2024-08-13",
+        "location": {
+          "kind": "pdf_page",
+          "page": 28
+        }
+      }
+    ]
+  },
+  {
+    "id": "dsa-verification",
+    "archives_required": true,
+    "request": {
+      "query": "Signature Verification",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "nist-fips-204",
+          "version": "2024-08-13"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "nist-fips-204",
+        "source_version": "2024-08-13",
+        "location": {
+          "kind": "pdf_page",
+          "page": 28
+        }
+      }
+    ]
+  },
+  {
+    "id": "slh-verification",
+    "archives_required": true,
+    "request": {
+      "query": "SLH-DSA Signature Verification",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "nist-fips-205",
+          "version": "2024-08-13"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "nist-fips-205",
+        "source_version": "2024-08-13",
+        "location": {
+          "kind": "pdf_page",
+          "page": 46
+        }
+      },
+      {
+        "source_id": "nist-fips-205",
+        "source_version": "2024-08-13",
+        "location": {
+          "kind": "pdf_page",
+          "page": 51
+        }
+      }
+    ]
+  },
+  {
+    "id": "slh-xmss",
+    "archives_required": true,
+    "request": {
+      "query": "XMSS signature",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "nist-fips-205",
+          "version": "2024-08-13"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "nist-fips-205",
+        "source_version": "2024-08-13",
+        "location": {
+          "kind": "pdf_page",
+          "page": 36
+        }
+      }
+    ]
+  },
+  {
+    "id": "transition-dates",
+    "archives_required": true,
+    "request": {
+      "query": "deprecation disallowance 2035",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "nist-ir-8547",
+          "version": "2026-10-27"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "nist-ir-8547",
+        "source_version": "2026-10-27",
+        "location": {
+          "kind": "pdf_page",
+          "page": 22
+        }
+      },
+      {
+        "source_id": "nist-ir-8547",
+        "source_version": "2026-10-27",
+        "location": {
+          "kind": "pdf_page",
+          "page": 23
+        }
+      }
+    ]
+  },
+  {
+    "id": "transition-tls-hybrid",
+    "archives_required": true,
+    "request": {
+      "query": "TLS 1.3 hybrid key establishment",
+      "top_k": 5,
+      "sources": [
+        {
+          "source_id": "nist-ir-8547",
+          "version": "2026-10-27"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "source_id": "nist-ir-8547",
+        "source_version": "2026-10-27",
+        "location": {
+          "kind": "pdf_page",
+          "page": 27
+        }
+      }
+    ]
+  },
+  {
+    "id": "unrelated-gardening",
+    "request": {
+      "query": "tomato greenhouse irrigation",
+      "top_k": 5
+    }
+  },
+  {
+    "id": "unrelated-music",
+    "request": {
+      "query": "what is violin rosin orchestra",
+      "top_k": 5
+    }
+  },
+  {
+    "id": "only-stop-words",
+    "request": {
+      "query": "what is the",
+      "top_k": 5
+    }
+  },
+  {
+    "id": "no-tokens",
+    "request": {
+      "query": "!!!",
+      "top_k": 5
+    }
+  },
+  {
+    "id": "unavailable-version",
+    "request": {
+      "query": "serial number URN uuid",
+      "sources": [
+        {
+          "source_id": "cyclonedx-bom-schema",
+          "version": "1.7.1"
+        }
+      ],
+      "top_k": 5
+    }
+  },
+  {
+    "id": "date-before-publication",
+    "request": {
+      "query": "serial number URN uuid",
+      "effective_on": "2020-01-01",
+      "top_k": 5
+    }
+  }
+]

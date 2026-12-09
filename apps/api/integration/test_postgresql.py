@@ -17,7 +17,8 @@ TLS_EXECUTOR_REVISION = "0014_tls_executor"
 RISK_REVISION = "0015_risk_assessments"
 READINESS_REVISION = "0016_readiness_history"
 KNOWLEDGE_REVISION = "0017_knowledge_versions"
-HEAD_REVISION = "0018_knowledge_provenance"
+PROVENANCE_REVISION = "0018_knowledge_provenance"
+HEAD_REVISION = "0019_knowledge_retrieval"
 
 
 class PostgreSQLTests(TestCase):
@@ -51,6 +52,7 @@ class PostgreSQLTests(TestCase):
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.risk_assessment_application_history') IS NOT NULL"))
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.knowledge_chunks') IS NOT NULL"))
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.active_knowledge_source_metadata') IS NOT NULL"))
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.knowledge_retrieval_active') IS NOT NULL"))
 
     def test_previous_revision_upgrades_and_downgrades(self) -> None:
         command.upgrade(self.config, BASE_REVISION)
@@ -76,6 +78,10 @@ class PostgreSQLTests(TestCase):
             SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'quantumguard'
                 AND table_name = 'risk_assessments' AND column_name = 'readiness_measurement')
         """))
+        command.downgrade(self.config, PROVENANCE_REVISION)
+        self.assertEqual(self.current_revision(), PROVENANCE_REVISION)
+        self.assertFalse(self.scalar("SELECT to_regclass('quantumguard.knowledge_retrieval_active') IS NOT NULL"))
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.active_knowledge_source_metadata') IS NOT NULL"))
         command.downgrade(self.config, KNOWLEDGE_REVISION)
         self.assertEqual(self.current_revision(), KNOWLEDGE_REVISION)
         self.assertFalse(self.scalar("SELECT to_regclass('quantumguard.active_knowledge_source_metadata') IS NOT NULL"))

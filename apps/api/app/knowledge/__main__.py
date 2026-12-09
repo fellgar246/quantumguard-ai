@@ -3,12 +3,15 @@
 import argparse
 import json
 from pathlib import Path
+from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import Database
 from app.knowledge.ingest import ingest_snapshot, write_ingestion
 from app.knowledge.manifest import ManifestError, SourceManifest, load_manifest
+from app.knowledge.retrieval import activate_index, build_index
+from app.knowledge.retrieval_contract import retrieval_schema
 from app.knowledge.store import (
     DEFAULT_RETENTION_DAYS,
     activate_source,
@@ -45,11 +48,20 @@ def run_store_command(args: argparse.Namespace) -> None:
             changed = deactivate_source(database, args.kind, args.source_id)
             action = "Deactivated" if changed else "No active version for"
             print(f"{action} {args.source_id}.")
-        else:
+        elif args.command == "purge":
             purged = purge_expired_sources(database, args.kind, args.source_id)
             print(
                 f"Purged {purged['chunks']} chunk texts across {purged['versions']} versions of {args.source_id}."
             )
+        elif args.command == "build-index":
+            index = build_index(database, args.organization_id)
+            print(
+                f"Built retrieval index {index.index_id} for corpus {index.corpus_sha256}."
+            )
+        else:
+            changed = activate_index(database, args.organization_id, args.index_id)
+            action = "Activated" if changed else "Already active"
+            print(f"{action} retrieval index {args.index_id}.")
     finally:
         database.engine.dispose()
 
@@ -58,6 +70,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("schema", help="Emit the versioned manifest JSON Schema.")
+    contract = commands.add_parser(
+        "retrieval-schema", help="Emit a retrieval JSON Schema."
+    )
+    contract.add_argument("kind", choices=("request", "result"))
     validate = commands.add_parser(
         "validate", help="Validate an operator-reviewed manifest."
     )
@@ -102,7 +118,19 @@ def main() -> None:
     for command in (deactivate, purge):
         command.add_argument("kind", choices=("official", "fixture"))
         command.add_argument("source_id")
+    build = commands.add_parser(
+        "build-index", help="Build an offline retrieval index for a workspace."
+    )
+    build.add_argument("organization_id", type=UUID)
+    publish = commands.add_parser(
+        "activate-index", help="Activate a validated retrieval index."
+    )
+    publish.add_argument("organization_id", type=UUID)
+    publish.add_argument("index_id", type=UUID)
     args = parser.parse_args()
+    if args.command == "retrieval-schema":
+        print(json.dumps(retrieval_schema(args.kind), indent=2, sort_keys=True))
+        return
     if args.command == "schema":
         print(
             json.dumps(
@@ -117,7 +145,14 @@ def main() -> None:
         return
 
     try:
-        if args.command in {"register", "activate", "deactivate", "purge"}:
+        if args.command in {
+            "register",
+            "activate",
+            "deactivate",
+            "purge",
+            "build-index",
+            "activate-index",
+        }:
             run_store_command(args)
             return
         manifest = load_manifest(args.manifest)

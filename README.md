@@ -120,6 +120,10 @@ Inactive versions retain their chunk text for 30 days by default. Set `--retenti
 
 `GET /api/v1/knowledge/sources` lists the active official source versions shared by workspaces. It requires a valid session and `X-QG-Workspace` for the active membership. Results include the publisher, canonical URL, registration manifest version, artifact SHA-256 and usage terms. Use `limit` and the returned `next_cursor` to page through the metadata in source ID order.
 
+With operator database credentials, run `python -m app.knowledge build-index WORKSPACE_ID` to prepare the current official corpus for hybrid retrieval. Use `python -m app.knowledge activate-index WORKSPACE_ID INDEX_ID` with the returned index ID to select the validated generation for that workspace. Rebuild and activate after the official corpus changes. The retrieval tool uses PostgreSQL full-text search and the local deterministic embedding profile.
+
+Run `make knowledge-retrieval-benchmark` to measure citation hits, abstentions and latency against the vendored CycloneDX schema in disposable PostgreSQL. Set `QG_RETRIEVAL_ARCHIVE` to a local directory with the five preserved artifacts from the official manifest to run the full corpus benchmark. The command verifies the pinned bytes and emits the results as JSON.
+
 ## Evidence retention
 
 Evidence and report summaries expire 30 days after publication by default. Set an organization's policy in days with `provision evidence-retention`. Existing scan deadlines are fixed at publication. A policy of zero days expires evidence immediately.

@@ -1,0 +1,70 @@
+{
+  "evaluated_on": "2026-01-10",
+  "embedding": {
+    "provider": "mock",
+    "model": "token-count-sha256",
+    "revision": "1.0.0",
+    "dimensions": 64,
+    "metric": "cosine"
+  },
+  "queries": [
+    {
+      "request": {"query": "review dates", "top_k": 1},
+      "buckets": {"0": 1, "46": 1},
+      "expected_best_chunk": "sha256:c8fe813d4cf7306df147cbe5475604dd381d2f8fadd629c7ebf7a90d2c5475d1"
+    },
+    {
+      "request": {"query": "REViEW_dAtes", "top_k": 1},
+      "buckets": {"0": 1, "46": 1},
+      "expected_best_chunk": "sha256:c8fe813d4cf7306df147cbe5475604dd381d2f8fadd629c7ebf7a90d2c5475d1"
+    },
+    {
+      "request": {"query": "zephyr", "top_k": 1},
+      "buckets": {"42": 1},
+      "expected_best_chunk": null
+    },
+    {
+      "request": {"query": "!!!", "top_k": 1},
+      "buckets": {},
+      "expected_best_chunk": null
+    }
+  ],
+  "chunks": [
+    {
+      "source_id": "synthetic-transition-note",
+      "version": "1.0",
+      "snapshot": "transition-note-v1.txt",
+      "active": false,
+      "chunk_id": "sha256:0b365eaa86f07cc6c0b885e4eac34d905658e65aa7d04d8481d68d42d64b0d0d",
+      "location": {"kind": "text"}
+    },
+    {
+      "source_id": "synthetic-transition-note",
+      "version": "2.0",
+      "snapshot": "transition-note-v2.txt",
+      "active": true,
+      "chunk_id": "sha256:c8fe813d4cf7306df147cbe5475604dd381d2f8fadd629c7ebf7a90d2c5475d1",
+      "location": {"kind": "text"},
+      "buckets": {
+        "0": 1, "2": 1, "4": 1, "5": 3, "11": 1, "14": 1, "24": 1,
+        "27": 2, "37": 2, "40": 1, "44": 1, "46": 2, "48": 1, "56": 1, "62": 1
+      }
+    },
+    {
+      "source_id": "synthetic-transition-pdf",
+      "version": "1.0",
+      "snapshot": "transition-guide.pdf",
+      "active": true,
+      "chunk_id": "sha256:a45717c4d02186540ab5daf472c7348eb4a7d1d27d5e582ff00ce051f4cc3076",
+      "location": {"kind": "pdf_page", "page": 1}
+    },
+    {
+      "source_id": "synthetic-transition-schema",
+      "version": "1.0",
+      "snapshot": "transition-schema.json",
+      "active": true,
+      "chunk_id": "sha256:8df2bdc3b8d7c80254aa7be83b2271168f248c0d44cd2506056839847c6fa7f4",
+      "location": {"kind": "json_pointer", "pointer": "/group~1a~0b/0/description"}
+    }
+  ]
+}

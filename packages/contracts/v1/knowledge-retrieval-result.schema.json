@@ -1,0 +1,346 @@
+{
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "canonical_url": {
+          "maxLength": 2048,
+          "pattern": "^https://[a-z0-9-]+(?:\\.[a-z0-9-]+)+/[^\\s\\\\#]*$",
+          "title": "Canonical Url",
+          "type": "string"
+        },
+        "chunk_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "maximum": 2000000,
+          "title": "End",
+          "type": "integer"
+        },
+        "location": {
+          "$ref": "#/$defs/CitationAnchor"
+        },
+        "source_id": {
+          "maxLength": 80,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Source Version",
+          "type": "string"
+        },
+        "start": {
+          "exclusiveMaximum": 2000000,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Text Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_version",
+        "canonical_url",
+        "artifact_sha256",
+        "chunk_id",
+        "text_sha256",
+        "location",
+        "start",
+        "end"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "CitationAnchor": {
+      "discriminator": {
+        "mapping": {
+          "json_pointer": "#/$defs/JSONAnchor",
+          "pdf_page": "#/$defs/PDFAnchor",
+          "text": "#/$defs/TextAnchor"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextAnchor"
+        },
+        {
+          "$ref": "#/$defs/PDFAnchor"
+        },
+        {
+          "$ref": "#/$defs/JSONAnchor"
+        }
+      ]
+    },
+    "EmbeddingProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "dimensions": {
+          "maximum": 2000,
+          "minimum": 1,
+          "title": "Dimensions",
+          "type": "integer"
+        },
+        "metric": {
+          "const": "cosine",
+          "default": "cosine",
+          "title": "Metric",
+          "type": "string"
+        },
+        "model": {
+          "pattern": "^[a-z0-9][a-z0-9.:-]{0,127}$",
+          "title": "Model",
+          "type": "string"
+        },
+        "provider": {
+          "maxLength": 80,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "revision": {
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "revision",
+        "dimensions"
+      ],
+      "title": "EmbeddingProfile",
+      "type": "object"
+    },
+    "JSONAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "json_pointer",
+          "title": "Kind",
+          "type": "string"
+        },
+        "pointer": {
+          "pattern": "^(?:/(?:[^~/]|~[01])*)*$",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "pointer"
+      ],
+      "title": "JSONAnchor",
+      "type": "object"
+    },
+    "Matches": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        },
+        "index": {
+          "$ref": "#/$defs/RetrievalIndex"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "const": "matched",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "index",
+        "citations"
+      ],
+      "title": "Matches",
+      "type": "object"
+    },
+    "NoEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "maxItems": 0,
+          "minItems": 0,
+          "title": "Citations",
+          "type": "array"
+        },
+        "index": {
+          "$ref": "#/$defs/RetrievalIndex"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "const": "no_evidence",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "index",
+        "citations"
+      ],
+      "title": "NoEvidence",
+      "type": "object"
+    },
+    "PDFAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "pdf_page",
+          "title": "Kind",
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "page"
+      ],
+      "title": "PDFAnchor",
+      "type": "object"
+    },
+    "RetrievalIndex": {
+      "additionalProperties": false,
+      "properties": {
+        "corpus_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Corpus Sha256",
+          "type": "string"
+        },
+        "embedding": {
+          "$ref": "#/$defs/EmbeddingProfile"
+        },
+        "index_id": {
+          "format": "uuid",
+          "title": "Index Id",
+          "type": "string"
+        },
+        "ranking_version": {
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+          "title": "Ranking Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index_id",
+        "corpus_sha256",
+        "ranking_version",
+        "embedding"
+      ],
+      "title": "RetrievalIndex",
+      "type": "object"
+    },
+    "RetrievalUnavailable": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "maxItems": 0,
+          "minItems": 0,
+          "title": "Citations",
+          "type": "array"
+        },
+        "reason": {
+          "enum": [
+            "index_unavailable",
+            "index_incompatible"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "const": "unavailable",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason",
+        "citations"
+      ],
+      "title": "RetrievalUnavailable",
+      "type": "object"
+    },
+    "TextAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "text",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "TextAnchor",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "discriminator": {
+    "mapping": {
+      "matched": "#/$defs/Matches",
+      "no_evidence": "#/$defs/NoEvidence",
+      "unavailable": "#/$defs/RetrievalUnavailable"
+    },
+    "propertyName": "status"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Matches"
+    },
+    {
+      "$ref": "#/$defs/NoEvidence"
+    },
+    {
+      "$ref": "#/$defs/RetrievalUnavailable"
+    }
+  ]
+}

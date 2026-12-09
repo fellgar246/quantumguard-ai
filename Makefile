@@ -4,7 +4,7 @@ RUN := $(COMPOSE) run --rm --no-deps --pull never
 SCANNER_PYTHON := $(CURDIR)/services/scanner/internal/inventory/python_ast.py
 export LAB_PLATFORM
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify dashboard-benchmark tls-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify knowledge-manifest-verify knowledge-ingestion-verify
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify dashboard-benchmark tls-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify knowledge-manifest-verify knowledge-ingestion-verify knowledge-retrieval-verify knowledge-retrieval-benchmark
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -26,6 +26,8 @@ help:
 		'risk-rules-verify  Validate the risk catalog and replay local inventory and TLS fixtures' \
 		'knowledge-manifest-verify  Check the official source manifest and local snapshot fixtures offline' \
 		'knowledge-ingestion-verify  Check stable chunks and provenance with offline fixtures' \
+		'knowledge-retrieval-verify  Check citation, source and embedding contracts offline' \
+		'knowledge-retrieval-benchmark  Measure citation hits and latency in disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -124,6 +126,8 @@ contracts:
 	cmp apps/api/app/tls-evidence.schema.json packages/contracts/v1/tls-evidence.schema.json
 	$(RUN) -T api-tools python -m app.risk schema | diff - packages/contracts/v1/risk-rule-catalog.schema.json
 	$(RUN) -T api-tools python -m app.knowledge schema | diff - packages/contracts/v1/knowledge-source-manifest.schema.json
+	$(RUN) -T api-tools python -m app.knowledge retrieval-schema request | diff - packages/contracts/v1/knowledge-retrieval-request.schema.json
+	$(RUN) -T api-tools python -m app.knowledge retrieval-schema result | diff - packages/contracts/v1/knowledge-retrieval-result.schema.json
 
 risk-rules-verify:
 	$(RUN) -T api-tools python -m app.risk validate /risk-rules/catalog.v1.yaml
@@ -136,6 +140,22 @@ knowledge-manifest-verify:
 
 knowledge-ingestion-verify: knowledge-manifest-verify
 	$(RUN) -T api-tools python -m unittest discover -s tests -p test_knowledge_ingest.py
+
+knowledge-retrieval-verify:
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_knowledge_retrieval_contract.py
+
+knowledge-retrieval-benchmark:
+	@set -eu; project=qg-retrieval-bench-$$$$; \
+	set --; \
+	if [ -n "$${QG_RETRIEVAL_ARCHIVE:-}" ]; then \
+		test -d "$$QG_RETRIEVAL_ARCHIVE"; set -- --volume "$$QG_RETRIEVAL_ARCHIVE:/knowledge-archives:ro"; \
+	fi; \
+	trap '$(COMPOSE) -p "$$project" --profile integration down --timeout 5' EXIT; \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
+	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never "$$@" \
+		--volume "$(CURDIR)/knowledge/manifests:/knowledge-manifests:ro" \
+		--volume "$(CURDIR)/evaluations/datasets:/retrieval-datasets:ro" \
+		api-db-test python -m integration.benchmark_retrieval
 
 tls-contract-verify:
 	bash -o pipefail -c '$(RUN) -T scanner go test -json -count=1 ./internal/tlscontract | $(RUN) -T --volume "$(CURDIR)/scripts/check-tls-evidence.py:/check-tls-evidence.py:ro" --volume "$(CURDIR)/packages/contracts/v1/tls-evidence.schema.json:/tls-evidence.schema.json:ro" api-tools python /check-tls-evidence.py /tls-evidence.schema.json'
