@@ -1,0 +1,193 @@
+{
+  "success": {
+    "stopReason": "end_turn",
+    "usage": {
+      "inputTokens": 25,
+      "outputTokens": 10,
+      "totalTokens": 35
+    },
+    "metrics": {
+      "latencyMs": 4
+    },
+    "output": {
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "text": "{\"status\": \"success\", \"draft\": {\"summary\": \"Review migration constraints.\", \"recommendations\": [{\"summary\": \"Verify the active dependency version.\", \"citation_ids\": [\"sha256:c8fe813d4cf7306df147cbe5475604dd381d2f8fadd629c7ebf7a90d2c5475d1\"], \"finding_ids\": [\"c24c4982-66ad-42cb-8ab2-3552d204c7d7\"]}]}}"
+          }
+        ]
+      }
+    }
+  },
+  "responses": [
+    {
+      "id": "native-success",
+      "response": {},
+      "expected": {
+        "status": "success"
+      }
+    },
+    {
+      "id": "filtered",
+      "response": {
+        "stopReason": "content_filtered",
+        "output": {
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "text": "Private fixture policy explanation"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "policy_refusal"
+      }
+    },
+    {
+      "id": "guardrail",
+      "response": {
+        "stopReason": "guardrail_intervened"
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "policy_refusal"
+      }
+    },
+    {
+      "id": "native-refusal",
+      "response": {
+        "output": {
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "text": "{\"status\": \"refused\", \"draft\": null}"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "insufficient_evidence"
+      }
+    },
+    {
+      "id": "truncated",
+      "response": {
+        "stopReason": "max_tokens",
+        "output": {
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "text": "{"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "output_limit"
+      }
+    },
+    {
+      "id": "malformed",
+      "response": {
+        "output": {
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "text": "Private fixture malformed body"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "invalid_response"
+      }
+    },
+    {
+      "id": "broken-accounting",
+      "response": {
+        "usage": {
+          "inputTokens": 25,
+          "outputTokens": 10,
+          "totalTokens": 2
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "invalid_response"
+      }
+    },
+    {
+      "id": "private-reasoning",
+      "response": {
+        "output": {
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "reasoningContent": {
+                  "reasoningText": {
+                    "text": "Private fixture reasoning"
+                  }
+                }
+              },
+              {
+                "text": "{\"status\": \"success\", \"draft\": {\"summary\": \"Review migration constraints.\", \"recommendations\": [{\"summary\": \"Verify the active dependency version.\", \"citation_ids\": [\"sha256:c8fe813d4cf7306df147cbe5475604dd381d2f8fadd629c7ebf7a90d2c5475d1\"], \"finding_ids\": [\"c24c4982-66ad-42cb-8ab2-3552d204c7d7\"]}]}}"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "status": "success"
+      }
+    },
+    {
+      "id": "cache-pricing",
+      "response": {
+        "usage": {
+          "inputTokens": 25,
+          "outputTokens": 10,
+          "totalTokens": 35,
+          "cacheReadInputTokens": 3
+        }
+      },
+      "expected": {
+        "status": "success"
+      }
+    }
+  ],
+  "errors": [
+    {
+      "id": "service-timeout",
+      "code": "ModelTimeoutException",
+      "status": 408,
+      "expected": "timeout"
+    },
+    {
+      "id": "throttle",
+      "code": "ThrottlingException",
+      "status": 429,
+      "expected": "throttled"
+    },
+    {
+      "id": "unavailable",
+      "code": "ServiceUnavailableException",
+      "status": 503,
+      "expected": "unavailable"
+    }
+  ]
+}

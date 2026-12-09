@@ -1,0 +1,200 @@
+{
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "canonical_url": {
+          "maxLength": 2048,
+          "pattern": "^https://[a-z0-9-]+(?:\\.[a-z0-9-]+)+/[^\\s\\\\#]*$",
+          "title": "Canonical Url",
+          "type": "string"
+        },
+        "chunk_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "maximum": 2000000,
+          "title": "End",
+          "type": "integer"
+        },
+        "location": {
+          "$ref": "#/$defs/CitationAnchor"
+        },
+        "source_id": {
+          "maxLength": 80,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Source Version",
+          "type": "string"
+        },
+        "start": {
+          "exclusiveMaximum": 2000000,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Text Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_version",
+        "canonical_url",
+        "artifact_sha256",
+        "chunk_id",
+        "text_sha256",
+        "location",
+        "start",
+        "end"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "CitationAnchor": {
+      "discriminator": {
+        "mapping": {
+          "json_pointer": "#/$defs/JSONAnchor",
+          "pdf_page": "#/$defs/PDFAnchor",
+          "text": "#/$defs/TextAnchor"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextAnchor"
+        },
+        {
+          "$ref": "#/$defs/PDFAnchor"
+        },
+        {
+          "$ref": "#/$defs/JSONAnchor"
+        }
+      ]
+    },
+    "JSONAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "json_pointer",
+          "title": "Kind",
+          "type": "string"
+        },
+        "pointer": {
+          "pattern": "^(?:/(?:[^~/]|~[01])*)*$",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "pointer"
+      ],
+      "title": "JSONAnchor",
+      "type": "object"
+    },
+    "PDFAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "pdf_page",
+          "title": "Kind",
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "page"
+      ],
+      "title": "PDFAnchor",
+      "type": "object"
+    },
+    "TextAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "text",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "TextAnchor",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "evidence": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Citation"
+      },
+      "maxItems": 20,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "finding_ids": {
+      "default": [],
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Finding Ids",
+      "type": "array"
+    },
+    "max_output_tokens": {
+      "default": 2000,
+      "maximum": 2000,
+      "minimum": 1,
+      "title": "Max Output Tokens",
+      "type": "integer"
+    },
+    "objective": {
+      "const": "migration_review",
+      "title": "Objective",
+      "type": "string"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "objective"
+  ],
+  "title": "ProviderRequest",
+  "type": "object"
+}

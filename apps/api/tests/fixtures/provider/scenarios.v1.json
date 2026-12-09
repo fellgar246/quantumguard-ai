@@ -1,0 +1,161 @@
+{
+  "request": {
+    "schema_version": "1.0",
+    "request_id": "2ee218ed-272a-41df-af06-75c8adba3a11",
+    "objective": "migration_review",
+    "finding_ids": [
+      "c24c4982-66ad-42cb-8ab2-3552d204c7d7"
+    ],
+    "evidence": [
+      {
+        "source_id": "synthetic-transition-note",
+        "source_version": "2.0",
+        "canonical_url": "https://standards.example/transition-note/2",
+        "artifact_sha256": "sha256:831e205d8cac1a53eeb0d20a62a6026df5265df1e7c09bf7dbe9eac8b4ecf2f2",
+        "chunk_id": "sha256:c8fe813d4cf7306df147cbe5475604dd381d2f8fadd629c7ebf7a90d2c5475d1",
+        "text_sha256": "sha256:c00031826d5cf005c83fdb16484171396469ba863856c5cd8c707ea633999162",
+        "location": {
+          "kind": "text"
+        },
+        "start": 0,
+        "end": 147
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "policy-refusal",
+      "reply": {
+        "status": "refused",
+        "reason": "policy_refusal",
+        "usage": {
+          "kind": "simulated",
+          "input_tokens": 24,
+          "output_tokens": 0,
+          "total_tokens": 24,
+          "estimated_cost_microusd": 0
+        }
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "policy_refusal",
+        "usage_kind": "simulated"
+      }
+    },
+    {
+      "id": "timeout",
+      "reply": {
+        "status": "error",
+        "code": "timeout",
+        "usage": {
+          "kind": "unknown"
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "timeout",
+        "usage_kind": "unknown"
+      }
+    },
+    {
+      "id": "throttle",
+      "reply": {
+        "status": "error",
+        "code": "throttled",
+        "usage": {
+          "kind": "unknown"
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "throttled",
+        "usage_kind": "unknown"
+      }
+    },
+    {
+      "id": "service-unavailable",
+      "reply": {
+        "status": "error",
+        "code": "unavailable",
+        "usage": {
+          "kind": "unknown"
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "unavailable",
+        "usage_kind": "unknown"
+      }
+    },
+    {
+      "id": "quota-exhausted",
+      "reply": {
+        "status": "error",
+        "code": "quota_exhausted",
+        "usage": {
+          "kind": "not_invoked"
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "quota_exhausted",
+        "usage_kind": "not_invoked"
+      }
+    },
+    {
+      "id": "quota-ledger-unavailable",
+      "reply": {
+        "status": "error",
+        "code": "quota_unavailable",
+        "usage": {
+          "kind": "not_invoked"
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "quota_unavailable",
+        "usage_kind": "not_invoked"
+      }
+    },
+    {
+      "id": "malformed-output",
+      "reply": {
+        "status": "success",
+        "output": {
+          "private_detail": "Local fixture private detail"
+        },
+        "usage": {
+          "kind": "simulated",
+          "input_tokens": 24,
+          "output_tokens": 0,
+          "total_tokens": 24,
+          "estimated_cost_microusd": 0
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "invalid_response",
+        "usage_kind": "simulated"
+      }
+    },
+    {
+      "id": "malformed-usage",
+      "reply": {
+        "status": "refused",
+        "reason": "policy_refusal",
+        "usage": {
+          "kind": "simulated",
+          "input_tokens": 24,
+          "output_tokens": 0,
+          "total_tokens": 25,
+          "estimated_cost_microusd": 0
+        }
+      },
+      "expected": {
+        "status": "error",
+        "code": "invalid_response",
+        "usage_kind": "unknown"
+      }
+    }
+  ]
+}

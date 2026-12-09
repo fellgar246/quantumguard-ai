@@ -16,7 +16,8 @@ from pydantic import (
 )
 from sqlalchemy import URL
 
-from app.local_profile import validate_local_profile
+from app.integrations.bedrock_config import BedrockSettings
+from app.local_profile import validate_runtime_profile
 
 DbIdentifier = Annotated[str, Field(pattern=r"^[a-zA-Z_][a-zA-Z0-9_]{0,62}$")]
 
@@ -30,6 +31,9 @@ class Settings(BaseModel):
     db_name: DbIdentifier
     db_password: Annotated[SecretStr, Field(min_length=1)]
     browser_origin: str = "http://127.0.0.1:53000"
+    aws_enabled: bool = False
+    bedrock_enabled: bool = False
+    bedrock: BedrockSettings | None = None
 
     @field_validator("browser_origin")
     @classmethod
@@ -48,7 +52,10 @@ class Settings(BaseModel):
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
         values = os.environ if env is None else env
-        validate_local_profile(values)
+        validate_runtime_profile(values)
+        aws_enabled = values.get("AWS_ENABLED") == "true"
+        bedrock_enabled = values.get("BEDROCK_ENABLED") == "true"
+        bedrock = BedrockSettings.from_env(values) if aws_enabled and bedrock_enabled else None
         try:
             return cls.model_validate(
                 {
@@ -60,6 +67,9 @@ class Settings(BaseModel):
                         "QG_DB_PASSWORD", "quantumguard-local-only"
                     ),
                     "browser_origin": values.get("QG_BROWSER_ORIGIN", "http://127.0.0.1:53000"),
+                    "aws_enabled": aws_enabled,
+                    "bedrock_enabled": bedrock_enabled,
+                    "bedrock": bedrock,
                 }
             )
         except ValidationError as error:

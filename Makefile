@@ -4,7 +4,7 @@ RUN := $(COMPOSE) run --rm --no-deps --pull never
 SCANNER_PYTHON := $(CURDIR)/services/scanner/internal/inventory/python_ast.py
 export LAB_PLATFORM
 
-.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify dashboard-benchmark tls-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify knowledge-manifest-verify knowledge-ingestion-verify knowledge-retrieval-verify knowledge-retrieval-benchmark
+.PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify dashboard-benchmark tls-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify knowledge-manifest-verify knowledge-ingestion-verify knowledge-retrieval-verify knowledge-retrieval-benchmark provider-verify bedrock-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -28,6 +28,8 @@ help:
 		'knowledge-ingestion-verify  Check stable chunks and provenance with offline fixtures' \
 		'knowledge-retrieval-verify  Check citation, source and embedding contracts offline' \
 		'knowledge-retrieval-benchmark  Measure citation hits and latency in disposable PostgreSQL' \
+		'provider-verify    Verify structured provider outcomes and mock usage offline' \
+		'bedrock-verify     Verify Bedrock Converse with SDK stubs and network disabled' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -128,6 +130,14 @@ contracts:
 	$(RUN) -T api-tools python -m app.knowledge schema | diff - packages/contracts/v1/knowledge-source-manifest.schema.json
 	$(RUN) -T api-tools python -m app.knowledge retrieval-schema request | diff - packages/contracts/v1/knowledge-retrieval-request.schema.json
 	$(RUN) -T api-tools python -m app.knowledge retrieval-schema result | diff - packages/contracts/v1/knowledge-retrieval-result.schema.json
+	$(RUN) -T api-tools python -m app.integrations request | diff - packages/contracts/v1/provider-request.schema.json
+	$(RUN) -T api-tools python -m app.integrations outcome | diff - packages/contracts/v1/provider-outcome.schema.json
+
+provider-verify:
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_provider_contract.py
+
+bedrock-verify:
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_bedrock.py
 
 risk-rules-verify:
 	$(RUN) -T api-tools python -m app.risk validate /risk-rules/catalog.v1.yaml

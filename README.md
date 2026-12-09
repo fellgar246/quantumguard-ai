@@ -124,6 +124,17 @@ With operator database credentials, run `python -m app.knowledge build-index WOR
 
 Run `make knowledge-retrieval-benchmark` to measure citation hits, abstentions and latency against the vendored CycloneDX schema in disposable PostgreSQL. Set `QG_RETRIEVAL_ARCHIVE` to a local directory with the five preserved artifacts from the official manifest to run the full corpus benchmark. The command verifies the pinned bytes and emits the results as JSON.
 
+## Local provider quotas
+
+With migrations applied and operator database credentials, configure both the global and workspace policies before invoking the local provider. Limits apply to calls and tokens per UTC day and estimated cost in microdollars per UTC month. This example allows the deterministic mock under a zero cloud cost limit. Set `WORKSPACE_ID` to the organization UUID.
+
+```sh
+python -m app.integrations quota global --daily-calls 50 --daily-tokens 100000 --monthly-microusd 0
+python -m app.integrations quota "$WORKSPACE_ID" --daily-calls 20 --daily-tokens 40000 --monthly-microusd 0
+```
+
+Run `make bedrock-verify` to replay Converse fixtures in the API tools container with networking disabled. The Bedrock adapter is opt-in under `APP_ENV=cloud-dev` and requires `AWS_ENABLED=true` and `BEDROCK_ENABLED=true`. The operator supplies the approved `AWS_REGION`, `BEDROCK_MODEL_ID`, `BEDROCK_INPUT_TOKEN_BOUND` and the two token rates in microdollars per million tokens. The adapter reserves the configured input bound and requested output cap against both quota policies before opening the SDK client.
+
 ## Evidence retention
 
 Evidence and report summaries expire 30 days after publication by default. Set an organization's policy in days with `provision evidence-retention`. Existing scan deadlines are fixed at publication. A policy of zero days expires evidence immediately.

@@ -1,0 +1,331 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "enum": [
+        "timeout",
+        "throttled",
+        "unavailable",
+        "invalid_response",
+        "output_limit",
+        "quota_exhausted",
+        "quota_unavailable"
+      ],
+      "type": "string"
+    },
+    "MeteredUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "estimated_cost_microusd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Estimated Cost Microusd"
+        },
+        "input_tokens": {
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "simulated",
+            "reported"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_tokens": {
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "total_tokens": {
+          "minimum": 0,
+          "title": "Total Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "estimated_cost_microusd"
+      ],
+      "title": "MeteredUsage",
+      "type": "object"
+    },
+    "ProviderDraft": {
+      "additionalProperties": false,
+      "properties": {
+        "recommendations": {
+          "items": {
+            "$ref": "#/$defs/Recommendation"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Recommendations",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "recommendations"
+      ],
+      "title": "ProviderDraft",
+      "type": "object"
+    },
+    "ProviderFailure": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "provider": {
+          "$ref": "#/$defs/ProviderIdentity"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "const": "error",
+          "title": "Status",
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/ProviderUsage"
+        }
+      },
+      "required": [
+        "request_id",
+        "provider",
+        "usage",
+        "status",
+        "code"
+      ],
+      "title": "ProviderFailure",
+      "type": "object"
+    },
+    "ProviderIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "name": {
+          "enum": [
+            "mock",
+            "bedrock"
+          ],
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "model_id"
+      ],
+      "title": "ProviderIdentity",
+      "type": "object"
+    },
+    "ProviderRefusal": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "$ref": "#/$defs/ProviderIdentity"
+        },
+        "reason": {
+          "enum": [
+            "insufficient_evidence",
+            "policy_refusal"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "const": "refused",
+          "title": "Status",
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/ProviderUsage"
+        }
+      },
+      "required": [
+        "request_id",
+        "provider",
+        "usage",
+        "status",
+        "reason"
+      ],
+      "title": "ProviderRefusal",
+      "type": "object"
+    },
+    "ProviderSuccess": {
+      "additionalProperties": false,
+      "properties": {
+        "output": {
+          "$ref": "#/$defs/ProviderDraft"
+        },
+        "provider": {
+          "$ref": "#/$defs/ProviderIdentity"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "const": "success",
+          "title": "Status",
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/MeteredUsage"
+        }
+      },
+      "required": [
+        "request_id",
+        "provider",
+        "usage",
+        "status",
+        "output"
+      ],
+      "title": "ProviderSuccess",
+      "type": "object"
+    },
+    "ProviderUsage": {
+      "discriminator": {
+        "mapping": {
+          "not_invoked": "#/$defs/UnmeteredUsage",
+          "reported": "#/$defs/MeteredUsage",
+          "simulated": "#/$defs/MeteredUsage",
+          "unknown": "#/$defs/UnmeteredUsage"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MeteredUsage"
+        },
+        {
+          "$ref": "#/$defs/UnmeteredUsage"
+        }
+      ]
+    },
+    "Recommendation": {
+      "additionalProperties": false,
+      "properties": {
+        "citation_ids": {
+          "items": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Citation Ids",
+          "type": "array"
+        },
+        "finding_ids": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Finding Ids",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "citation_ids"
+      ],
+      "title": "Recommendation",
+      "type": "object"
+    },
+    "UnmeteredUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "unknown",
+            "not_invoked"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "UnmeteredUsage",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "discriminator": {
+    "mapping": {
+      "error": "#/$defs/ProviderFailure",
+      "refused": "#/$defs/ProviderRefusal",
+      "success": "#/$defs/ProviderSuccess"
+    },
+    "propertyName": "status"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ProviderSuccess"
+    },
+    {
+      "$ref": "#/$defs/ProviderRefusal"
+    },
+    {
+      "$ref": "#/$defs/ProviderFailure"
+    }
+  ]
+}

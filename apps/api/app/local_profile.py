@@ -26,6 +26,21 @@ def validate_local_profile(env: Mapping[str, str]) -> None:
             raise ValueError(f"B01 local profile requires {key}={required}.")
 
 
+def validate_runtime_profile(env: Mapping[str, str]) -> None:
+    if env.get("APP_ENV") != "cloud-dev":
+        validate_local_profile(env)
+        return
+    for key, required in LOCAL_DEFAULTS.items():
+        if key == "APP_ENV":
+            continue
+        value = env.get(key, required)
+        if key in {"AWS_ENABLED", "BEDROCK_ENABLED"}:
+            if value not in {"true", "false"}:
+                raise ValueError(f"Cloud-dev requires {key} to be true or false.")
+        elif value != required:
+            raise ValueError(f"Cloud-dev requires {key}={required}.")
+
+
 def main() -> int:
     try:
         validate_local_profile(os.environ)
