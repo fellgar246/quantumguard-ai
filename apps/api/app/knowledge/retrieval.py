@@ -34,28 +34,33 @@ SEARCH = text("""
 
 def search_knowledge(request: Request, query: RetrievalQuery) -> RetrievalResult:
     """Resolve the workspace through the authenticated caller before running SQL."""
-    started = perf_counter()
     with authorized(request) as (session, _):
-        embedding = embed_mock(query.query)
-        result = session.scalar(
-            SEARCH,
-            {
-                "query": query.query,
-                "top_k": query.top_k,
-                "sources": json.dumps(
-                    [item.model_dump(mode="json") for item in query.sources]
-                ),
-                "effective_on": query.effective_on,
-                "profile": MOCK_PROFILE.model_dump_json(),
-                "ranking": RANKING_VERSION,
-                "vector": json.dumps(embedding.vector)
-                if embedding is not None
-                else None,
-            },
-        )
-        if result is None:
-            raise AccessError(401, "session_required", "Sign in to continue.")
-        response = RESULT.validate_json(json.dumps(result))
+        return search_knowledge_in_session(session, query)
+
+
+def search_knowledge_in_session(
+    session: Session, query: RetrievalQuery
+) -> RetrievalResult:
+    """Search with the B04 authorization context of the current transaction."""
+    started = perf_counter()
+    embedding = embed_mock(query.query)
+    result = session.scalar(
+        SEARCH,
+        {
+            "query": query.query,
+            "top_k": query.top_k,
+            "sources": json.dumps(
+                [item.model_dump(mode="json") for item in query.sources]
+            ),
+            "effective_on": query.effective_on,
+            "profile": MOCK_PROFILE.model_dump_json(),
+            "ranking": RANKING_VERSION,
+            "vector": json.dumps(embedding.vector) if embedding is not None else None,
+        },
+    )
+    if result is None:
+        raise AccessError(401, "session_required", "Sign in to continue.")
+    response = RESULT.validate_json(json.dumps(result))
     index = response.index if response.status != "unavailable" else None
     logger.info(
         "knowledge.retrieved duration_ms=%.3f results=%d index_id=%s corpus_sha256=%s",

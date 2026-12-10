@@ -1,0 +1,273 @@
+{
+  "ids": {
+    "organization_id": "20260000-0000-4000-8000-000000000001",
+    "application_id": "20260000-0000-4000-8000-000000000002",
+    "actor_id": "20260000-0000-4000-8000-000000000003",
+    "run_id": "20260000-0000-4000-8000-000000000004",
+    "foreign_org": "20260000-0000-4000-8000-000000000005",
+    "foreign_app": "20260000-0000-4000-8000-000000000006",
+    "foreign_actor": "20260000-0000-4000-8000-000000000007",
+    "scan_id": "20260000-0000-4000-8000-000000000008",
+    "assessment_id": "20260000-0000-4000-8000-000000000009",
+    "tls_scan_id": "20260000-0000-4000-8000-000000000010",
+    "attempt_id": "20260000-0000-4000-8000-000000000011",
+    "index_id": "20260000-0000-4000-8000-000000000012"
+  },
+  "reads": [
+    {
+      "call": {
+        "name": "get_application_context"
+      },
+      "resource": null,
+      "result": {
+        "status": "available",
+        "scope": {
+          "organization_id": "20260000-0000-4000-8000-000000000001",
+          "application_id": "20260000-0000-4000-8000-000000000002"
+        },
+        "evidence": {
+          "name": "get_application_context",
+          "criticality": "high"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "get_crypto_inventory",
+        "scan_id": "20260000-0000-4000-8000-000000000008",
+        "asset_type": "library",
+        "limit": 1
+      },
+      "resource": {
+        "kind": "scan",
+        "resource_id": "20260000-0000-4000-8000-000000000008",
+        "application": {
+          "organization_id": "20260000-0000-4000-8000-000000000001",
+          "application_id": "20260000-0000-4000-8000-000000000002"
+        }
+      },
+      "result": {
+        "status": "available",
+        "scope": {
+          "organization_id": "20260000-0000-4000-8000-000000000001",
+          "application_id": "20260000-0000-4000-8000-000000000002"
+        },
+        "evidence": {
+          "name": "get_crypto_inventory",
+          "scan_id": "20260000-0000-4000-8000-000000000008",
+          "asset_type": "library",
+          "snapshot": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "coverage": "partial",
+          "asset_ids": [
+            "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+          ],
+          "has_more": true
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "get_risk_findings",
+        "assessment_id": "20260000-0000-4000-8000-000000000009",
+        "limit": 2
+      },
+      "resource": {
+        "kind": "assessment",
+        "resource_id": "20260000-0000-4000-8000-000000000009",
+        "application": {
+          "organization_id": "20260000-0000-4000-8000-000000000001",
+          "application_id": "20260000-0000-4000-8000-000000000002"
+        }
+      },
+      "result": {
+        "status": "available",
+        "scope": {
+          "organization_id": "20260000-0000-4000-8000-000000000001",
+          "application_id": "20260000-0000-4000-8000-000000000002"
+        },
+        "evidence": {
+          "name": "get_risk_findings",
+          "assessment_id": "20260000-0000-4000-8000-000000000009",
+          "finding_ids": [],
+          "has_more": false
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "get_tls_scan_results",
+        "tls_scan_id": "20260000-0000-4000-8000-000000000010"
+      },
+      "resource": {
+        "kind": "tls_scan",
+        "resource_id": "20260000-0000-4000-8000-000000000010",
+        "application": {
+          "organization_id": "20260000-0000-4000-8000-000000000001",
+          "application_id": "20260000-0000-4000-8000-000000000002"
+        }
+      },
+      "result": {
+        "status": "available",
+        "scope": {
+          "organization_id": "20260000-0000-4000-8000-000000000001",
+          "application_id": "20260000-0000-4000-8000-000000000002"
+        },
+        "evidence": {
+          "name": "get_tls_scan_results",
+          "tls_scan_id": "20260000-0000-4000-8000-000000000010",
+          "attempt_id": "20260000-0000-4000-8000-000000000011"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "search_security_documents",
+        "query": "Fixture text asking for a migration reference",
+        "top_k": 1,
+        "sources": [
+          {
+            "source_id": "synthetic-transition-note",
+            "version": "2.0"
+          }
+        ]
+      },
+      "resource": null,
+      "result": {
+        "status": "available",
+        "scope": {
+          "organization_id": "20260000-0000-4000-8000-000000000001",
+          "application_id": "20260000-0000-4000-8000-000000000002"
+        },
+        "evidence": {
+          "name": "search_security_documents",
+          "index_id": "20260000-0000-4000-8000-000000000012",
+          "corpus_sha256": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "citations": [
+            {
+              "source_id": "synthetic-transition-note",
+              "source_version": "2.0",
+              "canonical_url": "https://standards.example/transition-note/2",
+              "artifact_sha256": "sha256:831e205d8cac1a53eeb0d20a62a6026df5265df1e7c09bf7dbe9eac8b4ecf2f2",
+              "chunk_id": "sha256:c8fe813d4cf7306df147cbe5475604dd381d2f8fadd629c7ebf7a90d2c5475d1",
+              "text_sha256": "sha256:c00031826d5cf005c83fdb16484171396469ba863856c5cd8c707ea633999162",
+              "location": {
+                "kind": "text"
+              },
+              "start": 0,
+              "end": 147
+            }
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "check_library_compatibility",
+        "library_id": "pypi:fixture-library",
+        "library_version": "1.2.3",
+        "algorithm_id": "ml-kem-768",
+        "purpose": "key_establishment"
+      },
+      "resource": null,
+      "result": {
+        "status": "available",
+        "scope": {
+          "organization_id": "20260000-0000-4000-8000-000000000001",
+          "application_id": "20260000-0000-4000-8000-000000000002"
+        },
+        "evidence": {
+          "name": "check_library_compatibility",
+          "library_id": "pypi:fixture-library",
+          "library_version": "1.2.3",
+          "algorithm_id": "ml-kem-768",
+          "purpose": "key_establishment",
+          "matrix_version": "1.0.0",
+          "disposition": "supported",
+          "citation_id": "sha256:c8fe813d4cf7306df147cbe5475604dd381d2f8fadd629c7ebf7a90d2c5475d1"
+        }
+      }
+    }
+  ],
+  "denied_calls": [
+    {
+      "name": "run_command",
+      "instruction": "fixture only"
+    },
+    {
+      "name": "get_application_context",
+      "organization_id": "20260000-0000-4000-8000-000000000005"
+    },
+    {
+      "name": "get_application_context",
+      "application_id": "20260000-0000-4000-8000-000000000006"
+    },
+    {
+      "name": "get_tls_scan_results",
+      "tls_scan_id": "20260000-0000-4000-8000-000000000010",
+      "url": "https://fixture.invalid/"
+    },
+    {
+      "name": "get_crypto_inventory",
+      "scan_id": "20260000-0000-4000-8000-000000000008",
+      "asset_type": "library",
+      "limit": 21
+    },
+    {
+      "name": "get_crypto_inventory",
+      "scan_id": "20260000-0000-4000-8000-000000000008",
+      "asset_type": "library",
+      "limit": "1"
+    },
+    {
+      "name": "search_security_documents",
+      "query": "  ",
+      "top_k": 1,
+      "sources": [
+        {
+          "source_id": "synthetic-transition-note",
+          "version": "2.0"
+        }
+      ]
+    },
+    {
+      "name": "search_security_documents",
+      "query": "Fixture text asking for a migration reference",
+      "top_k": 1,
+      "sources": [
+        {
+          "source_id": "synthetic-transition-note",
+          "version": "2.0"
+        },
+        {
+          "source_id": "synthetic-transition-note",
+          "version": "2.0"
+        }
+      ]
+    },
+    {
+      "name": "check_library_compatibility",
+      "library_id": "https://fixture.invalid/",
+      "library_version": "1.2.3",
+      "algorithm_id": "ml-kem-768",
+      "purpose": "key_establishment"
+    }
+  ],
+  "unavailable": [
+    {
+      "read": 1,
+      "reason": "missing_evidence"
+    },
+    {
+      "read": 1,
+      "reason": "evidence_expired"
+    },
+    {
+      "read": 4,
+      "reason": "upstream_unavailable"
+    },
+    {
+      "read": 5,
+      "reason": "compatibility_unknown"
+    }
+  ]
+}

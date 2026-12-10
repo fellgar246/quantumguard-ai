@@ -19,7 +19,9 @@ READINESS_REVISION = "0016_readiness_history"
 KNOWLEDGE_REVISION = "0017_knowledge_versions"
 PROVENANCE_REVISION = "0018_knowledge_provenance"
 RETRIEVAL_REVISION = "0019_knowledge_retrieval"
-HEAD_REVISION = "0020_provider_quota"
+QUOTA_REVISION = "0020_provider_quota"
+CHECKPOINT_REVISION = "0021_agent_checkpoints"
+HEAD_REVISION = "0022_library_compatibility"
 
 
 class PostgreSQLTests(TestCase):
@@ -55,6 +57,9 @@ class PostgreSQLTests(TestCase):
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.active_knowledge_source_metadata') IS NOT NULL"))
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.knowledge_retrieval_active') IS NOT NULL"))
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.provider_invocations') IS NOT NULL"))
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.agent_runs') IS NOT NULL"))
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.agent_checkpoints') IS NOT NULL"))
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.library_compatibility_active') IS NOT NULL"))
 
     def test_previous_revision_upgrades_and_downgrades(self) -> None:
         command.upgrade(self.config, BASE_REVISION)
@@ -80,6 +85,15 @@ class PostgreSQLTests(TestCase):
             SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'quantumguard'
                 AND table_name = 'risk_assessments' AND column_name = 'readiness_measurement')
         """))
+        command.downgrade(self.config, CHECKPOINT_REVISION)
+        self.assertEqual(self.current_revision(), CHECKPOINT_REVISION)
+        self.assertIsNone(self.scalar("SELECT to_regclass('quantumguard.library_compatibility_matrices')"))
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.agent_checkpoints') IS NOT NULL"))
+        command.downgrade(self.config, QUOTA_REVISION)
+        self.assertEqual(self.current_revision(), QUOTA_REVISION)
+        self.assertIsNone(self.scalar("SELECT to_regclass('quantumguard.agent_checkpoints')"))
+        self.assertIsNone(self.scalar("SELECT to_regclass('quantumguard.agent_runs')"))
+        self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.provider_invocations') IS NOT NULL"))
         command.downgrade(self.config, RETRIEVAL_REVISION)
         self.assertEqual(self.current_revision(), RETRIEVAL_REVISION)
         self.assertFalse(self.scalar("SELECT to_regclass('quantumguard.provider_invocations') IS NOT NULL"))

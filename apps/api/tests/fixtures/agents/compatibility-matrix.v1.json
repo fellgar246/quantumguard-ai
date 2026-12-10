@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "version": "1.0.0",
+  "entries": [
+    {
+      "library_id": "pypi:fixture-library",
+      "library_version": "1.2.3",
+      "algorithm_id": "ml-kem-768",
+      "purpose": "key_establishment",
+      "disposition": "supported",
+      "citation_id": "sha256:6fe3606ea843133e0a9a59077e0194a986929cc846279b3a679e47d34b14b061"
+    },
+    {
+      "library_id": "pypi:fixture-library",
+      "library_version": "0.9.0",
+      "algorithm_id": "ml-kem-768",
+      "purpose": "key_establishment",
+      "disposition": "unsupported",
+      "citation_id": "sha256:6fe3606ea843133e0a9a59077e0194a986929cc846279b3a679e47d34b14b061"
+    }
+  ]
+}

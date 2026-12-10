@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
 from app.access import AccessError, audit_denial
+from app.agents.routes import router as agent_runs_router
 from app.assets import router as assets_router
 from app.auth import router as auth_router
 from app.cbom_versions import router as cbom_versions_router
@@ -90,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(readiness_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
     app.include_router(dashboard_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
     app.include_router(knowledge_router, responses=problem_contract(401, 409, 422, 500))
+    app.include_router(agent_runs_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
 
     @app.middleware("http")
     async def correlate(

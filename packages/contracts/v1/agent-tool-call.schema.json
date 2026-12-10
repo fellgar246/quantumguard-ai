@@ -1,0 +1,281 @@
+{
+  "$defs": {
+    "ApplicationCall": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "get_application_context",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ApplicationCall",
+      "type": "object"
+    },
+    "CompatibilityCall": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm_id": {
+          "pattern": "^[a-z0-9-]{1,64}$",
+          "title": "Algorithm Id",
+          "type": "string"
+        },
+        "library_id": {
+          "pattern": "^(npm|go|pypi):[a-z0-9@._/-]{1,96}$",
+          "title": "Library Id",
+          "type": "string"
+        },
+        "library_version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,79}$",
+          "title": "Library Version",
+          "type": "string"
+        },
+        "name": {
+          "const": "check_library_compatibility",
+          "title": "Name",
+          "type": "string"
+        },
+        "purpose": {
+          "enum": [
+            "key_establishment",
+            "encryption",
+            "signature",
+            "hashing",
+            "mac",
+            "kdf",
+            "random",
+            "unknown"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "library_id",
+        "library_version",
+        "algorithm_id",
+        "purpose"
+      ],
+      "title": "CompatibilityCall",
+      "type": "object"
+    },
+    "FindingsCall": {
+      "additionalProperties": false,
+      "properties": {
+        "assessment_id": {
+          "format": "uuid",
+          "title": "Assessment Id",
+          "type": "string"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "name": {
+          "const": "get_risk_findings",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "assessment_id"
+      ],
+      "title": "FindingsCall",
+      "type": "object"
+    },
+    "InventoryCall": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "algorithm",
+                "library",
+                "tls_protocol",
+                "certificate"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Type"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "name": {
+          "const": "get_crypto_inventory",
+          "title": "Name",
+          "type": "string"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "title": "Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "scan_id"
+      ],
+      "title": "InventoryCall",
+      "type": "object"
+    },
+    "SearchCall": {
+      "additionalProperties": false,
+      "properties": {
+        "effective_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective On"
+        },
+        "name": {
+          "const": "search_security_documents",
+          "title": "Name",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sources": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SourceFilter"
+          },
+          "maxItems": 16,
+          "title": "Sources",
+          "type": "array"
+        },
+        "top_k": {
+          "default": 5,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query",
+        "name"
+      ],
+      "title": "SearchCall",
+      "type": "object"
+    },
+    "SourceFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "maxLength": 80,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "source_id"
+      ],
+      "title": "SourceFilter",
+      "type": "object"
+    },
+    "TLSCall": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "get_tls_scan_results",
+          "title": "Name",
+          "type": "string"
+        },
+        "tls_scan_id": {
+          "format": "uuid",
+          "title": "Tls Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "tls_scan_id"
+      ],
+      "title": "TLSCall",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "discriminator": {
+    "mapping": {
+      "check_library_compatibility": "#/$defs/CompatibilityCall",
+      "get_application_context": "#/$defs/ApplicationCall",
+      "get_crypto_inventory": "#/$defs/InventoryCall",
+      "get_risk_findings": "#/$defs/FindingsCall",
+      "get_tls_scan_results": "#/$defs/TLSCall",
+      "search_security_documents": "#/$defs/SearchCall"
+    },
+    "propertyName": "name"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ApplicationCall"
+    },
+    {
+      "$ref": "#/$defs/InventoryCall"
+    },
+    {
+      "$ref": "#/$defs/FindingsCall"
+    },
+    {
+      "$ref": "#/$defs/TLSCall"
+    },
+    {
+      "$ref": "#/$defs/SearchCall"
+    },
+    {
+      "$ref": "#/$defs/CompatibilityCall"
+    }
+  ]
+}

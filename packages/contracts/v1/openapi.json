@@ -1,6 +1,32 @@
 {
   "components": {
     "schemas": {
+      "AbstentionReason": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/MissingReason"
+          },
+          {
+            "enum": [
+              "access_denied",
+              "tool_denied",
+              "invalid_evidence",
+              "read_in_progress",
+              "interrupted_read",
+              "deadline_exceeded",
+              "tool_limit_exceeded",
+              "iteration_limit_exceeded",
+              "repair_limit_exceeded",
+              "provider_interrupted",
+              "provider_refused",
+              "provider_unavailable",
+              "quota_exhausted",
+              "quota_unavailable"
+            ],
+            "type": "string"
+          }
+        ]
+      },
       "AddMember": {
         "additionalProperties": false,
         "properties": {
@@ -25,6 +51,143 @@
           "role"
         ],
         "title": "AddMember",
+        "type": "object"
+      },
+      "AgentRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "assessment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Id"
+          },
+          "compatibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LibraryTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Id"
+          },
+          "search_query": {
+            "default": "post-quantum cryptography migration",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Search Query",
+            "type": "string"
+          },
+          "tls_scan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tls Scan Id"
+          }
+        },
+        "required": [
+          "application_id"
+        ],
+        "title": "AgentRunRequest",
+        "type": "object"
+      },
+      "AgentRunView": {
+        "additionalProperties": false,
+        "properties": {
+          "abstention_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbstentionReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "maxItems": 20,
+            "title": "Citations",
+            "type": "array"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "draft_ready",
+              "abstained"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "application_id",
+          "status",
+          "started_at",
+          "citations",
+          "abstention_reason",
+          "draft"
+        ],
+        "title": "AgentRunView",
         "type": "object"
       },
       "Application": {
@@ -1028,6 +1191,93 @@
         ],
         "title": "CertificateMetadata",
         "type": "object"
+      },
+      "Citation": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Artifact Sha256",
+            "type": "string"
+          },
+          "canonical_url": {
+            "maxLength": 2048,
+            "pattern": "^https://[a-z0-9-]+(?:\\.[a-z0-9-]+)+/[^\\s\\\\#]*$",
+            "title": "Canonical Url",
+            "type": "string"
+          },
+          "chunk_id": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "end": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 2000000.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "location": {
+            "$ref": "#/components/schemas/CitationAnchor"
+          },
+          "source_id": {
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_version": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Source Version",
+            "type": "string"
+          },
+          "start": {
+            "exclusiveMaximum": 2000000.0,
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          },
+          "text_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Text Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "source_version",
+          "canonical_url",
+          "artifact_sha256",
+          "chunk_id",
+          "text_sha256",
+          "location",
+          "start",
+          "end"
+        ],
+        "title": "Citation",
+        "type": "object"
+      },
+      "CitationAnchor": {
+        "discriminator": {
+          "mapping": {
+            "json_pointer": "#/components/schemas/JSONAnchor",
+            "pdf_page": "#/components/schemas/PDFAnchor",
+            "text": "#/components/schemas/TextAnchor"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TextAnchor"
+          },
+          {
+            "$ref": "#/components/schemas/PDFAnchor"
+          },
+          {
+            "$ref": "#/components/schemas/JSONAnchor"
+          }
+        ]
       },
       "Coverage": {
         "additionalProperties": false,
@@ -2127,6 +2377,27 @@
         "title": "InventoryPage",
         "type": "object"
       },
+      "JSONAnchor": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "json_pointer",
+            "title": "Kind",
+            "type": "string"
+          },
+          "pointer": {
+            "pattern": "^(?:/(?:[^~/]|~[01])*)*$",
+            "title": "Pointer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "pointer"
+        ],
+        "title": "JSONAnchor",
+        "type": "object"
+      },
       "JsonValue": {},
       "KnowledgeArtifactMetadata": {
         "additionalProperties": false,
@@ -2286,6 +2557,48 @@
         "title": "KnowledgeUsageMetadata",
         "type": "object"
       },
+      "LibraryTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "algorithm_id": {
+            "pattern": "^[a-z0-9-]{1,64}$",
+            "title": "Algorithm Id",
+            "type": "string"
+          },
+          "library_id": {
+            "pattern": "^(npm|go|pypi):[a-z0-9@._/-]{1,96}$",
+            "title": "Library Id",
+            "type": "string"
+          },
+          "library_version": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,79}$",
+            "title": "Library Version",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "key_establishment",
+              "encryption",
+              "signature",
+              "hashing",
+              "mac",
+              "kdf",
+              "random",
+              "unknown"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "library_id",
+          "library_version",
+          "algorithm_id",
+          "purpose"
+        ],
+        "title": "LibraryTarget",
+        "type": "object"
+      },
       "LivenessStatus": {
         "properties": {
           "status": {
@@ -2376,6 +2689,15 @@
         "title": "MemberChange",
         "type": "object"
       },
+      "MissingReason": {
+        "enum": [
+          "missing_evidence",
+          "evidence_expired",
+          "compatibility_unknown",
+          "upstream_unavailable"
+        ],
+        "type": "string"
+      },
       "NotApplicable": {
         "additionalProperties": false,
         "properties": {
@@ -2398,6 +2720,27 @@
           "evidence_digest"
         ],
         "title": "NotApplicable",
+        "type": "object"
+      },
+      "PDFAnchor": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "pdf_page",
+            "title": "Kind",
+            "type": "string"
+          },
+          "page": {
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "page"
+        ],
+        "title": "PDFAnchor",
         "type": "object"
       },
       "Page_Application_": {
@@ -2763,6 +3106,32 @@
           "timestamp"
         ],
         "title": "ProblemDetails",
+        "type": "object"
+      },
+      "ProviderDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Recommendations",
+            "type": "array"
+          },
+          "summary": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "recommendations"
+        ],
+        "title": "ProviderDraft",
         "type": "object"
       },
       "ReadinessAssessment": {
@@ -3167,6 +3536,43 @@
           }
         },
         "title": "ReadinessStatus",
+        "type": "object"
+      },
+      "Recommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "citation_ids": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Citation Ids",
+            "type": "array"
+          },
+          "finding_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Finding Ids",
+            "type": "array"
+          },
+          "summary": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "citation_ids"
+        ],
+        "title": "Recommendation",
         "type": "object"
       },
       "RecordedApplicationReadiness": {
@@ -4480,6 +4886,21 @@
         "title": "TLSSubmission",
         "type": "object"
       },
+      "TextAnchor": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "text",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "TextAnchor",
+        "type": "object"
+      },
       "VersionCoverage": {
         "properties": {
           "coverage": {
@@ -4691,6 +5112,285 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/agent-runs": {
+      "post": {
+        "operationId": "startAgentRun",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._~-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-CSRF",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunView"
+                }
+              }
+            },
+            "description": "Current status of the new or existing run.",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Start or resume an authorized migration review",
+        "tags": [
+          "Agent runs"
+        ]
+      }
+    },
+    "/api/v1/agent-runs/{run_id}": {
+      "get": {
+        "operationId": "getAgentRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Read the current migration review status",
+        "tags": [
+          "Agent runs"
+        ]
+      }
+    },
     "/api/v1/applications": {
       "get": {
         "operationId": "applications_api_v1_applications_get",

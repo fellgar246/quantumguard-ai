@@ -1,0 +1,971 @@
+{
+  "$defs": {
+    "AbstentionReason": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MissingReason"
+        },
+        {
+          "enum": [
+            "access_denied",
+            "tool_denied",
+            "invalid_evidence",
+            "read_in_progress",
+            "interrupted_read",
+            "deadline_exceeded",
+            "tool_limit_exceeded",
+            "iteration_limit_exceeded",
+            "repair_limit_exceeded",
+            "provider_interrupted",
+            "provider_refused",
+            "provider_unavailable",
+            "quota_exhausted",
+            "quota_unavailable"
+          ],
+          "type": "string"
+        }
+      ]
+    },
+    "ApplicationEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "criticality": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Criticality",
+          "type": "string"
+        },
+        "name": {
+          "const": "get_application_context",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "criticality"
+      ],
+      "title": "ApplicationEvidence",
+      "type": "object"
+    },
+    "ApplicationScope": {
+      "additionalProperties": false,
+      "properties": {
+        "application_id": {
+          "format": "uuid",
+          "title": "Application Id",
+          "type": "string"
+        },
+        "organization_id": {
+          "format": "uuid",
+          "title": "Organization Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organization_id",
+        "application_id"
+      ],
+      "title": "ApplicationScope",
+      "type": "object"
+    },
+    "Citation": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "canonical_url": {
+          "maxLength": 2048,
+          "pattern": "^https://[a-z0-9-]+(?:\\.[a-z0-9-]+)+/[^\\s\\\\#]*$",
+          "title": "Canonical Url",
+          "type": "string"
+        },
+        "chunk_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "maximum": 2000000,
+          "title": "End",
+          "type": "integer"
+        },
+        "location": {
+          "$ref": "#/$defs/CitationAnchor"
+        },
+        "source_id": {
+          "maxLength": 80,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Source Version",
+          "type": "string"
+        },
+        "start": {
+          "exclusiveMaximum": 2000000,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Text Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_version",
+        "canonical_url",
+        "artifact_sha256",
+        "chunk_id",
+        "text_sha256",
+        "location",
+        "start",
+        "end"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "CitationAnchor": {
+      "discriminator": {
+        "mapping": {
+          "json_pointer": "#/$defs/JSONAnchor",
+          "pdf_page": "#/$defs/PDFAnchor",
+          "text": "#/$defs/TextAnchor"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextAnchor"
+        },
+        {
+          "$ref": "#/$defs/PDFAnchor"
+        },
+        {
+          "$ref": "#/$defs/JSONAnchor"
+        }
+      ]
+    },
+    "CompatibilityEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm_id": {
+          "pattern": "^[a-z0-9-]{1,64}$",
+          "title": "Algorithm Id",
+          "type": "string"
+        },
+        "citation_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Citation Id",
+          "type": "string"
+        },
+        "disposition": {
+          "enum": [
+            "supported",
+            "unsupported"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "library_id": {
+          "pattern": "^(npm|go|pypi):[a-z0-9@._/-]{1,96}$",
+          "title": "Library Id",
+          "type": "string"
+        },
+        "library_version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,79}$",
+          "title": "Library Version",
+          "type": "string"
+        },
+        "matrix_version": {
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+          "title": "Matrix Version",
+          "type": "string"
+        },
+        "name": {
+          "const": "check_library_compatibility",
+          "title": "Name",
+          "type": "string"
+        },
+        "purpose": {
+          "enum": [
+            "key_establishment",
+            "encryption",
+            "signature",
+            "hashing",
+            "mac",
+            "kdf",
+            "random",
+            "unknown"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "library_id",
+        "library_version",
+        "algorithm_id",
+        "purpose",
+        "matrix_version",
+        "disposition",
+        "citation_id"
+      ],
+      "title": "CompatibilityEvidence",
+      "type": "object"
+    },
+    "Evidence": {
+      "discriminator": {
+        "mapping": {
+          "check_library_compatibility": "#/$defs/CompatibilityEvidence",
+          "get_application_context": "#/$defs/ApplicationEvidence",
+          "get_crypto_inventory": "#/$defs/InventoryEvidence",
+          "get_risk_findings": "#/$defs/FindingsEvidence",
+          "get_tls_scan_results": "#/$defs/TLSEvidenceReference",
+          "search_security_documents": "#/$defs/SearchEvidence"
+        },
+        "propertyName": "name"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ApplicationEvidence"
+        },
+        {
+          "$ref": "#/$defs/InventoryEvidence"
+        },
+        {
+          "$ref": "#/$defs/FindingsEvidence"
+        },
+        {
+          "$ref": "#/$defs/TLSEvidenceReference"
+        },
+        {
+          "$ref": "#/$defs/SearchEvidence"
+        },
+        {
+          "$ref": "#/$defs/CompatibilityEvidence"
+        }
+      ]
+    },
+    "FindingsEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "assessment_id": {
+          "format": "uuid",
+          "title": "Assessment Id",
+          "type": "string"
+        },
+        "finding_ids": {
+          "items": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Finding Ids",
+          "type": "array"
+        },
+        "has_more": {
+          "title": "Has More",
+          "type": "boolean"
+        },
+        "name": {
+          "const": "get_risk_findings",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "assessment_id",
+        "finding_ids",
+        "has_more"
+      ],
+      "title": "FindingsEvidence",
+      "type": "object"
+    },
+    "InventoryEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_ids": {
+          "items": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Asset Ids",
+          "type": "array"
+        },
+        "asset_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "algorithm",
+                "library",
+                "tls_protocol",
+                "certificate"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Type"
+        },
+        "coverage": {
+          "enum": [
+            "completed",
+            "partial"
+          ],
+          "title": "Coverage",
+          "type": "string"
+        },
+        "has_more": {
+          "title": "Has More",
+          "type": "boolean"
+        },
+        "name": {
+          "const": "get_crypto_inventory",
+          "title": "Name",
+          "type": "string"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "snapshot": {
+          "pattern": "^(commit:[a-f0-9]{40}|sha256:[a-f0-9]{64})$",
+          "title": "Snapshot",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "scan_id",
+        "snapshot",
+        "coverage",
+        "asset_ids",
+        "has_more"
+      ],
+      "title": "InventoryEvidence",
+      "type": "object"
+    },
+    "InvocationAccounting": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/ProviderUsage"
+        }
+      },
+      "required": [
+        "request_id",
+        "usage"
+      ],
+      "title": "InvocationAccounting",
+      "type": "object"
+    },
+    "JSONAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "json_pointer",
+          "title": "Kind",
+          "type": "string"
+        },
+        "pointer": {
+          "pattern": "^(?:/(?:[^~/]|~[01])*)*$",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "pointer"
+      ],
+      "title": "JSONAnchor",
+      "type": "object"
+    },
+    "MeteredUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "estimated_cost_microusd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Estimated Cost Microusd"
+        },
+        "input_tokens": {
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "simulated",
+            "reported"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_tokens": {
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "total_tokens": {
+          "minimum": 0,
+          "title": "Total Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "estimated_cost_microusd"
+      ],
+      "title": "MeteredUsage",
+      "type": "object"
+    },
+    "MissingReason": {
+      "enum": [
+        "missing_evidence",
+        "evidence_expired",
+        "compatibility_unknown",
+        "upstream_unavailable"
+      ],
+      "type": "string"
+    },
+    "PDFAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "pdf_page",
+          "title": "Kind",
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "page"
+      ],
+      "title": "PDFAnchor",
+      "type": "object"
+    },
+    "PendingRead": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/ToolName"
+        },
+        "ordinal": {
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "resource_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resource Id"
+        }
+      },
+      "required": [
+        "name",
+        "ordinal"
+      ],
+      "title": "PendingRead",
+      "type": "object"
+    },
+    "ProviderDraft": {
+      "additionalProperties": false,
+      "properties": {
+        "recommendations": {
+          "items": {
+            "$ref": "#/$defs/Recommendation"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Recommendations",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "recommendations"
+      ],
+      "title": "ProviderDraft",
+      "type": "object"
+    },
+    "ProviderIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "name": {
+          "enum": [
+            "mock",
+            "bedrock"
+          ],
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "model_id"
+      ],
+      "title": "ProviderIdentity",
+      "type": "object"
+    },
+    "ProviderUsage": {
+      "discriminator": {
+        "mapping": {
+          "not_invoked": "#/$defs/UnmeteredUsage",
+          "reported": "#/$defs/MeteredUsage",
+          "simulated": "#/$defs/MeteredUsage",
+          "unknown": "#/$defs/UnmeteredUsage"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MeteredUsage"
+        },
+        {
+          "$ref": "#/$defs/UnmeteredUsage"
+        }
+      ]
+    },
+    "Recommendation": {
+      "additionalProperties": false,
+      "properties": {
+        "citation_ids": {
+          "items": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Citation Ids",
+          "type": "array"
+        },
+        "finding_ids": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Finding Ids",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "citation_ids"
+      ],
+      "title": "Recommendation",
+      "type": "object"
+    },
+    "RunCounters": {
+      "additionalProperties": false,
+      "properties": {
+        "iterations": {
+          "default": 0,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Iterations",
+          "type": "integer"
+        },
+        "schema_repairs": {
+          "default": 0,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Schema Repairs",
+          "type": "integer"
+        },
+        "tool_calls": {
+          "default": 0,
+          "maximum": 12,
+          "minimum": 0,
+          "title": "Tool Calls",
+          "type": "integer"
+        }
+      },
+      "title": "RunCounters",
+      "type": "object"
+    },
+    "RunLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "iterations": {
+          "default": 5,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Iterations",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "default": 2000,
+          "maximum": 2000,
+          "minimum": 1,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "schema_repairs": {
+          "default": 2,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Schema Repairs",
+          "type": "integer"
+        },
+        "tool_calls": {
+          "default": 12,
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Tool Calls",
+          "type": "integer"
+        }
+      },
+      "title": "RunLimits",
+      "type": "object"
+    },
+    "SearchEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        },
+        "corpus_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Corpus Sha256",
+          "type": "string"
+        },
+        "index_id": {
+          "format": "uuid",
+          "title": "Index Id",
+          "type": "string"
+        },
+        "name": {
+          "const": "search_security_documents",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "index_id",
+        "corpus_sha256",
+        "citations"
+      ],
+      "title": "SearchEvidence",
+      "type": "object"
+    },
+    "TLSEvidenceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "name": {
+          "const": "get_tls_scan_results",
+          "title": "Name",
+          "type": "string"
+        },
+        "tls_scan_id": {
+          "format": "uuid",
+          "title": "Tls Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "tls_scan_id",
+        "attempt_id"
+      ],
+      "title": "TLSEvidenceReference",
+      "type": "object"
+    },
+    "TextAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "text",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "TextAnchor",
+      "type": "object"
+    },
+    "ToolName": {
+      "enum": [
+        "get_application_context",
+        "get_crypto_inventory",
+        "get_risk_findings",
+        "get_tls_scan_results",
+        "search_security_documents",
+        "check_library_compatibility"
+      ],
+      "type": "string"
+    },
+    "UnmeteredUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "unknown",
+            "not_invoked"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "UnmeteredUsage",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "abstention_reason": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AbstentionReason"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "actor_id": {
+      "format": "uuid",
+      "title": "Actor Id",
+      "type": "string"
+    },
+    "counters": {
+      "$ref": "#/$defs/RunCounters",
+      "default": {
+        "iterations": 0,
+        "schema_repairs": 0,
+        "tool_calls": 0
+      }
+    },
+    "deadline": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Deadline",
+      "type": "string"
+    },
+    "draft": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProviderDraft"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "evidence": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "maxItems": 12,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "graph_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Graph Version",
+      "type": "string"
+    },
+    "limits": {
+      "$ref": "#/$defs/RunLimits",
+      "default": {
+        "iterations": 5,
+        "output_tokens": 2000,
+        "schema_repairs": 2,
+        "tool_calls": 12
+      }
+    },
+    "pending": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PendingRead"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "pending_invocation": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pending Invocation"
+    },
+    "provider": {
+      "$ref": "#/$defs/ProviderIdentity"
+    },
+    "read_plan_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Read Plan Sha256"
+    },
+    "required_tools": {
+      "items": {
+        "$ref": "#/$defs/ToolName"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Required Tools",
+      "type": "array"
+    },
+    "run_id": {
+      "format": "uuid",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scope": {
+      "$ref": "#/$defs/ApplicationScope"
+    },
+    "started_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Started At",
+      "type": "string"
+    },
+    "state": {
+      "default": "collecting",
+      "enum": [
+        "collecting",
+        "ready_for_draft",
+        "draft_ready",
+        "abstained"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "usage": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/InvocationAccounting"
+      },
+      "maxItems": 5,
+      "title": "Usage",
+      "type": "array"
+    }
+  },
+  "required": [
+    "run_id",
+    "scope",
+    "actor_id",
+    "provider",
+    "started_at",
+    "deadline",
+    "required_tools"
+  ],
+  "title": "RunState",
+  "type": "object"
+}

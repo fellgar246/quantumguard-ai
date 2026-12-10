@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "version": "1.0.0",
+  "kind": "fixture",
+  "sources": [
+    {
+      "id": "synthetic-library-compatibility",
+      "title": "Synthetic library compatibility",
+      "publisher": "QuantumGuard test fixtures",
+      "version": "1.0",
+      "status": "final",
+      "published_on": "2026-01-02",
+      "canonical_url": "https://standards.example/compatibility/1",
+      "artifact": {
+        "url": "https://standards.example/compatibility/1/artifact",
+        "media_type": "text/plain",
+        "byte_size": 212,
+        "sha256": "sha256:c467aa561096573065cdec1d7bd11f8faf591fd72e9340e829592d3b002bc7f6",
+        "retrieved_at": "2026-01-03T00:00:00Z"
+      },
+      "usage": {
+        "license_id": "LicenseRef-QuantumGuard-Synthetic-Fixture",
+        "terms_url": "https://standards.example/fixture-terms",
+        "local_processing": "allowed",
+        "redistribution": "metadata_only",
+        "conditions": [
+          "Use this original synthetic material for repository tests."
+        ]
+      }
+    }
+  ]
+}

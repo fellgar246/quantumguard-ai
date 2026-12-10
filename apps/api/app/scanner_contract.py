@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 Digest = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+LibraryID = Annotated[str, Field(pattern=r"^(npm|go|pypi):[a-z0-9@._/-]{1,96}$")]
 Count = Annotated[int, Field(ge=0)]
 Line = Annotated[int, Field(ge=1)]
 AlgorithmID = Annotated[str, Field(pattern=r"^[a-z0-9-]{1,64}$")]
@@ -216,7 +217,7 @@ class DiscoveryEvidence(ScannerModel):
     confidence: Literal["high", "medium", "low", "unknown"]
     rule_id: Annotated[str, Field(pattern=r"^DISC-[A-Z0-9-]{1,60}$")]
     evidence_hash: Digest
-    library_id: Annotated[str, Field(pattern=r"^(npm|go|pypi):[a-z0-9@._/-]{1,96}$")] | None = None
+    library_id: LibraryID | None = None
     protocol: Protocol | None = None
     certificate: CertificateMetadata | None = None
 
