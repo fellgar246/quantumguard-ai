@@ -5,7 +5,7 @@ SCANNER_PYTHON := $(CURDIR)/services/scanner/internal/inventory/python_ast.py
 export LAB_PLATFORM
 
 .PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify dashboard-benchmark tls-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify knowledge-manifest-verify knowledge-ingestion-verify knowledge-retrieval-verify knowledge-retrieval-benchmark provider-verify bedrock-verify
-.PHONY: agent-contract-verify agent-checkpoint-verify
+.PHONY: agent-contract-verify agent-checkpoint-verify migration-plan-verify migration-plan-persistence-verify migration-plan-api-verify copilot-console-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -33,6 +33,10 @@ help:
 		'bedrock-verify     Verify Bedrock Converse with SDK stubs and network disabled' \
 		'agent-contract-verify  Check scoped agent reads, execution limits and abstention offline' \
 		'agent-checkpoint-verify  Verify durable agent resume and authorized reads in disposable PostgreSQL' \
+		'migration-plan-verify  Check plan validation and immutable hashes with offline fixtures' \
+		'migration-plan-persistence-verify  Check scoped revision and validation storage in disposable PostgreSQL' \
+		'migration-plan-api-verify  Check migration plan routes and scoped replays in disposable PostgreSQL' \
+		'copilot-console-verify  Check revision review and validation with Playwright and disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -138,6 +142,28 @@ contracts:
 	$(RUN) -T api-tools python -m app.agents state | diff - packages/contracts/v1/agent-run-state.schema.json
 	$(RUN) -T api-tools python -m app.agents tool-call | diff - packages/contracts/v1/agent-tool-call.schema.json
 	$(RUN) -T api-tools python -m app.agents tool-result | diff - packages/contracts/v1/agent-tool-result.schema.json
+	$(RUN) -T api-tools python -m app.migration_plans schema | diff - packages/contracts/v1/migration-plan-revision.schema.json
+
+migration-plan-verify:
+	$(RUN) -T api-tools python -m unittest discover -s tests -p 'test_migration_plan_*.py'
+	node apps/api/tests/verify_migration_plan_hash.mjs
+
+migration-plan-persistence-verify:
+	@set -eu; project=qg-plan-storage-$$$$; \
+	trap '$(COMPOSE) -p "$$project" --profile integration down --timeout 5' EXIT; \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
+	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never api-db-test \
+		python -m unittest integration.test_migration_plan_store
+
+migration-plan-api-verify:
+	@set -eu; project=qg-plan-api-$$$$; \
+	trap '$(COMPOSE) -p "$$project" --profile integration down --timeout 5' EXIT; \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
+	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never api-db-test \
+		python -m unittest integration.test_migration_plan_routes integration.test_migration_plan_generation
+
+copilot-console-verify: web-image
+	bash scripts/verify-copilot-console.sh
 
 agent-contract-verify:
 	$(RUN) -T api-tools python -m unittest discover -s tests -p test_agent_boundary.py

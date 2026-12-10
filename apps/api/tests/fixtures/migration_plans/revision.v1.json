@@ -1,0 +1,170 @@
+{
+  "metadata": {
+    "status": "draft",
+    "created_at": "2026-12-09T12:00:00Z",
+    "updated_at": null,
+    "correlation_id": "0d718e10-33a4-4d8c-8000-000000000007"
+  },
+  "content": {
+    "schema_version": "1.0",
+    "hash_profile": "quantumguard.plan-revision.v1",
+    "plan_id": "0d718e10-33a4-4d8c-8000-000000000001",
+    "revision": 1,
+    "tenant_id": "0d718e10-33a4-4d8c-8000-000000000002",
+    "application_id": "0d718e10-33a4-4d8c-8000-000000000003",
+    "repository_id": "0d718e10-33a4-4d8c-8000-000000000004",
+    "snapshot_id": "commit:1111111111111111111111111111111111111111",
+    "source_run_id": "0d718e10-33a4-4d8c-8000-000000000005",
+    "assessment_id": "0d718e10-33a4-4d8c-8000-000000000006",
+    "finding_ids": [
+      "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    ],
+    "provider": {
+      "name": "mock",
+      "model_id": "quantumguard.migration-review.v1"
+    },
+    "corpus_version": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "policy_version": "1.0.0",
+    "policy_sha256": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "compatibility_matrix_version": "1.0.0",
+    "summary": "Review the synthetic café fixture and preserve peer validation.",
+    "steps": [
+      {
+        "id": "review-library",
+        "objective": "Check the pinned dependency in the local fixture.",
+        "proposed_change": "Propose a parameter update for the approved fixture library.",
+        "impact": "Peers may require support for the selected parameter.",
+        "target": {
+          "kind": "library",
+          "id": "pypi:fixture-library",
+          "version": "1.2.3"
+        },
+        "depends_on": [],
+        "citation_ids": [
+          "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "compatibility_check_ids": [
+          "verify-legacy",
+          "verify-current"
+        ],
+        "test_ids": [
+          "verify-peer",
+          "verify-fixture"
+        ],
+        "rollback_ids": [
+          "verify-recovery",
+          "restore-baseline"
+        ]
+      },
+      {
+        "id": "check-profile",
+        "objective": "Check the independent fixture profile.",
+        "proposed_change": "Record the selected profile for operator review.",
+        "impact": "Documentation for the test fixture changes.",
+        "target": {
+          "kind": "configuration",
+          "id": "tls-fixture",
+          "version": "1.0.0"
+        },
+        "depends_on": [],
+        "citation_ids": [
+          "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "compatibility_check_ids": [],
+        "test_ids": [
+          "verify-fixture"
+        ],
+        "rollback_ids": [
+          "restore-baseline"
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "source_id": "synthetic-peer-guide",
+        "source_version": "1.2",
+        "canonical_url": "https://standards.example/synthetic-peer-guide/1.2",
+        "artifact_sha256": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "chunk_id": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "text_sha256": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+        "location": {
+          "kind": "pdf_page",
+          "page": 7
+        },
+        "start": 0,
+        "end": 96
+      },
+      {
+        "source_id": "synthetic-parameter-guide",
+        "source_version": "1.2",
+        "canonical_url": "https://standards.example/synthetic-parameter-guide/1.2",
+        "artifact_sha256": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "chunk_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text_sha256": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+        "location": {
+          "kind": "text"
+        },
+        "start": 0,
+        "end": 96
+      }
+    ],
+    "assumptions": [
+      "The review applies to the named fixture."
+    ],
+    "unknowns": [],
+    "compatibility_checks": [
+      {
+        "id": "verify-legacy",
+        "library_id": "pypi:fixture-library",
+        "library_version": "0.9.0",
+        "algorithm_id": "ml-kem-768",
+        "purpose": "key_establishment",
+        "citation_ids": [
+          "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      {
+        "id": "verify-current",
+        "library_id": "pypi:fixture-library",
+        "library_version": "1.2.3",
+        "algorithm_id": "ml-kem-768",
+        "purpose": "key_establishment",
+        "citation_ids": [
+          "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    ],
+    "prerequisites": [
+      "Keep the authorized baseline available for comparison."
+    ],
+    "test_plan": [
+      {
+        "id": "verify-fixture",
+        "instruction": "Review the updated local fixture.",
+        "expected_result": "The selected parameters match the review."
+      },
+      {
+        "id": "verify-peer",
+        "instruction": "Compare the peer verification result.",
+        "expected_result": "Peer and certificate validation still pass."
+      }
+    ],
+    "rollback": [
+      {
+        "id": "restore-baseline",
+        "instruction": "Restore the approved fixture baseline.",
+        "expected_result": "The named baseline is available."
+      },
+      {
+        "id": "verify-recovery",
+        "instruction": "Compare the restored fixture with the baseline.",
+        "expected_result": "The selected identifiers match."
+      }
+    ]
+  },
+  "plan_hash": "sha256:7b92655941f78ce7feb22eb3ccd86cc5916217ad79afdd733cee7f2fde3105b0"
+}

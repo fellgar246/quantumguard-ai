@@ -56,24 +56,26 @@ COMPATIBILITY_CALL: dict[str, object] = {
 type Caller = tuple[TestClient, dict[str, str]]
 
 
+def official_compatibility_fixture() -> tuple[SourceManifest, Path]:
+    fixture = load_manifest(FIXTURES / "compatibility-sources.v1.json")
+    # Exercise the production filter with a synthetic source in the disposable database.
+    document = fixture.model_dump(mode="json")
+    (source,) = document["sources"]
+    source["canonical_url"] = source["canonical_url"].replace(".example/", ".test/")
+    source["artifact"]["url"] = source["artifact"]["url"].replace(".example/", ".test/")
+    source["usage"]["terms_url"] = source["usage"]["terms_url"].replace(
+        ".example/", ".test/"
+    )
+    manifest = SourceManifest.model_validate_json(
+        json.dumps(document | {"kind": "official"})
+    )
+    return manifest, FIXTURES / "library-compatibility-v1.txt"
+
+
 class AgentKnowledgeTestCase(ScanPersistenceTestCase):
     def setUp(self) -> None:
         super().setUp()
-        fixture = load_manifest(FIXTURES / "compatibility-sources.v1.json")
-        # Exercise the production filter with a synthetic source in the disposable database.
-        document = fixture.model_dump(mode="json")
-        (source,) = document["sources"]
-        source["canonical_url"] = source["canonical_url"].replace(".example/", ".test/")
-        source["artifact"]["url"] = source["artifact"]["url"].replace(
-            ".example/", ".test/"
-        )
-        source["usage"]["terms_url"] = source["usage"]["terms_url"].replace(
-            ".example/", ".test/"
-        )
-        self.manifest = SourceManifest.model_validate_json(
-            json.dumps(document | {"kind": "official"})
-        )
-        snapshot = FIXTURES / "library-compatibility-v1.txt"
+        self.manifest, snapshot = official_compatibility_fixture()
         register_source(self.owner, self.manifest, SOURCE, SOURCE_VERSION, snapshot)
         activate_source(self.owner, self.manifest, SOURCE, SOURCE_VERSION)
         (self.chunk,) = ingest_snapshot(

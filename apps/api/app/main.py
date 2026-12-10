@@ -25,6 +25,8 @@ from app.health import router as health_router
 from app.inventory import router as inventory_router
 from app.knowledge.routes import router as knowledge_router
 from app.members import router as members_router
+from app.migration_plans.routes import router as migration_plans_router
+from app.migration_plans.safety import load_validation_policy
 from app.problems import ProblemDetails, problem_contract, problem_response
 from app.risk.readiness_routes import router as readiness_router
 from app.risk.routes import router as risk_router
@@ -73,6 +75,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.database = database
     app.state.settings = settings
+    app.state.migration_plan_policy = None
+    if settings.migration_plan_policy_file is not None:
+        try:
+            app.state.migration_plan_policy = load_validation_policy(
+                settings.migration_plan_policy_file
+            )
+        except (OSError, ValueError, RecursionError):
+            logger.warning("migration_plan_policy_unavailable")
     app.include_router(health_router)
     app.include_router(auth_router, responses=problem_contract(401, 403, 404, 409, 422, 429))
     app.include_router(assets_router, responses=problem_contract(401, 403, 404, 409, 422))
@@ -92,6 +102,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dashboard_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
     app.include_router(knowledge_router, responses=problem_contract(401, 409, 422, 500))
     app.include_router(agent_runs_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503))
+    app.include_router(
+        migration_plans_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503)
+    )
 
     @app.middleware("http")
     async def correlate(

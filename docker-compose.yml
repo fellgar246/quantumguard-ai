@@ -76,6 +76,7 @@ services:
       QG_DB_USER: quantumguard_api
       QG_DB_PASSWORD: ${QG_RUNTIME_DB_PASSWORD:-quantumguard-runtime-local}
       QG_BROWSER_ORIGIN: ${QG_BROWSER_ORIGIN:-http://127.0.0.1:${QG_WEB_PORT:-53000}}
+      QG_MIGRATION_PLAN_POLICY_FILE: ${QG_MIGRATION_PLAN_POLICY_FILE:-}
     command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]
     ports:
       - "127.0.0.1:${QG_API_PORT:-58000}:8000"

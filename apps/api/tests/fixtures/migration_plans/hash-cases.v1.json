@@ -1,0 +1,429 @@
+[
+  {
+    "name": "plan identity",
+    "operation": "set",
+    "path": [
+      "content",
+      "plan_id"
+    ],
+    "value": "0d718e10-33a4-4d8c-8000-000000000099",
+    "changes_hash": true
+  },
+  {
+    "name": "revision ordinal",
+    "operation": "set",
+    "path": [
+      "content",
+      "revision"
+    ],
+    "value": 2,
+    "changes_hash": true
+  },
+  {
+    "name": "tenant scope",
+    "operation": "set",
+    "path": [
+      "content",
+      "tenant_id"
+    ],
+    "value": "0d718e10-33a4-4d8c-8000-000000000099",
+    "changes_hash": true
+  },
+  {
+    "name": "application scope",
+    "operation": "set",
+    "path": [
+      "content",
+      "application_id"
+    ],
+    "value": "0d718e10-33a4-4d8c-8000-000000000099",
+    "changes_hash": true
+  },
+  {
+    "name": "repository scope",
+    "operation": "set",
+    "path": [
+      "content",
+      "repository_id"
+    ],
+    "value": "0d718e10-33a4-4d8c-8000-000000000099",
+    "changes_hash": true
+  },
+  {
+    "name": "snapshot",
+    "operation": "set",
+    "path": [
+      "content",
+      "snapshot_id"
+    ],
+    "value": "commit:2222222222222222222222222222222222222222",
+    "changes_hash": true
+  },
+  {
+    "name": "origin run",
+    "operation": "set",
+    "path": [
+      "content",
+      "source_run_id"
+    ],
+    "value": "0d718e10-33a4-4d8c-8000-000000000099",
+    "changes_hash": true
+  },
+  {
+    "name": "assessment scope",
+    "operation": "set",
+    "path": [
+      "content",
+      "assessment_id"
+    ],
+    "value": "0d718e10-33a4-4d8c-8000-000000000099",
+    "changes_hash": true
+  },
+  {
+    "name": "finding identity",
+    "operation": "set",
+    "path": [
+      "content",
+      "finding_ids",
+      0
+    ],
+    "value": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "changes_hash": true
+  },
+  {
+    "name": "provider type",
+    "operation": "set",
+    "path": [
+      "content",
+      "provider",
+      "name"
+    ],
+    "value": "bedrock",
+    "changes_hash": true
+  },
+  {
+    "name": "provider model",
+    "operation": "set",
+    "path": [
+      "content",
+      "provider",
+      "model_id"
+    ],
+    "value": "quantumguard.migration-review.v2",
+    "changes_hash": true
+  },
+  {
+    "name": "corpus digest",
+    "operation": "set",
+    "path": [
+      "content",
+      "corpus_version"
+    ],
+    "value": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "changes_hash": true
+  },
+  {
+    "name": "policy version",
+    "operation": "set",
+    "path": [
+      "content",
+      "policy_version"
+    ],
+    "value": "1.0.1",
+    "changes_hash": true
+  },
+  {
+    "name": "policy digest",
+    "operation": "set",
+    "path": [
+      "content",
+      "policy_sha256"
+    ],
+    "value": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "changes_hash": true
+  },
+  {
+    "name": "compatibility matrix version",
+    "operation": "set",
+    "path": [
+      "content",
+      "compatibility_matrix_version"
+    ],
+    "value": "1.0.1",
+    "changes_hash": true
+  },
+  {
+    "name": "citation publication",
+    "operation": "set",
+    "path": [
+      "content",
+      "citations",
+      0,
+      "source_version"
+    ],
+    "value": "1.3",
+    "changes_hash": true
+  },
+  {
+    "name": "citation anchor",
+    "operation": "set",
+    "path": [
+      "content",
+      "citations",
+      0,
+      "location",
+      "page"
+    ],
+    "value": 8,
+    "changes_hash": true
+  },
+  {
+    "name": "compatibility purpose",
+    "operation": "set",
+    "path": [
+      "content",
+      "compatibility_checks",
+      0,
+      "purpose"
+    ],
+    "value": "signature",
+    "changes_hash": true
+  },
+  {
+    "name": "step dependency",
+    "operation": "set",
+    "path": [
+      "content",
+      "steps",
+      1,
+      "depends_on"
+    ],
+    "value": [
+      "review-library"
+    ],
+    "changes_hash": true
+  },
+  {
+    "name": "target version",
+    "operation": "set",
+    "path": [
+      "content",
+      "steps",
+      0,
+      "target",
+      "version"
+    ],
+    "value": "1.2.4",
+    "changes_hash": true
+  },
+  {
+    "name": "test expectation",
+    "operation": "set",
+    "path": [
+      "content",
+      "test_plan",
+      0,
+      "expected_result"
+    ],
+    "value": "The fixture parameters differ.",
+    "changes_hash": true
+  },
+  {
+    "name": "rollback instruction",
+    "operation": "set",
+    "path": [
+      "content",
+      "rollback",
+      0,
+      "instruction"
+    ],
+    "value": "Restore the documented fixture baseline.",
+    "changes_hash": true
+  },
+  {
+    "name": "authored whitespace",
+    "operation": "set",
+    "path": [
+      "content",
+      "summary"
+    ],
+    "value": "Review the synthetic café fixture and preserve peer validation. ",
+    "changes_hash": true
+  },
+  {
+    "name": "Unicode code point sequence",
+    "operation": "set",
+    "path": [
+      "content",
+      "summary"
+    ],
+    "value": "Review the synthetic café fixture and preserve peer validation.",
+    "changes_hash": true
+  },
+  {
+    "name": "step execution order",
+    "operation": "reverse",
+    "path": [
+      "content",
+      "steps"
+    ],
+    "changes_hash": true
+  },
+  {
+    "name": "test execution order",
+    "operation": "reverse",
+    "path": [
+      "content",
+      "test_plan"
+    ],
+    "changes_hash": true
+  },
+  {
+    "name": "rollback order",
+    "operation": "reverse",
+    "path": [
+      "content",
+      "rollback"
+    ],
+    "changes_hash": true
+  },
+  {
+    "name": "finding reference iteration",
+    "operation": "reverse",
+    "path": [
+      "content",
+      "finding_ids"
+    ],
+    "changes_hash": false
+  },
+  {
+    "name": "citation inventory iteration",
+    "operation": "reverse",
+    "path": [
+      "content",
+      "citations"
+    ],
+    "changes_hash": false
+  },
+  {
+    "name": "compatibility check iteration",
+    "operation": "reverse",
+    "path": [
+      "content",
+      "compatibility_checks"
+    ],
+    "changes_hash": false
+  },
+  {
+    "name": "step citation reference iteration",
+    "operation": "reverse",
+    "path": [
+      "content",
+      "steps",
+      0,
+      "citation_ids"
+    ],
+    "changes_hash": false
+  },
+  {
+    "name": "step test reference iteration",
+    "operation": "reverse",
+    "path": [
+      "content",
+      "steps",
+      0,
+      "test_ids"
+    ],
+    "changes_hash": false
+  },
+  {
+    "name": "step rollback reference order",
+    "operation": "reverse",
+    "path": [
+      "content",
+      "steps",
+      0,
+      "rollback_ids"
+    ],
+    "changes_hash": false
+  },
+  {
+    "name": "public status",
+    "operation": "set",
+    "path": [
+      "metadata",
+      "status"
+    ],
+    "value": "validated",
+    "changes_hash": false
+  },
+  {
+    "name": "creation timestamp",
+    "operation": "set",
+    "path": [
+      "metadata",
+      "created_at"
+    ],
+    "value": "2026-12-09T14:00:00Z",
+    "changes_hash": false
+  },
+  {
+    "name": "update timestamp",
+    "operation": "set",
+    "path": [
+      "metadata",
+      "updated_at"
+    ],
+    "value": "2026-12-09T14:00:00Z",
+    "changes_hash": false
+  },
+  {
+    "name": "request correlation",
+    "operation": "set",
+    "path": [
+      "metadata",
+      "correlation_id"
+    ],
+    "value": "0d718e10-33a4-4d8c-8000-000000000099",
+    "changes_hash": false
+  },
+  {
+    "name": "UUID casing",
+    "operation": "set",
+    "path": [
+      "content",
+      "application_id"
+    ],
+    "value": "0D718E10-33A4-4D8C-8000-000000000003",
+    "changes_hash": false
+  },
+  {
+    "name": "omitted optional default",
+    "operation": "delete",
+    "path": [
+      "content",
+      "unknowns"
+    ],
+    "changes_hash": false
+  },
+  {
+    "name": "omitted step reference default",
+    "operation": "delete",
+    "path": [
+      "content",
+      "steps",
+      0,
+      "depends_on"
+    ],
+    "changes_hash": false
+  },
+  {
+    "name": "omitted hash profile default",
+    "operation": "delete",
+    "path": [
+      "content",
+      "hash_profile"
+    ],
+    "changes_hash": false
+  }
+]

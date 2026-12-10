@@ -1192,6 +1192,42 @@
         "title": "CertificateMetadata",
         "type": "object"
       },
+      "Check": {
+        "additionalProperties": false,
+        "properties": {
+          "evaluated": {
+            "default": true,
+            "title": "Evaluated",
+            "type": "boolean"
+          },
+          "issues": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Check",
+        "type": "object"
+      },
+      "CheckStatus": {
+        "enum": [
+          "passed",
+          "needs_review",
+          "blocked",
+          "not_evaluated"
+        ],
+        "type": "string"
+      },
       "Citation": {
         "additionalProperties": false,
         "properties": {
@@ -1278,6 +1314,64 @@
             "$ref": "#/components/schemas/JSONAnchor"
           }
         ]
+      },
+      "CompatibilityCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "algorithm_id": {
+            "pattern": "^[a-z0-9-]{1,64}$",
+            "title": "Algorithm Id",
+            "type": "string"
+          },
+          "citation_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Citation Ids",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "library_id": {
+            "pattern": "^(npm|go|pypi):[a-z0-9@._/-]{1,96}$",
+            "title": "Library Id",
+            "type": "string"
+          },
+          "library_version": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,79}$",
+            "title": "Library Version",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "key_establishment",
+              "encryption",
+              "signature",
+              "hashing",
+              "mac",
+              "kdf",
+              "random",
+              "unknown"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "library_id",
+          "library_version",
+          "algorithm_id",
+          "purpose"
+        ],
+        "title": "CompatibilityCheck",
+        "type": "object"
       },
       "Coverage": {
         "additionalProperties": false,
@@ -1746,6 +1840,13 @@
         "title": "DiscoveryWarning",
         "type": "object"
       },
+      "Disposition": {
+        "enum": [
+          "needs_review",
+          "blocked"
+        ],
+        "type": "string"
+      },
       "Endpoint": {
         "additionalProperties": false,
         "properties": {
@@ -2124,6 +2225,21 @@
         "title": "FormatCoverage",
         "type": "object"
       },
+      "GenerateMigrationPlanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "source_run_id": {
+            "format": "uuid",
+            "title": "Source Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_run_id"
+        ],
+        "title": "GenerateMigrationPlanRequest",
+        "type": "object"
+      },
       "InventoryCoverage": {
         "additionalProperties": false,
         "properties": {
@@ -2376,6 +2492,74 @@
         ],
         "title": "InventoryPage",
         "type": "object"
+      },
+      "Issue": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/IssueCode"
+          },
+          "disposition": {
+            "$ref": "#/components/schemas/Disposition"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Section"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "disposition"
+        ],
+        "title": "Issue",
+        "type": "object"
+      },
+      "IssueCode": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SafetyCode"
+          },
+          {
+            "enum": [
+              "invalid_revision",
+              "scope_mismatch",
+              "policy_mismatch",
+              "run_unavailable",
+              "findings_unavailable",
+              "corpus_unavailable",
+              "citation_missing",
+              "citation_unavailable",
+              "citation_provenance_mismatch",
+              "compatibility_unavailable",
+              "compatibility_unsupported",
+              "compatibility_evidence_missing",
+              "compatibility_target_mismatch",
+              "unreferenced_compatibility_check",
+              "algorithm_purpose_mismatch",
+              "change_not_reviewed",
+              "unreferenced_action",
+              "unresolved_unknowns"
+            ],
+            "type": "string"
+          }
+        ]
       },
       "JSONAnchor": {
         "additionalProperties": false,
@@ -2689,6 +2873,463 @@
         "title": "MemberChange",
         "type": "object"
       },
+      "MigrationPlanReference": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "plan_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "plan_hash"
+        ],
+        "title": "MigrationPlanReference",
+        "type": "object"
+      },
+      "MigrationPlanValidationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "plan_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "plan_hash"
+        ],
+        "title": "MigrationPlanValidationRequest",
+        "type": "object"
+      },
+      "MigrationPlanValidationView": {
+        "additionalProperties": false,
+        "properties": {
+          "active_corpus_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Corpus Sha256"
+          },
+          "active_matrix_version": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Matrix Version"
+          },
+          "input_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Input Sha256",
+            "type": "string"
+          },
+          "policy_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Policy Sha256",
+            "type": "string"
+          },
+          "policy_version": {
+            "maxLength": 32,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "input_sha256",
+          "recorded_at",
+          "policy_version",
+          "policy_sha256",
+          "active_corpus_sha256",
+          "active_matrix_version",
+          "report"
+        ],
+        "title": "MigrationPlanValidationView",
+        "type": "object"
+      },
+      "MigrationPlanView": {
+        "additionalProperties": false,
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "assessment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Id"
+          },
+          "assumptions": {
+            "items": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "compatibility_checks": {
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityCheck"
+            },
+            "title": "Compatibility Checks",
+            "type": "array"
+          },
+          "compatibility_matrix_version": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compatibility Matrix Version"
+          },
+          "corpus_version": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Corpus Version",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "finding_ids": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Finding Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "latest_validation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MigrationPlanValidationView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "policy_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Policy Sha256",
+            "type": "string"
+          },
+          "policy_version": {
+            "maxLength": 32,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "prerequisites": {
+            "items": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Prerequisites",
+            "type": "array"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ProviderIdentity"
+          },
+          "repository_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Id"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rollback": {
+            "items": {
+              "$ref": "#/components/schemas/PlanAction"
+            },
+            "title": "Rollback",
+            "type": "array"
+          },
+          "snapshot_id": {
+            "pattern": "^(commit:[a-f0-9]{40}|sha256:[a-f0-9]{64})$",
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "source_run_id": {
+            "format": "uuid",
+            "title": "Source Run Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "validated",
+              "needs_review",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "summary": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "tenant_id": {
+            "format": "uuid",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "test_plan": {
+            "items": {
+              "$ref": "#/components/schemas/PlanAction"
+            },
+            "title": "Test Plan",
+            "type": "array"
+          },
+          "unknowns": {
+            "items": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Unknowns",
+            "type": "array"
+          },
+          "unresolved_citation_ids": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Unresolved Citation Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "application_id",
+          "repository_id",
+          "snapshot_id",
+          "source_run_id",
+          "revision",
+          "plan_hash",
+          "status",
+          "created_at",
+          "provider",
+          "corpus_version",
+          "policy_version",
+          "policy_sha256",
+          "compatibility_matrix_version",
+          "assessment_id",
+          "finding_ids",
+          "summary",
+          "steps",
+          "citations",
+          "unresolved_citation_ids",
+          "assumptions",
+          "unknowns",
+          "prerequisites",
+          "compatibility_checks",
+          "test_plan",
+          "rollback",
+          "latest_validation"
+        ],
+        "title": "MigrationPlanView",
+        "type": "object"
+      },
+      "MigrationStep": {
+        "additionalProperties": false,
+        "properties": {
+          "citation_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Citation Ids",
+            "type": "array"
+          },
+          "compatibility_check_ids": {
+            "default": [],
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Compatibility Check Ids",
+            "type": "array"
+          },
+          "depends_on": {
+            "default": [],
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Depends On",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "impact": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Impact",
+            "type": "string"
+          },
+          "objective": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Objective",
+            "type": "string"
+          },
+          "proposed_change": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Proposed Change",
+            "type": "string"
+          },
+          "rollback_ids": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minLength": 1,
+            "title": "Rollback Ids",
+            "type": "array"
+          },
+          "target": {
+            "$ref": "#/components/schemas/PlanTarget"
+          },
+          "test_ids": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minLength": 1,
+            "title": "Test Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "objective",
+          "proposed_change",
+          "impact",
+          "target",
+          "test_ids",
+          "rollback_ids"
+        ],
+        "title": "MigrationStep",
+        "type": "object"
+      },
       "MissingReason": {
         "enum": [
           "missing_evidence",
@@ -2881,6 +3522,67 @@
           "next_cursor"
         ],
         "title": "Page[Repository]",
+        "type": "object"
+      },
+      "PlanAction": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_result": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Expected Result",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "instruction": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Instruction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "instruction",
+          "expected_result"
+        ],
+        "title": "PlanAction",
+        "type": "object"
+      },
+      "PlanTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9@._:/-]{0,127}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "application",
+              "configuration",
+              "endpoint",
+              "library"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,79}$",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "version"
+        ],
+        "title": "PlanTarget",
         "type": "object"
       },
       "PolicyActivation": {
@@ -3132,6 +3834,30 @@
           "recommendations"
         ],
         "title": "ProviderDraft",
+        "type": "object"
+      },
+      "ProviderIdentity": {
+        "additionalProperties": false,
+        "properties": {
+          "model_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$",
+            "title": "Model Id",
+            "type": "string"
+          },
+          "name": {
+            "enum": [
+              "mock",
+              "bedrock"
+            ],
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "model_id"
+        ],
+        "title": "ProviderIdentity",
         "type": "object"
       },
       "ReadinessAssessment": {
@@ -3740,6 +4466,15 @@
         "title": "RepositoryScope",
         "type": "object"
       },
+      "SafetyCode": {
+        "enum": [
+          "authentication_weakened",
+          "certificate_validation_weakened",
+          "server_identity_weakened",
+          "tls_downgrade"
+        ],
+        "type": "string"
+      },
       "Scan": {
         "properties": {
           "attempts": {
@@ -4222,6 +4957,16 @@
         ],
         "title": "ScanSummary",
         "type": "object"
+      },
+      "Section": {
+        "enum": [
+          "steps",
+          "test_plan",
+          "rollback",
+          "citations",
+          "compatibility_checks"
+        ],
+        "type": "string"
       },
       "SessionInfo": {
         "properties": {
@@ -4899,6 +5644,74 @@
           "kind"
         ],
         "title": "TextAnchor",
+        "type": "object"
+      },
+      "ValidationReport": {
+        "additionalProperties": false,
+        "properties": {
+          "citations": {
+            "$ref": "#/components/schemas/Check",
+            "default": {
+              "evaluated": false,
+              "issues": [],
+              "status": "not_evaluated"
+            }
+          },
+          "compatibility": {
+            "$ref": "#/components/schemas/Check",
+            "default": {
+              "evaluated": false,
+              "issues": [],
+              "status": "not_evaluated"
+            }
+          },
+          "context": {
+            "$ref": "#/components/schemas/Check",
+            "default": {
+              "evaluated": false,
+              "issues": [],
+              "status": "not_evaluated"
+            }
+          },
+          "format": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "plan_hash": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Hash"
+          },
+          "safety": {
+            "$ref": "#/components/schemas/Check",
+            "default": {
+              "evaluated": false,
+              "issues": [],
+              "status": "not_evaluated"
+            }
+          },
+          "status": {
+            "enum": [
+              "validated",
+              "needs_review",
+              "blocked"
+            ],
+            "readOnly": true,
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "status"
+        ],
+        "title": "ValidationReport",
         "type": "object"
       },
       "VersionCoverage": {
@@ -9018,6 +9831,598 @@
         "summary": "Change Member",
         "tags": [
           "Membership"
+        ]
+      }
+    },
+    "/api/v1/migration-plans": {
+      "post": {
+        "operationId": "generateMigrationPlan",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-CSRF",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateMigrationPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationPlanReference"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Create the first immutable plan revision from a completed review",
+        "tags": [
+          "Migration plans"
+        ]
+      }
+    },
+    "/api/v1/migration-plans/{id}": {
+      "get": {
+        "operationId": "readMigrationPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationPlanView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Read a migration plan revision and its latest recorded validation",
+        "tags": [
+          "Migration plans"
+        ]
+      }
+    },
+    "/api/v1/migration-plans/{id}/repair": {
+      "post": {
+        "operationId": "repairMigrationPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-CSRF",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPlanValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationPlanReference"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Append a repaired revision using the recorded validation and review evidence",
+        "tags": [
+          "Migration plans"
+        ]
+      }
+    },
+    "/api/v1/migration-plans/{id}/validate": {
+      "post": {
+        "operationId": "validateMigrationPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-CSRF",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPlanValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationPlanValidationView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Validate the specified immutable migration plan revision",
+        "tags": [
+          "Migration plans"
         ]
       }
     },

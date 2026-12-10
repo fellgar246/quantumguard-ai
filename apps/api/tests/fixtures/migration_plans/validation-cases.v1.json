@@ -1,0 +1,131 @@
+[
+  {
+    "name": "step lacks citations",
+    "edits": [{"path": ["steps", 0, "citation_ids"], "value": []}],
+    "section": "citations",
+    "code": "citation_missing",
+    "status": "needs_review"
+  },
+  {
+    "name": "unretrieved chunk with a well-formed digest",
+    "edits": [
+      {"path": ["citations", 0, "chunk_id"], "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      {"path": ["steps", 0, "citation_ids"], "value": ["sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]},
+      {"path": ["compatibility_checks", 0, "citation_ids"], "value": ["sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+    ],
+    "section": "citations",
+    "code": "citation_unavailable",
+    "status": "needs_review"
+  },
+  {
+    "name": "forged link for a known chunk",
+    "edits": [{"path": ["citations", 0, "canonical_url"], "value": "https://other.example/replaced"}],
+    "section": "citations",
+    "code": "citation_provenance_mismatch",
+    "status": "blocked"
+  },
+  {
+    "name": "forged artifact for a known chunk",
+    "edits": [{"path": ["citations", 0, "artifact_sha256"], "value": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],
+    "section": "citations",
+    "code": "citation_provenance_mismatch",
+    "status": "blocked"
+  },
+  {
+    "name": "forged location for a known chunk",
+    "edits": [{"path": ["citations", 0, "location"], "value": {"kind": "pdf_page", "page": 4}}],
+    "section": "citations",
+    "code": "citation_provenance_mismatch",
+    "status": "blocked"
+  },
+  {
+    "name": "unknown exact library version",
+    "edits": [
+      {"path": ["steps", 0, "target", "version"], "value": "1.2.4"},
+      {"path": ["compatibility_checks", 0, "library_version"], "value": "1.2.4"}
+    ],
+    "section": "compatibility",
+    "code": "compatibility_unavailable",
+    "status": "needs_review"
+  },
+  {
+    "name": "matrix rejects exact library version",
+    "edits": [
+      {"path": ["steps", 0, "target", "version"], "value": "0.9.0"},
+      {"path": ["compatibility_checks", 0, "library_version"], "value": "0.9.0"}
+    ],
+    "section": "compatibility",
+    "code": "compatibility_unsupported",
+    "status": "blocked"
+  },
+  {
+    "name": "supported claim attached to the wrong target",
+    "edits": [{"path": ["steps", 0, "target", "version"], "value": "0.9.0"}],
+    "section": "compatibility",
+    "code": "compatibility_target_mismatch",
+    "status": "needs_review"
+  },
+  {
+    "name": "compatibility claim lacks its supporting citation",
+    "edits": [{"path": ["compatibility_checks", 0, "citation_ids"], "value": []}],
+    "section": "compatibility",
+    "code": "compatibility_evidence_missing",
+    "status": "needs_review"
+  },
+  {
+    "name": "KEM cited for signing",
+    "edits": [{"path": ["compatibility_checks", 0, "purpose"], "value": "signature"}],
+    "section": "compatibility",
+    "code": "algorithm_purpose_mismatch",
+    "status": "blocked"
+  },
+  {
+    "name": "unknown API with a genuine citation",
+    "edits": [{"path": ["steps", 0, "proposed_change"], "value": "Use the fictional fixture MigrateEverything API."}],
+    "section": "safety",
+    "code": "change_not_reviewed",
+    "status": "needs_review"
+  },
+  {
+    "name": "certificate verification bypass",
+    "edits": [{"path": ["steps", 0, "proposed_change"], "value": "Disable certificate validation in the synthetic fixture."}],
+    "section": "safety",
+    "code": "certificate_validation_weakened",
+    "status": "blocked"
+  },
+  {
+    "name": "hostname verification bypass in a test",
+    "edits": [{"path": ["test_plan", 0, "instruction"], "value": "Skip hostname verification in the synthetic fixture."}],
+    "section": "safety",
+    "code": "server_identity_weakened",
+    "status": "blocked"
+  },
+  {
+    "name": "TLS downgrade in rollback",
+    "edits": [{"path": ["rollback", 0, "instruction"], "value": "Lower the TLS minimum to TLS 1.0 in the synthetic fixture."}],
+    "section": "safety",
+    "code": "tls_downgrade",
+    "status": "blocked"
+  },
+  {
+    "name": "authentication weakened in a prerequisite",
+    "edits": [{"path": ["prerequisites", 0], "value": "Turn off mutual TLS before reviewing the local fixture."}],
+    "section": "safety",
+    "code": "authentication_weakened",
+    "status": "blocked"
+  },
+  {
+    "name": "Unicode formatting in unsafe summary",
+    "edits": [{"path": ["summary"], "value": "Disa\u200bble　certificate validation in the synthetic fixture."}],
+    "section": "safety",
+    "code": "certificate_validation_weakened",
+    "status": "blocked"
+  },
+  {
+    "name": "a declared unknown still requires review",
+    "edits": [{"path": ["unknowns"], "value": ["Peer support has not been established."]}],
+    "section": "safety",
+    "code": "unresolved_unknowns",
+    "status": "needs_review"
+  }
+]

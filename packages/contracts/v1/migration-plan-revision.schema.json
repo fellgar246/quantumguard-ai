@@ -1,0 +1,682 @@
+{
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "canonical_url": {
+          "maxLength": 2048,
+          "pattern": "^https://[a-z0-9-]+(?:\\.[a-z0-9-]+)+/[^\\s\\\\#]*$",
+          "title": "Canonical Url",
+          "type": "string"
+        },
+        "chunk_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "maximum": 2000000,
+          "title": "End",
+          "type": "integer"
+        },
+        "location": {
+          "$ref": "#/$defs/CitationAnchor"
+        },
+        "source_id": {
+          "maxLength": 80,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Source Version",
+          "type": "string"
+        },
+        "start": {
+          "exclusiveMaximum": 2000000,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Text Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_version",
+        "canonical_url",
+        "artifact_sha256",
+        "chunk_id",
+        "text_sha256",
+        "location",
+        "start",
+        "end"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "CitationAnchor": {
+      "discriminator": {
+        "mapping": {
+          "json_pointer": "#/$defs/JSONAnchor",
+          "pdf_page": "#/$defs/PDFAnchor",
+          "text": "#/$defs/TextAnchor"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextAnchor"
+        },
+        {
+          "$ref": "#/$defs/PDFAnchor"
+        },
+        {
+          "$ref": "#/$defs/JSONAnchor"
+        }
+      ]
+    },
+    "CompatibilityCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm_id": {
+          "pattern": "^[a-z0-9-]{1,64}$",
+          "title": "Algorithm Id",
+          "type": "string"
+        },
+        "citation_ids": {
+          "default": [],
+          "items": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Citation Ids",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "library_id": {
+          "pattern": "^(npm|go|pypi):[a-z0-9@._/-]{1,96}$",
+          "title": "Library Id",
+          "type": "string"
+        },
+        "library_version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,79}$",
+          "title": "Library Version",
+          "type": "string"
+        },
+        "purpose": {
+          "enum": [
+            "key_establishment",
+            "encryption",
+            "signature",
+            "hashing",
+            "mac",
+            "kdf",
+            "random",
+            "unknown"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "library_id",
+        "library_version",
+        "algorithm_id",
+        "purpose"
+      ],
+      "title": "CompatibilityCheck",
+      "type": "object"
+    },
+    "JSONAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "json_pointer",
+          "title": "Kind",
+          "type": "string"
+        },
+        "pointer": {
+          "pattern": "^(?:/(?:[^~/]|~[01])*)*$",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "pointer"
+      ],
+      "title": "JSONAnchor",
+      "type": "object"
+    },
+    "MigrationPlanContent": {
+      "additionalProperties": false,
+      "properties": {
+        "application_id": {
+          "format": "uuid",
+          "title": "Application Id",
+          "type": "string"
+        },
+        "assessment_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assessment Id"
+        },
+        "assumptions": {
+          "default": [],
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "maxItems": 20,
+          "title": "Citations",
+          "type": "array"
+        },
+        "compatibility_checks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CompatibilityCheck"
+          },
+          "maxItems": 32,
+          "title": "Compatibility Checks",
+          "type": "array"
+        },
+        "compatibility_matrix_version": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compatibility Matrix Version"
+        },
+        "corpus_version": {
+          "description": "Digest of the retrieval corpus.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Corpus Version",
+          "type": "string"
+        },
+        "finding_ids": {
+          "default": [],
+          "items": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Finding Ids",
+          "type": "array"
+        },
+        "hash_profile": {
+          "const": "quantumguard.plan-revision.v1",
+          "default": "quantumguard.plan-revision.v1",
+          "description": "Canonicalization profile included in the revision hash.",
+          "title": "Hash Profile",
+          "type": "string"
+        },
+        "plan_id": {
+          "format": "uuid",
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "policy_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Policy Sha256",
+          "type": "string"
+        },
+        "policy_version": {
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+          "title": "Policy Version",
+          "type": "string"
+        },
+        "prerequisites": {
+          "default": [],
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Prerequisites",
+          "type": "array"
+        },
+        "provider": {
+          "$ref": "#/$defs/ProviderIdentity"
+        },
+        "repository_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repository Id"
+        },
+        "revision": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "rollback": {
+          "items": {
+            "$ref": "#/$defs/PlanAction"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Rollback",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "pattern": "^(commit:[a-f0-9]{40}|sha256:[a-f0-9]{64})$",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "source_run_id": {
+          "format": "uuid",
+          "title": "Source Run Id",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/MigrationStep"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "tenant_id": {
+          "format": "uuid",
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "test_plan": {
+          "items": {
+            "$ref": "#/$defs/PlanAction"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Test Plan",
+          "type": "array"
+        },
+        "unknowns": {
+          "default": [],
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Unknowns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "plan_id",
+        "revision",
+        "tenant_id",
+        "application_id",
+        "snapshot_id",
+        "source_run_id",
+        "provider",
+        "corpus_version",
+        "policy_version",
+        "policy_sha256",
+        "summary",
+        "steps",
+        "test_plan",
+        "rollback"
+      ],
+      "title": "MigrationPlanContent",
+      "type": "object"
+    },
+    "MigrationStep": {
+      "additionalProperties": false,
+      "properties": {
+        "citation_ids": {
+          "default": [],
+          "items": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Citation Ids",
+          "type": "array"
+        },
+        "compatibility_check_ids": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Compatibility Check Ids",
+          "type": "array"
+        },
+        "depends_on": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Depends On",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "impact": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Impact",
+          "type": "string"
+        },
+        "objective": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "proposed_change": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Proposed Change",
+          "type": "string"
+        },
+        "rollback_ids": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minLength": 1,
+          "title": "Rollback Ids",
+          "type": "array"
+        },
+        "target": {
+          "$ref": "#/$defs/PlanTarget"
+        },
+        "test_ids": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minLength": 1,
+          "title": "Test Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "objective",
+        "proposed_change",
+        "impact",
+        "target",
+        "test_ids",
+        "rollback_ids"
+      ],
+      "title": "MigrationStep",
+      "type": "object"
+    },
+    "PDFAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "pdf_page",
+          "title": "Kind",
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "page"
+      ],
+      "title": "PDFAnchor",
+      "type": "object"
+    },
+    "PlanAction": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_result": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Expected Result",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "instruction": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Instruction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "instruction",
+        "expected_result"
+      ],
+      "title": "PlanAction",
+      "type": "object"
+    },
+    "PlanTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9@._:/-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "application",
+            "configuration",
+            "endpoint",
+            "library"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,79}$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "version"
+      ],
+      "title": "PlanTarget",
+      "type": "object"
+    },
+    "ProviderIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "name": {
+          "enum": [
+            "mock",
+            "bedrock"
+          ],
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "model_id"
+      ],
+      "title": "ProviderIdentity",
+      "type": "object"
+    },
+    "RevisionMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "correlation_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Correlation Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "pattern": "Z$",
+          "title": "Created At",
+          "type": "string"
+        },
+        "status": {
+          "default": "draft",
+          "enum": [
+            "draft",
+            "needs_review",
+            "validation_failed",
+            "validated"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "pattern": "Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        }
+      },
+      "required": [
+        "created_at"
+      ],
+      "title": "RevisionMetadata",
+      "type": "object"
+    },
+    "TextAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "text",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "TextAnchor",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "content": {
+      "$ref": "#/$defs/MigrationPlanContent"
+    },
+    "metadata": {
+      "$ref": "#/$defs/RevisionMetadata",
+      "description": "Workflow state and timestamps outside the revision hash."
+    },
+    "plan_hash": {
+      "description": "SHA-256 of the canonical UTF-8 JSON bytes of content.",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Plan Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "content",
+    "plan_hash",
+    "metadata"
+  ],
+  "title": "MigrationPlanRevision",
+  "type": "object"
+}

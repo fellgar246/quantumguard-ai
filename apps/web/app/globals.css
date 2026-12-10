@@ -380,3 +380,21 @@ h1 { font-size: clamp(1.6rem, 2.3vw, 2rem); font-weight: 650; letter-spacing: -.
 .finding-link, .critical-findings a { color: var(--primary); text-decoration: underline; justify-self: start; }
 .critical-findings { padding: 0 16px; }
 .critical-findings > li:last-child { border-bottom: 0; }
+
+.copilot-stack, .copilot-stack .registry-card { grid-template-columns: minmax(0, 1fr); }
+.copilot-stack :is(a, h3, p, li) { overflow-wrap: anywhere; }
+.copilot-stack a { color: var(--primary); text-decoration: underline; }
+.copilot-stack h3 { font-size: .95rem; font-weight: 650; }
+.copilot-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.copilot-status p, .copilot-stack .evidence-details { margin: 0; }
+.copilot-text { white-space: pre-wrap; }
+.copilot-list { display: grid; gap: 10px; margin: 0; padding-inline-start: 24px; }
+ol.copilot-list { list-style: decimal; }
+ul.copilot-list, .copilot-list li > ul { list-style: disc; }
+.copilot-list li > ul { padding-inline-start: 20px; }
+.copilot-list li { padding-block: 4px; }
+.copilot-list p { margin: 3px 0; }
+.copilot-procedures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) {
+  .copilot-procedures { grid-template-columns: minmax(0, 1fr); }
+}

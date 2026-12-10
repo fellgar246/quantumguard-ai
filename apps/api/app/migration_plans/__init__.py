@@ -1,0 +1,1 @@
+"""Versioned migration plan contracts."""

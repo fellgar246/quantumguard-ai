@@ -22,8 +22,9 @@ export function handleWorkspaceError(error: unknown) {
   return workspaceFailure(error);
 }
 
-export function WorkspaceBoundary({ route, section, children, workspaceLanding = "/applications" }: {
-  route: string; section: string; children: ReactNode; workspaceLanding?: "/applications" | "/overview" | "/inventory" | "/tls" | "/findings";
+export function WorkspaceBoundary({ route, section, children, workspaceLanding = "/applications", restoreLocation = false }: {
+  route: string; section: string; children: ReactNode; workspaceLanding?: "/applications" | "/overview" | "/inventory" | "/tls" | "/findings" | "/copilot";
+  restoreLocation?: boolean;
 }) {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,7 +34,12 @@ export function WorkspaceBoundary({ route, section, children, workspaceLanding =
     const abort = new AbortController();
     const conceal = () => { if (content.current) content.current.hidden = true; };
     const revalidate = () => { conceal(); window.location.replace(workspaceLanding); };
-    const restore = (event: PageTransitionEvent) => { if (event.persisted) revalidate(); };
+    const restore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      conceal();
+      if (restoreLocation) window.location.reload();
+      else window.location.replace(workspaceLanding);
+    };
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(sessionChangeChannel) : null;
     channel?.addEventListener("message", revalidate);
     window.addEventListener("pagehide", conceal);
@@ -47,7 +53,7 @@ export function WorkspaceBoundary({ route, section, children, workspaceLanding =
       window.removeEventListener("pagehide", conceal);
       window.removeEventListener("pageshow", restore);
     };
-  }, [workspaceLanding]);
+  }, [restoreLocation, workspaceLanding]);
 
   async function transition(action: "workspace" | "logout", organization?: string) {
     if (!session || busy) return;

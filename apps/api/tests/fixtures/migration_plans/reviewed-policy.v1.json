@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "version": "1.0.0",
+  "reviewed_steps": [
+    {
+      "step": {
+        "id": "verify-library-profile",
+        "objective": "Verify the supported key establishment profile in the synthetic library.",
+        "proposed_change": "Select the reviewed ML-KEM-768 key establishment profile in the local fixture.",
+        "impact": "Preserve certificate validation and peer identity checks.",
+        "target": {
+          "kind": "library",
+          "id": "pypi:fixture-library",
+          "version": "1.2.3"
+        },
+        "citation_ids": [
+          "sha256:6fe3606ea843133e0a9a59077e0194a986929cc846279b3a679e47d34b14b061"
+        ],
+        "compatibility_check_ids": ["fixture-key-establishment"],
+        "test_ids": ["check-peer"],
+        "rollback_ids": ["restore-baseline"]
+      },
+      "compatibility_checks": [
+        {
+          "id": "fixture-key-establishment",
+          "library_id": "pypi:fixture-library",
+          "library_version": "1.2.3",
+          "algorithm_id": "ml-kem-768",
+          "purpose": "key_establishment",
+          "citation_ids": [
+            "sha256:6fe3606ea843133e0a9a59077e0194a986929cc846279b3a679e47d34b14b061"
+          ]
+        }
+      ],
+      "test_plan": [
+        {
+          "id": "check-peer",
+          "instruction": "Confirm that the synthetic peer and negotiated profile match the reviewed configuration.",
+          "expected_result": "Peer identity and certificate trust are verified."
+        }
+      ],
+      "rollback": [
+        {
+          "id": "restore-baseline",
+          "instruction": "Restore the reviewed fixture baseline while preserving all validation controls.",
+          "expected_result": "The previous profile is restored with peer checks enabled."
+        }
+      ]
+    }
+  ]
+}
