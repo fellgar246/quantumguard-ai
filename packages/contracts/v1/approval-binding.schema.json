@@ -1,0 +1,159 @@
+{
+  "$defs": {
+    "PlanTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9@._:/-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "application",
+            "configuration",
+            "endpoint",
+            "library"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,79}$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "version"
+      ],
+      "title": "PlanTarget",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The exact facts a reviewer approves. Any change requires a new request.",
+  "properties": {
+    "application_id": {
+      "format": "uuid",
+      "title": "Application Id",
+      "type": "string"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Expires At",
+      "type": "string"
+    },
+    "plan_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Plan Hash",
+      "type": "string"
+    },
+    "plan_id": {
+      "format": "uuid",
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "policy_sha256": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Policy Sha256",
+      "type": "string"
+    },
+    "policy_version": {
+      "maxLength": 32,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "profile": {
+      "const": "quantumguard.approval-binding.v1",
+      "default": "quantumguard.approval-binding.v1",
+      "title": "Profile",
+      "type": "string"
+    },
+    "repository_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Repository Id"
+    },
+    "requested_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Requested At",
+      "type": "string"
+    },
+    "requested_by": {
+      "format": "uuid",
+      "title": "Requested By",
+      "type": "string"
+    },
+    "revision": {
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "snapshot_id": {
+      "description": "Base snapshot the plan was derived from.",
+      "pattern": "^(commit:[a-f0-9]{40}|sha256:[a-f0-9]{64})$",
+      "title": "Snapshot Id",
+      "type": "string"
+    },
+    "source_run_id": {
+      "format": "uuid",
+      "title": "Source Run Id",
+      "type": "string"
+    },
+    "targets": {
+      "description": "Distinct step targets that bound the approved scope.",
+      "items": {
+        "$ref": "#/$defs/PlanTarget"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Targets",
+      "type": "array"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "validation_sha256": {
+      "description": "Input fingerprint of the validated receipt the request relies on.",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Validation Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tenant_id",
+    "plan_id",
+    "revision",
+    "plan_hash",
+    "source_run_id",
+    "application_id",
+    "repository_id",
+    "snapshot_id",
+    "targets",
+    "validation_sha256",
+    "policy_version",
+    "policy_sha256",
+    "requested_by",
+    "requested_at",
+    "expires_at"
+  ],
+  "title": "ApprovalBinding",
+  "type": "object"
+}

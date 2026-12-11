@@ -22,7 +22,8 @@ RETRIEVAL_REVISION = "0019_knowledge_retrieval"
 QUOTA_REVISION = "0020_provider_quota"
 CHECKPOINT_REVISION = "0021_agent_checkpoints"
 COMPATIBILITY_REVISION = "0022_library_compatibility"
-HEAD_REVISION = "0023_migration_plans"
+PLAN_REVISION = "0023_migration_plans"
+HEAD_REVISION = "0024_plan_approvals"
 
 
 class PostgreSQLTests(TestCase):
@@ -61,7 +62,12 @@ class PostgreSQLTests(TestCase):
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.agent_runs') IS NOT NULL"))
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.agent_checkpoints') IS NOT NULL"))
         self.assertTrue(self.scalar("SELECT to_regclass('quantumguard.library_compatibility_active') IS NOT NULL"))
-        for table in ("migration_plan_revisions", "migration_plan_validations"):
+        for table in (
+            "migration_plan_revisions",
+            "migration_plan_validations",
+            "approval_requests",
+            "approval_events",
+        ):
             self.assertIsNotNone(self.scalar(f"SELECT to_regclass('quantumguard.{table}')"))
 
     def test_previous_revision_upgrades_and_downgrades(self) -> None:
@@ -88,6 +94,13 @@ class PostgreSQLTests(TestCase):
             SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'quantumguard'
                 AND table_name = 'risk_assessments' AND column_name = 'readiness_measurement')
         """))
+        command.downgrade(self.config, PLAN_REVISION)
+        self.assertEqual(self.current_revision(), PLAN_REVISION)
+        for table in ("approval_requests", "approval_events"):
+            self.assertIsNone(self.scalar(f"SELECT to_regclass('quantumguard.{table}')"))
+        self.assertIsNotNone(
+            self.scalar("SELECT to_regclass('quantumguard.migration_plan_validations')")
+        )
         command.downgrade(self.config, COMPATIBILITY_REVISION)
         self.assertEqual(self.current_revision(), COMPATIBILITY_REVISION)
         for table in ("migration_plan_revisions", "migration_plan_validations"):

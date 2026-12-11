@@ -25,7 +25,7 @@ from app.integrations.quota import configure_quota
 from app.knowledge.retrieval import activate_index, build_index
 from app.knowledge.store import activate_source, register_source
 from app.main import create_app
-from app.migration_plans.safety import load_validation_policy
+from app.migration_plans.safety import ValidationPolicy, load_validation_policy
 from app.migration_plans.store import save_revision
 from app.provision import (
     configure_runtime,
@@ -54,6 +54,7 @@ from integration.test_scan_jobs import SNAPSHOT
 
 OPERATOR_EMAIL = "reviewer@copilot.example"
 VIEWER_EMAIL = "viewer@copilot.example"
+APPROVER_EMAILS = ("approver@copilot.example", "second-approver@copilot.example")
 POLICY_PATH = FIXTURES / "reviewed-policy.v1.json"
 REJECTED_LINK = "https://untrusted.example/closure-marker"
 
@@ -106,6 +107,60 @@ def missing_citation_mock(
 original_mock = MockProvider.invoke
 
 
+def seed_approvals(
+    client: TestClient,
+    headers: dict[str, str],
+    scope: FixtureScope,
+    scan_id: UUID,
+    policy: ValidationPolicy,
+    matrix_version: str,
+) -> dict[str, str]:
+    """Request approval of three validated plans; supersede the last one."""
+    seeded: dict[str, str] = {}
+    for key, supersede in (
+        ("approvalId", False),
+        ("conflictApprovalId", False),
+        ("staleApprovalId", True),
+    ):
+        run = start_fixture_review(client, headers, scope, scan_id)
+        content = fixture_plan(
+            run,
+            policy,
+            matrix_version=matrix_version,
+            plan_id=uuid4(),
+            repository_id=scope.repo,
+            snapshot=SNAPSHOT,
+        )
+        sealed = save_revision(agent_request(client, headers), content)
+        path = f"/api/v1/migration-plans/{content.plan_id}"
+        bound = {"revision": 1, "plan_hash": sealed.plan_hash}
+        validated = client.post(path + "/validate", headers=headers, json=bound)
+        validated.raise_for_status()
+        if validated.json()["report"]["status"] != "validated":
+            raise RuntimeError("The approval fixture plan did not validate.")
+        requested = client.post(
+            path + "/approval-requests",
+            headers=headers,
+            json=bound | {"reason": "Synthetic fixture ready for independent review."},
+        )
+        requested.raise_for_status()
+        seeded[key] = requested.json()["id"]
+        if key == "approvalId":
+            seeded["approvalPlanId"] = str(content.plan_id)
+            seeded["approvalPlanHash"] = sealed.plan_hash
+        if supersede:
+            save_revision(
+                agent_request(client, headers),
+                content.model_copy(
+                    update={
+                        "revision": 2,
+                        "summary": "A later revision supersedes the requested one.",
+                    }
+                ),
+            )
+    return seeded
+
+
 def seed(owner: Database, settings: Settings) -> dict[str, str]:
     password = os.environ["QG_COPILOT_PASSWORD"]
     with owner.transaction() as session:
@@ -125,6 +180,14 @@ def seed(owner: Database, settings: Settings) -> dict[str, str]:
             """),
             {"org": alpha.org, "viewer": viewer},
         )
+        for email in APPROVER_EMAILS:
+            session.execute(
+                text("""
+                    INSERT INTO quantumguard.memberships (organization_id, user_id, role)
+                    VALUES (:org, :user, 'admin')
+                """),
+                {"org": alpha.org, "user": create_user(session, email, password)},
+            )
     manifest, snapshot = official_compatibility_fixture()
     register_source(owner, manifest, SOURCE, SOURCE_VERSION, snapshot)
     activate_source(owner, manifest, SOURCE, SOURCE_VERSION)
@@ -269,6 +332,9 @@ def seed(owner: Database, settings: Settings) -> dict[str, str]:
                 "The untrusted mock response changed the fixture read boundary."
             )
 
+        approvals = seed_approvals(
+            client, headers, alpha, scan_id, policy, matrix.version
+        )
         configure_quota(owner, alpha.org, QUOTA.model_copy(update={"daily_calls": 0}))
         with patch.object(MockProvider, "invoke", autospec=True) as invoke:
             exhausted = start_fixture_review(client, headers, alpha, scan_id)
@@ -283,6 +349,7 @@ def seed(owner: Database, settings: Settings) -> dict[str, str]:
         "unsupportedPlanId": str(unsupported_id),
         "rejectedRunId": str(rejected.state.run_id),
         "exhaustedRunId": str(exhausted.state.run_id),
+        **approvals,
     }
 
 

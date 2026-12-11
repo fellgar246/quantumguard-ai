@@ -398,3 +398,16 @@ ul.copilot-list, .copilot-list li > ul { list-style: disc; }
 @media (max-width: 640px) {
   .copilot-procedures { grid-template-columns: minmax(0, 1fr); }
 }
+
+.approval-reason { min-height: 5.5rem; resize: vertical; font: inherit; }
+.approval-timeline time { font-variant-numeric: tabular-nums; }
+.destructive-button { color: var(--destructive); border-color: var(--destructive); }
+.confirm-dialog {
+  width: min(34rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 20px; color: var(--foreground); background: var(--card);
+  border: 1px solid var(--border); border-radius: 12px;
+}
+.confirm-dialog::backdrop { background: rgb(15 23 42 / 55%); }
+.confirm-dialog h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.confirm-dialog :is(p, code) { overflow-wrap: anywhere; }
+.confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }

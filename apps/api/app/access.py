@@ -23,11 +23,15 @@ SESSION_LIFETIME = 8 * 60 * 60
 
 
 class AccessError(Exception):
-    def __init__(self, status: int, code: str, detail: str) -> None:
+    def __init__(
+        self, status: int, code: str, detail: str, resource_id: UUID | None = None
+    ) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.detail = detail
+        # Set only for a resource already verified within the caller's organization.
+        self.resource_id = resource_id
 
 
 @dataclass(frozen=True)
@@ -116,7 +120,7 @@ def audit_denial(request: Request, error: AccessError) -> None:
     with database.transaction() as session:
         if principal:
             context_value(session, "organization", principal.organization_id)
-        audit(session, request, error.code, "denied")
+        audit(session, request, error.code, "denied", error.resource_id)
 
 
 def trusted_origin(request: Request) -> None:

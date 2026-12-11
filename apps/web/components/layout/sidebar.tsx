@@ -36,6 +36,7 @@ export function SidebarNav({ activeRoute, authenticated = false, scansAvailable 
                 : label === "TLS analyzer" && scansAvailable ? "/tls"
                 : label === "Findings" && scansAvailable ? "/findings"
                 : label === "Migration Copilot" && scansAvailable ? "/copilot"
+                : label === "Approvals" && scansAvailable ? "/approvals"
                 : label === "CBOM explorer" && scansAvailable ? "/cbom" : undefined);
               return (
               <li key={label}>

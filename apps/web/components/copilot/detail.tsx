@@ -10,6 +10,7 @@ import { PageHeading } from "../layout/page-heading";
 import { Button } from "../ui/primitives";
 import { RecordState, RegistryCard, useRecord } from "../workspace/records";
 import { handleWorkspaceError, useWorkspace } from "../workspace/session";
+import { RequestApproval } from "../governance/request";
 import { PlanAnchor, PlanContents, PlanStatus, ValidationResults } from "./contents";
 
 export function PlanDetail({ id, revision }: { id: string; revision?: number }) {
@@ -116,6 +117,8 @@ function PlanReview({ plan, historical }: { plan: MigrationPlan; historical: boo
       </div>
       {error && <p className="registry-error" role="alert">{error}</p>}
     </RegistryCard>
+    {!historical && recorded?.report.status === "validated" && recorded.report.plan_hash === plan.plan_hash &&
+      <RequestApproval plan={plan} />}
     <nav className="section-links" aria-label="Plan sections">
       <PlanAnchor target="plan-validation">Validation</PlanAnchor>
       <PlanAnchor target="plan-steps">Steps</PlanAnchor>

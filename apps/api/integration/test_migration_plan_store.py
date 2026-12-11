@@ -281,7 +281,9 @@ class MigrationPlanStoreTests(MigrationPlanStoreTestCase):
         ):
             session.execute(
                 text("""
-                TRUNCATE quantumguard.migration_plan_revisions, quantumguard.migration_plan_validations
+                TRUNCATE quantumguard.migration_plan_revisions,
+                    quantumguard.migration_plan_validations,
+                    quantumguard.approval_requests, quantumguard.approval_events
             """)
             )
         self.assertEqual(getattr(truncated.exception.orig, "sqlstate", None), "55000")
