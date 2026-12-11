@@ -53,6 +53,7 @@ services:
     volumes:
       - ./apps/api:/workspace:ro
       - ./packages/risk-rules:/risk-rules:ro
+      - ./labs:/labs:ro
     network_mode: none
     environment: *api-environment
     command: ["python", "-m", "unittest", "discover", "-s", "tests"]
@@ -154,8 +155,10 @@ services:
     volumes:
       - ./apps/api:/workspace:ro
       - ./packages/risk-rules:/risk-rules:ro
+      - ./labs:/labs:ro
     environment:
       <<: *api-environment
+      QG_REMEDIATION_LAB_ROOT: /labs
       QG_DB_HOST: db-test
       QG_DB_NAME: quantumguard_test
       QG_DB_PASSWORD: quantumguard-test-only
@@ -171,6 +174,7 @@ services:
     profiles: [dispatch]
     volumes:
       - ./apps/api:/workspace:ro
+      - ./labs:/labs:ro
       - ./labs/legacy-go-app:/fixture:ro
       - /var/run/docker.sock:/run/quantumguard-docker.sock
     command: ["python", "-m", "unittest", "integration.test_scan_dispatch"]
@@ -266,6 +270,16 @@ services:
       context: .
       dockerfile: services/scanner/Dockerfile
       target: dispatch-fixture
+    volumes: []
+
+  scanner-python-dispatch-fixture:
+    <<: *scanner-fixture
+    profiles: [dispatch]
+    image: quantumguard-python-dispatch-fixture:local
+    build:
+      context: .
+      dockerfile: services/scanner/Dockerfile
+      target: python-dispatch-fixture
     volumes: []
 
 networks:

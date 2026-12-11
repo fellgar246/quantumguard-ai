@@ -1,0 +1,1 @@
+Legacy digest fixture. The synthetic Python lab application imports MD5 as its legacy digest. Replace that import with SHA-256 for integrity digests in the lab fixture and confirm that no MD5 use remains.

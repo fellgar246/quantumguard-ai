@@ -13,6 +13,7 @@ import { Badge, Button, Card } from "../ui/primitives";
 import { RecordState, RegistryCard, useRecord } from "../workspace/records";
 import { handleWorkspaceError, useWorkspace } from "../workspace/session";
 import { ConfirmDialog } from "./confirm-dialog";
+import { RemediationPanel } from "./remediation";
 import { ApprovalStatusBadge } from "./queue";
 import { ApprovalTimeline } from "./timeline";
 
@@ -137,7 +138,8 @@ function ApprovalReview({ initial, reload }: { initial: Approval; reload: () => 
         <div><dt>Checked</dt><dd><time dateTime={approval.checked_at}>{utcLabel(approval.checked_at)}</time></dd></div>
         <div><dt>Requested by</dt><dd>{actorLabel(approval.requested_by, session.user_id) === "You" ? "You" : <code>{approval.requested_by}</code>}</dd></div>
       </dl>
-      <p>Approval records a decision only. It does not start remediation, write to a repository or call an external service.</p>
+      <p>Approval records a decision only. It does not start remediation, write to a repository or call an external service.
+        An approved revision can later be applied to a lab fixture, once, from the lab remediation section.</p>
     </Card>
 
     <RegistryCard title="Bound revision">
@@ -196,18 +198,14 @@ function ApprovalReview({ initial, reload }: { initial: Approval; reload: () => 
       <PlanAnchor target="plan-citations">Citations</PlanAnchor>
       <PlanAnchor target="plan-tests">Tests</PlanAnchor>
       <PlanAnchor target="plan-rollback">Rollback</PlanAnchor>
-      <PlanAnchor target="approval-patch">Patch preview</PlanAnchor>
+      <PlanAnchor target="approval-patch">Lab remediation</PlanAnchor>
     </nav>
     <RegistryCard title="Plan summary">
       <p className="copilot-text">{plan.summary}</p>
     </RegistryCard>
     <ValidationResults receipt={plan.latest_validation} headingRef={null} />
     <PlanContents plan={plan} />
-    <Card className="registry-card">
-      <h2 id="approval-patch" tabIndex={-1}>Patch preview</h2>
-      <div className="copilot-status"><Badge className="tone-unknown">Unavailable</Badge></div>
-      <p>A patch is produced only by a separately authorized remediation in the lab. That capability is not enabled, so this review covers the plan, its evidence, tests and rollback.</p>
-    </Card>
+    <RemediationPanel approval={approval} onApprovalChange={(next) => { if (sameBinding(approval, next)) setApproval(next); }} />
 
     <ConfirmDialog open={Boolean(action)} title={copy?.title ?? ""} confirmLabel={copy?.confirm ?? ""}
       destructive={copy?.destructive} busy={busy} onConfirm={() => void submit()}

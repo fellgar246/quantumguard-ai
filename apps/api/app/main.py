@@ -29,6 +29,7 @@ from app.members import router as members_router
 from app.migration_plans.routes import router as migration_plans_router
 from app.migration_plans.safety import load_validation_policy
 from app.problems import ProblemDetails, problem_contract, problem_response
+from app.remediations.routes import router as remediations_router
 from app.risk.readiness_routes import router as readiness_router
 from app.risk.routes import router as risk_router
 from app.scans import SCAN_SECURITY_SCHEMES
@@ -108,6 +109,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(
         approvals_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503)
+    )
+    app.include_router(
+        remediations_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 500, 503)
     )
 
     @app.middleware("http")

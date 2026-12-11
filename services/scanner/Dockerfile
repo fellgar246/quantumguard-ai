@@ -52,4 +52,12 @@ ENTRYPOINT ["/quantumguard"]
 FROM runtime AS dispatch-fixture
 COPY labs/legacy-go-app/ /snapshot/
 
+FROM runtime AS python-dispatch-fixture
+COPY labs/legacy-python-app/ /snapshot/
+
+# A trusted operator renders the reviewed lab patch and passes the tree as the
+# named "snapshot" build context. The runner verifies its digest before scanning.
+FROM runtime AS remediation-fixture
+COPY --from=snapshot / /snapshot/
+
 FROM runtime AS production

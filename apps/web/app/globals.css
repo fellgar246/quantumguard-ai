@@ -401,6 +401,12 @@ ul.copilot-list, .copilot-list li > ul { list-style: disc; }
 
 .approval-reason { min-height: 5.5rem; resize: vertical; font: inherit; }
 .approval-timeline time { font-variant-numeric: tabular-nums; }
+.remediation-diff { max-height: 24rem; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.remediation-diff pre { margin: 0; padding: 12px 0; font-size: 0.875rem; line-height: 1.5; }
+.remediation-diff span { display: block; padding: 0 12px; white-space: pre; }
+.remediation-diff .diff-added { color: var(--success); background: var(--success-surface); }
+.remediation-diff .diff-removed { color: var(--critical); background: var(--critical-surface); }
+.remediation-diff .diff-hunk, .remediation-diff .diff-header { color: var(--unknown); }
 .destructive-button { color: var(--destructive); border-color: var(--destructive); }
 .confirm-dialog {
   width: min(34rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;

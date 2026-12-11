@@ -36,6 +36,7 @@ class Settings(BaseModel):
     bedrock_enabled: bool = False
     bedrock: BedrockSettings | None = None
     migration_plan_policy_file: Path | None = None
+    remediation_lab_root: Path | None = None
 
     @field_validator("browser_origin")
     @classmethod
@@ -73,6 +74,7 @@ class Settings(BaseModel):
                     "bedrock_enabled": bedrock_enabled,
                     "bedrock": bedrock,
                     "migration_plan_policy_file": values.get("QG_MIGRATION_PLAN_POLICY_FILE") or None,
+                    "remediation_lab_root": values.get("QG_REMEDIATION_LAB_ROOT") or None,
                 }
             )
         except ValidationError as error:

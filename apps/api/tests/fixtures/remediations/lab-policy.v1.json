@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0",
+  "version": "1.1.0",
+  "reviewed_steps": [
+    {
+      "step": {
+        "id": "verify-library-profile",
+        "objective": "Verify the supported key establishment profile in the synthetic library.",
+        "proposed_change": "Select the reviewed ML-KEM-768 key establishment profile in the local fixture.",
+        "impact": "Preserve certificate validation and peer identity checks.",
+        "target": {
+          "kind": "library",
+          "id": "pypi:fixture-library",
+          "version": "1.2.3"
+        },
+        "citation_ids": [
+          "sha256:6fe3606ea843133e0a9a59077e0194a986929cc846279b3a679e47d34b14b061"
+        ],
+        "compatibility_check_ids": [
+          "fixture-key-establishment"
+        ],
+        "test_ids": [
+          "check-peer"
+        ],
+        "rollback_ids": [
+          "restore-baseline"
+        ]
+      },
+      "compatibility_checks": [
+        {
+          "id": "fixture-key-establishment",
+          "library_id": "pypi:fixture-library",
+          "library_version": "1.2.3",
+          "algorithm_id": "ml-kem-768",
+          "purpose": "key_establishment",
+          "citation_ids": [
+            "sha256:6fe3606ea843133e0a9a59077e0194a986929cc846279b3a679e47d34b14b061"
+          ]
+        }
+      ],
+      "test_plan": [
+        {
+          "id": "check-peer",
+          "instruction": "Confirm that the synthetic peer and negotiated profile match the reviewed configuration.",
+          "expected_result": "Peer identity and certificate trust are verified."
+        }
+      ],
+      "rollback": [
+        {
+          "id": "restore-baseline",
+          "instruction": "Restore the reviewed fixture baseline while preserving all validation controls.",
+          "expected_result": "The previous profile is restored with peer checks enabled."
+        }
+      ]
+    },
+    {
+      "step": {
+        "id": "replace-legacy-digest",
+        "objective": "Replace the legacy MD5 digest import in the synthetic Python lab application.",
+        "proposed_change": "Import SHA-256 in place of MD5 for the legacy digest in the lab fixture.",
+        "impact": "Digests produced by the lab fixture change and must be recomputed by consumers.",
+        "target": {
+          "kind": "application",
+          "id": "lab:legacy-python-app",
+          "version": "1.0.0"
+        },
+        "citation_ids": [
+          "sha256:9f2ae3d201c3b38079fbec7c14e52ea2a9e95342dc33db4bdf42a5ce19b23147"
+        ],
+        "compatibility_check_ids": [],
+        "test_ids": [
+          "digest-static-check"
+        ],
+        "rollback_ids": [
+          "restore-legacy-digest"
+        ]
+      },
+      "compatibility_checks": [],
+      "test_plan": [
+        {
+          "id": "digest-static-check",
+          "instruction": "Parse the patched lab source and confirm that no MD5 digest use remains.",
+          "expected_result": "Only SHA-256 digest imports remain in the lab source."
+        }
+      ],
+      "rollback": [
+        {
+          "id": "restore-legacy-digest",
+          "instruction": "Restore the reviewed lab fixture baseline from its recorded snapshot.",
+          "expected_result": "The original lab source and snapshot digest are restored."
+        }
+      ]
+    }
+  ]
+}

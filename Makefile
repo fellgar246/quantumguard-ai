@@ -7,6 +7,7 @@ export LAB_PLATFORM
 .PHONY: help bootstrap up down seed demo test lint typecheck smoke contracts integration recovery security security-negative web-image scanner-image scanner-tools-image scanner-fixture scanner-verify scanner-dispatch-verify scan-console-verify dashboard-benchmark tls-console-verify tls-contract-verify tls-persistence-verify tls-executor-verify lab-build lab lab-clean risk-rules-verify knowledge-manifest-verify knowledge-ingestion-verify knowledge-retrieval-verify knowledge-retrieval-benchmark provider-verify bedrock-verify
 .PHONY: agent-contract-verify agent-checkpoint-verify migration-plan-verify migration-plan-persistence-verify migration-plan-api-verify copilot-console-verify
 .PHONY: approval-verify approval-persistence-verify approval-console-verify
+.PHONY: remediation-verify remediation-persistence-verify remediation-dispatch-verify remediation-console-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -41,6 +42,10 @@ help:
 		'approval-verify    Check approval bindings and lifecycle precedence offline' \
 		'approval-persistence-verify  Check approval eligibility, expiry, staleness and claims in disposable PostgreSQL' \
 		'approval-console-verify  Check the approval queue and review with Playwright and disposable PostgreSQL' \
+		'remediation-verify  Check lab templates, fixture guards and fixed checks offline' \
+		'remediation-persistence-verify  Check claims, revalidation and append-only remediation facts in disposable PostgreSQL' \
+		'remediation-dispatch-verify  Rescan the rendered lab patch with the scanner and compare CBOMs' \
+		'remediation-console-verify  Check the remediation review with Playwright and disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -182,6 +187,40 @@ approval-persistence-verify:
 
 approval-console-verify: web-image
 	bash scripts/verify-copilot-console.sh approvals.spec.ts
+
+remediation-verify:
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_remediation_lab.py
+
+remediation-persistence-verify:
+	@set -eu; project=qg-remediations-$$$$; \
+	trap '$(COMPOSE) -p "$$project" --profile integration down --timeout 5' EXIT; \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
+	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never api-db-test \
+		python -m unittest integration.test_remediations
+
+# Render the reviewed patch offline, build a pinned image from the rendered tree and
+# rescan both the base and the patched fixture with the isolated scanner.
+remediation-dispatch-verify:
+	$(COMPOSE) --profile integration --profile dispatch build scanner-python-dispatch-fixture
+	@set -eu; project=qg-remediation-dispatch-$$$$; scratch=$$(mktemp -d); \
+	trap '$(COMPOSE) -p "$$project" --profile integration down --timeout 5; rm -rf "$$scratch"' EXIT; \
+	base=$$($(RUN) -T api-tools python -m app.remediations snapshot --lab-root /labs --fixture legacy-python-app); \
+	$(RUN) -T --volume "$$scratch:/render" api-tools python -m app.remediations render \
+		--lab-root /labs --template lab-python-digest-sha256 --version 1.0.0 \
+		--base-snapshot "$$base" --output /render/tree; \
+	docker build --quiet --build-context "snapshot=$$scratch/tree" --target remediation-fixture \
+		-f services/scanner/Dockerfile -t quantumguard-remediation-fixture:local . >/dev/null; \
+	base_image=$$(docker image inspect --format '{{.Id}}' quantumguard-python-dispatch-fixture:local); \
+	patched_image=$$(docker image inspect --format '{{.Id}}' quantumguard-remediation-fixture:local); \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
+	$(COMPOSE) -p "$$project" --profile integration --profile dispatch run -T --rm --no-deps --pull never \
+		-e "QG_TEST_LAB_BASE_IMAGE=$$base_image" -e "QG_TEST_LAB_PATCHED_IMAGE=$$patched_image" \
+		api-dispatch-test python -m unittest integration.test_remediation_dispatch
+
+remediation-console-verify: web-image
+	QG_CONSOLE_FIXTURE_MODULE=integration.remediation_console_fixture \
+	QG_CONSOLE_POLICY_FILE=tests/fixtures/remediations/lab-policy.v1.json \
+	bash scripts/verify-copilot-console.sh remediations.spec.ts
 
 agent-contract-verify:
 	$(RUN) -T api-tools python -m unittest discover -s tests -p test_agent_boundary.py

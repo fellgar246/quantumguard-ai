@@ -1886,6 +1886,42 @@
         ],
         "type": "string"
       },
+      "CheckView": {
+        "additionalProperties": false,
+        "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "test_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Test Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "test_id",
+          "status",
+          "code",
+          "checked_at"
+        ],
+        "title": "CheckView",
+        "type": "object"
+      },
       "Citation": {
         "additionalProperties": false,
         "properties": {
@@ -4182,6 +4218,66 @@
         "title": "Page[Repository]",
         "type": "object"
       },
+      "PatchView": {
+        "additionalProperties": false,
+        "properties": {
+          "authorization_id": {
+            "format": "uuid",
+            "title": "Authorization Id",
+            "type": "string"
+          },
+          "base_snapshot": {
+            "pattern": "^(commit:[a-f0-9]{40}|sha256:[a-f0-9]{64})$",
+            "title": "Base Snapshot",
+            "type": "string"
+          },
+          "changed_paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Paths",
+            "type": "array"
+          },
+          "content": {
+            "description": "Unified diff of the lab files. Plain text, never executed.",
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "identity_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Identity Sha256",
+            "type": "string"
+          },
+          "patch_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Patch Sha256",
+            "type": "string"
+          },
+          "result_snapshot": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Result Snapshot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patch_sha256",
+          "identity_sha256",
+          "base_snapshot",
+          "result_snapshot",
+          "changed_paths",
+          "content",
+          "authorization_id",
+          "created_at"
+        ],
+        "title": "PatchView",
+        "type": "object"
+      },
       "PlanAction": {
         "additionalProperties": false,
         "properties": {
@@ -4922,6 +5018,72 @@
         "title": "ReadinessStatus",
         "type": "object"
       },
+      "ReassessmentView": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "coverage_assessment": {
+            "enum": [
+              "regressed",
+              "unknown"
+            ],
+            "title": "Coverage Assessment",
+            "type": "string"
+          },
+          "coverage_reasons": {
+            "items": {
+              "enum": [
+                "target_partial",
+                "increased_limitations",
+                "detector_changed",
+                "scope_unverified"
+              ],
+              "type": "string"
+            },
+            "title": "Coverage Reasons",
+            "type": "array"
+          },
+          "from_version_id": {
+            "format": "uuid",
+            "title": "From Version Id",
+            "type": "string"
+          },
+          "modified": {
+            "title": "Modified",
+            "type": "integer"
+          },
+          "not_observed": {
+            "title": "Not Observed",
+            "type": "integer"
+          },
+          "reassessed_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Reassessed At",
+            "type": "string"
+          },
+          "to_version_id": {
+            "format": "uuid",
+            "title": "To Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_version_id",
+          "to_version_id",
+          "coverage_assessment",
+          "coverage_reasons",
+          "added",
+          "modified",
+          "not_observed",
+          "reassessed_at"
+        ],
+        "title": "ReassessmentView",
+        "type": "object"
+      },
       "Recommendation": {
         "additionalProperties": false,
         "properties": {
@@ -5059,6 +5221,295 @@
         "title": "Reference",
         "type": "object"
       },
+      "RemediationCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_id": {
+            "format": "uuid",
+            "title": "Approval Id",
+            "type": "string"
+          },
+          "binding_sha256": {
+            "description": "Hash of the approval binding the operator examined.",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Binding Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approval_id",
+          "binding_sha256"
+        ],
+        "title": "RemediationCommand",
+        "type": "object"
+      },
+      "RemediationPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RemediationView"
+            },
+            "maxItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RemediationPage",
+        "type": "object"
+      },
+      "RemediationPermissions": {
+        "additionalProperties": false,
+        "properties": {
+          "execute": {
+            "title": "Execute",
+            "type": "boolean"
+          },
+          "reassess": {
+            "title": "Reassess",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "execute",
+          "reassess"
+        ],
+        "title": "RemediationPermissions",
+        "type": "object"
+      },
+      "RemediationTemplateView": {
+        "additionalProperties": false,
+        "properties": {
+          "fixture": {
+            "title": "Fixture",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "test_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Test Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "fixture",
+          "test_id"
+        ],
+        "title": "RemediationTemplateView",
+        "type": "object"
+      },
+      "RemediationView": {
+        "additionalProperties": false,
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "approval_id": {
+            "format": "uuid",
+            "title": "Approval Id",
+            "type": "string"
+          },
+          "base_snapshot": {
+            "pattern": "^(commit:[a-f0-9]{40}|sha256:[a-f0-9]{64})$",
+            "title": "Base Snapshot",
+            "type": "string"
+          },
+          "binding_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Binding Sha256",
+            "type": "string"
+          },
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checked_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "denial": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approval_revoked",
+                  "approval_expired",
+                  "approval_stale",
+                  "approval_conflict",
+                  "lab_unavailable",
+                  "lab_unsafe",
+                  "base_changed",
+                  "template_inapplicable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denial"
+          },
+          "denied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "pattern": "Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denied At"
+          },
+          "external_effect": {
+            "const": "none",
+            "default": "none",
+            "description": "Lab remediation writes no external system.",
+            "title": "External Effect",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "patch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PatchView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/RemediationPermissions"
+          },
+          "plan_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "pull_request": {
+            "const": "disabled",
+            "default": "disabled",
+            "description": "Draft pull requests are not enabled.",
+            "title": "Pull Request",
+            "type": "string"
+          },
+          "reassessment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReassessmentView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repository_id": {
+            "format": "uuid",
+            "title": "Repository Id",
+            "type": "string"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "requested_by": {
+            "format": "uuid",
+            "title": "Requested By",
+            "type": "string"
+          },
+          "rescan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RescanView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "claimed",
+              "denied",
+              "test_failed",
+              "rescan_queued",
+              "rescan_running",
+              "rescan_failed",
+              "reassessment_ready",
+              "reassessed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "template": {
+            "$ref": "#/components/schemas/RemediationTemplateView"
+          }
+        },
+        "required": [
+          "id",
+          "approval_id",
+          "binding_sha256",
+          "plan_id",
+          "revision",
+          "plan_hash",
+          "application_id",
+          "repository_id",
+          "base_snapshot",
+          "requested_by",
+          "requested_at",
+          "status",
+          "denial",
+          "denied_at",
+          "template",
+          "patch",
+          "check",
+          "rescan",
+          "reassessment",
+          "permissions",
+          "checked_at"
+        ],
+        "title": "RemediationView",
+        "type": "object"
+      },
       "Repository": {
         "additionalProperties": false,
         "properties": {
@@ -5122,6 +5573,66 @@
           "snapshot"
         ],
         "title": "RepositoryScope",
+        "type": "object"
+      },
+      "RescanView": {
+        "additionalProperties": false,
+        "properties": {
+          "failure_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "authorization_inactive",
+                  "requester_not_permitted",
+                  "snapshot_unavailable",
+                  "snapshot_mismatch",
+                  "scanner_rejected",
+                  "scanner_failed",
+                  "invalid_report",
+                  "runner_unavailable",
+                  "runner_interrupted",
+                  "lease_expired",
+                  "attempts_exhausted"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "scan_id": {
+            "format": "uuid",
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "status",
+          "failure_code",
+          "requested_at"
+        ],
+        "title": "RescanView",
         "type": "object"
       },
       "SafetyCode": {
@@ -11919,6 +12430,589 @@
         "summary": "Read a workspace's latest recorded readiness",
         "tags": [
           "Application readiness"
+        ]
+      }
+    },
+    "/api/v1/remediations": {
+      "get": {
+        "operationId": "findRemediation",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "approval_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Approval Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemediationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Find the remediation that claimed an approval",
+        "tags": [
+          "Remediations"
+        ]
+      },
+      "post": {
+        "description": "Returns 201 for a new remediation and 200 when the same operator replays the approval, which resumes an interrupted execution. No external system is written.",
+        "operationId": "startRemediation",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-CSRF",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemediationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemediationView"
+                }
+              }
+            },
+            "description": "Existing remediation.",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemediationView"
+                }
+              }
+            },
+            "description": "Claimed remediation.",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Claim an approval and generate its reviewed lab patch",
+        "tags": [
+          "Remediations"
+        ]
+      }
+    },
+    "/api/v1/remediations/{id}": {
+      "get": {
+        "operationId": "readRemediation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemediationView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Read a remediation, its patch, check, rescan and reassessment",
+        "tags": [
+          "Remediations"
+        ]
+      }
+    },
+    "/api/v1/remediations/{id}/reassessment": {
+      "post": {
+        "operationId": "reassessRemediation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-CSRF",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemediationView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Publish the base and rescan CBOMs and record their comparison",
+        "tags": [
+          "Remediations"
         ]
       }
     },

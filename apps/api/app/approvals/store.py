@@ -354,27 +354,43 @@ def claim_approval(
     with authorized(request) as (session, principal):
         require_plan_writer(principal)
         lock(session, f"approval:{principal.organization_id}:{approval_id}")
-        state = load_state(session, principal, approval_id, policy, share=True)
-        check_binding(state, expected_binding)
-        if state.status != "approved":
-            raise closed(state)
-        if state.facts.claim is not None:
-            raise approval_denied(
-                409, "approval_claimed", "This approval was already claimed.", approval_id
-            )
-        if state.stale_reasons:
-            raise approval_denied(
-                409,
-                "approval_stale",
-                "The plan, evidence, policy or scope changed. Request a new approval.",
-                approval_id,
-            )
-        append_event(session, principal, state, "claimed", None)
-        audit(session, request, "approval.claimed", resource_id=approval_id)
-        claim = load_state(session, principal, approval_id, policy).facts.claim
+        claim = claim_in_session(
+            session, request, principal, approval_id, expected_binding, policy
+        )
+    logger.info("approval.claimed approval_id=%s", approval_id)
+    return claim
+
+
+def claim_in_session(
+    session: Session,
+    request: Request,
+    principal: Principal,
+    approval_id: UUID,
+    expected_binding: str,
+    policy: ValidationPolicy | None,
+) -> ApprovalClaim:
+    """Claim inside the caller's transaction, which must hold the approval lock."""
+    require_plan_writer(principal)
+    state = load_state(session, principal, approval_id, policy, share=True)
+    check_binding(state, expected_binding)
+    if state.status != "approved":
+        raise closed(state)
+    if state.facts.claim is not None:
+        raise approval_denied(
+            409, "approval_claimed", "This approval was already claimed.", approval_id
+        )
+    if state.stale_reasons:
+        raise approval_denied(
+            409,
+            "approval_stale",
+            "The plan, evidence, policy or scope changed. Request a new approval.",
+            approval_id,
+        )
+    append_event(session, principal, state, "claimed", None)
+    audit(session, request, "approval.claimed", resource_id=approval_id)
+    claim = load_state(session, principal, approval_id, policy).facts.claim
     if claim is None:
         raise RuntimeError("The recorded claim is unavailable.")
-    logger.info("approval.claimed approval_id=%s", approval_id)
     return claim
 
 

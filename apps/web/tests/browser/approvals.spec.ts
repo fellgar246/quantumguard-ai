@@ -98,7 +98,7 @@ test("an independent administrator approves the exact revision, then revokes it"
   await expect(page.getByRole("list", { name: "Validation checks" }).getByText("Passed")).toHaveCount(5);
   await expect(page.getByRole("heading", { name: "Test plan" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Rollback", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Patch preview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lab remediation" })).toBeVisible();
   await expect(page.getByText("Approval records a decision only.", { exact: false })).toBeVisible();
   expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([]);
 
@@ -239,10 +239,11 @@ test("keyboard review restores context and stays usable in both themes and narro
   await page.getByRole("navigation", { name: "Evidence sections" }).getByRole("link", { name: "Tests" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Test plan" })).toBeFocused();
-  await page.getByRole("navigation", { name: "Evidence sections" }).getByRole("link", { name: "Patch preview" }).focus();
+  await page.getByRole("navigation", { name: "Evidence sections" }).getByRole("link", { name: "Lab remediation" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Patch preview" })).toBeFocused();
-  await expect(page.getByText("Unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lab remediation" })).toBeFocused();
+  await expect(page.getByText("Not started", { exact: true })).toBeVisible();
+  await expect(page.getByText("A lab patch can be generated only from an approved request.")).toBeVisible();
   await page.getByRole("link", { name: "Back to approvals" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: `Review approval ${staleApprovalId.slice(0, 8)}` })).toBeFocused();

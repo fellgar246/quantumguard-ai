@@ -15,3 +15,5 @@
 !labs/
 !labs/legacy-go-app/
 !labs/legacy-go-app/main.go
+!labs/legacy-python-app/
+!labs/legacy-python-app/example.py

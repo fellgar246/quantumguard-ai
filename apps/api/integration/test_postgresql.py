@@ -23,7 +23,8 @@ QUOTA_REVISION = "0020_provider_quota"
 CHECKPOINT_REVISION = "0021_agent_checkpoints"
 COMPATIBILITY_REVISION = "0022_library_compatibility"
 PLAN_REVISION = "0023_migration_plans"
-HEAD_REVISION = "0024_plan_approvals"
+APPROVAL_REVISION = "0024_plan_approvals"
+HEAD_REVISION = "0025_lab_remediations"
 
 
 class PostgreSQLTests(TestCase):
@@ -67,6 +68,8 @@ class PostgreSQLTests(TestCase):
             "migration_plan_validations",
             "approval_requests",
             "approval_events",
+            "remediations",
+            "remediation_events",
         ):
             self.assertIsNotNone(self.scalar(f"SELECT to_regclass('quantumguard.{table}')"))
 
@@ -94,6 +97,17 @@ class PostgreSQLTests(TestCase):
             SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'quantumguard'
                 AND table_name = 'risk_assessments' AND column_name = 'readiness_measurement')
         """))
+        command.downgrade(self.config, APPROVAL_REVISION)
+        self.assertEqual(self.current_revision(), APPROVAL_REVISION)
+        for table in ("remediations", "remediation_events"):
+            self.assertIsNone(self.scalar(f"SELECT to_regclass('quantumguard.{table}')"))
+        self.assertIsNone(
+            self.scalar(
+                "SELECT to_regprocedure("
+                "'quantumguard.approval_effect_allowed(uuid, uuid, uuid, timestamptz)')"
+            )
+        )
+        self.assertIsNotNone(self.scalar("SELECT to_regclass('quantumguard.approval_events')"))
         command.downgrade(self.config, PLAN_REVISION)
         self.assertEqual(self.current_revision(), PLAN_REVISION)
         for table in ("approval_requests", "approval_events"):
