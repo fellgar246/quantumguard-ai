@@ -4,7 +4,7 @@ import { cbomMediaType, cbomFilename } from "../../../../src/cbom";
 
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const routes: Record<string, RegExp> = {
-  GET: new RegExp(`^(?:auth/me|dashboard|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations|inventory|readiness(?:/history)?))?)?|scans(?:/${uuid}(?:/evidence)?)?|cboms(?:/diff|/${uuid}(?:/download)?)?|tls-scans/${uuid}|assessments/${uuid}(?:/findings(?:/sha256:[a-f0-9]{64})?)?|migration-plans/${uuid}|approvals(?:/${uuid})?|remediations(?:/${uuid})?|artifacts(?:/${uuid})?|evaluation-runs(?:/${uuid})?)$`),
+  GET: new RegExp(`^(?:auth/me|dashboard|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations|inventory|readiness(?:/history)?))?)?|scans(?:/${uuid}(?:/evidence)?)?|cboms(?:/diff|/${uuid}(?:/download)?)?|tls-scans/${uuid}|assessments/${uuid}(?:/findings(?:/sha256:[a-f0-9]{64})?)?|migration-plans/${uuid}|approvals(?:/${uuid})?|remediations(?:/${uuid})?|artifacts(?:/${uuid})?|evaluation-runs(?:/${uuid})?|audit-events|usage-summary)$`),
   POST: new RegExp(`^(?:auth/(?:login|logout|workspace)|memberships|applications(?:/${uuid}/(?:repositories|endpoints))?|authorizations(?:/${uuid}/revoke)?|scans(?:/${uuid}/(?:cancel|cbom-versions))?|tls-scans|migration-plans(?:/${uuid}/(?:validate|repair|approval-requests))?|approvals/${uuid}/(?:decision|revoke)|remediations(?:/${uuid}/reassessment)?|artifacts/${uuid}/(?:sign|verify))$`),
   PATCH: new RegExp(`^(?:applications|memberships)/${uuid}$`),
 };

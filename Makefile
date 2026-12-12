@@ -8,7 +8,7 @@ export LAB_PLATFORM
 .PHONY: agent-contract-verify agent-checkpoint-verify migration-plan-verify migration-plan-persistence-verify migration-plan-api-verify copilot-console-verify
 .PHONY: approval-verify approval-persistence-verify approval-console-verify
 .PHONY: remediation-verify remediation-persistence-verify remediation-dispatch-verify remediation-console-verify
-.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify eval-verify eval-persistence-verify adversarial-verify evidence-console-verify
+.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify eval-verify eval-persistence-verify adversarial-verify observability-verify evidence-console-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -53,6 +53,7 @@ help:
 		'eval-verify        Validate the B25 evaluation corpus, split policy and offline baseline cases' \
 		'eval-persistence-verify  Check evaluation run storage and read-only API in disposable PostgreSQL' \
 		'adversarial-verify  Run B26 SEC-001..SEC-014 adversarial safety gates offline' \
+		'observability-verify  Check B27 audit timeline, usage ledger and telemetry in disposable PostgreSQL' \
 		'evidence-console-verify   Check evidence signing and verification in Playwright and disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
@@ -250,6 +251,14 @@ eval-verify:
 adversarial-verify:
 	$(RUN) -T api-tools python -m app.evaluations adversarial /evaluations/adversarial/controls.v1.json
 	$(RUN) -T api-tools python -m unittest discover -s tests -p test_adversarial_safety.py
+
+observability-verify:
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_observability.py
+	@set -eu; project=qg-obs-db-$$$$; \
+	trap '$(COMPOSE) -p "$$project" --profile integration down --timeout 5' EXIT; \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
+	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never api-db-test \
+		python -m unittest integration.test_audit_and_usage_api integration.test_postgresql
 
 eval-persistence-verify:
 	@set -eu; project=qg-eval-db-$$$$; \

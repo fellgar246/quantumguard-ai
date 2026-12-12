@@ -36,6 +36,7 @@ from app.knowledge.routes import router as knowledge_router
 from app.members import router as members_router
 from app.migration_plans.routes import router as migration_plans_router
 from app.migration_plans.safety import load_validation_policy
+from app.observability.audit_usage import router as observability_router
 from app.problems import ProblemDetails, problem_contract, problem_response
 from app.remediations.routes import router as remediations_router
 from app.risk.readiness_routes import router as readiness_router
@@ -139,6 +140,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(
         evaluations_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503)
+    )
+    app.include_router(
+        observability_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503)
     )
 
     @app.middleware("http")

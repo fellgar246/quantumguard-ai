@@ -26,7 +26,8 @@ PLAN_REVISION = "0023_migration_plans"
 APPROVAL_REVISION = "0024_plan_approvals"
 REMEDIATION_REVISION = "0025_lab_remediations"
 EVIDENCE_REVISION = "0026_signed_evidence"
-HEAD_REVISION = "0027_evaluation_runs"
+EVALUATION_REVISION = "0027_evaluation_runs"
+HEAD_REVISION = "0028_audit_and_usage_reads"
 
 
 class PostgreSQLTests(TestCase):
@@ -103,6 +104,8 @@ class PostgreSQLTests(TestCase):
             SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'quantumguard'
                 AND table_name = 'risk_assessments' AND column_name = 'readiness_measurement')
         """))
+        command.downgrade(self.config, EVALUATION_REVISION)
+        self.assertEqual(self.current_revision(), EVALUATION_REVISION)
         command.downgrade(self.config, EVIDENCE_REVISION)
         self.assertEqual(self.current_revision(), EVIDENCE_REVISION)
         self.assertIsNone(self.scalar("SELECT to_regclass('quantumguard.evaluation_runs')"))
