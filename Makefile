@@ -8,7 +8,7 @@ export LAB_PLATFORM
 .PHONY: agent-contract-verify agent-checkpoint-verify migration-plan-verify migration-plan-persistence-verify migration-plan-api-verify copilot-console-verify
 .PHONY: approval-verify approval-persistence-verify approval-console-verify
 .PHONY: remediation-verify remediation-persistence-verify remediation-dispatch-verify remediation-console-verify
-.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify
+.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify evidence-console-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -50,6 +50,7 @@ help:
 		'evidence-verify    Check signed evidence manifests, key trust and simulated verification offline' \
 		'evidence-cloud-verify  Check guarded KMS ML-DSA-65 and private S3 adapters with botocore stubs offline' \
 		'evidence-persistence-verify  Check signed evidence storage, signing and verification in disposable PostgreSQL' \
+		'evidence-console-verify   Check evidence signing and verification in Playwright and disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -242,6 +243,11 @@ evidence-persistence-verify:
 	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
 	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never api-db-test \
 		python -m unittest integration.test_signed_evidence_store
+
+evidence-console-verify: web-image
+	QG_CONSOLE_FIXTURE_MODULE=integration.evidence_console_fixture \
+	QG_CONSOLE_POLICY_FILE=tests/fixtures/remediations/lab-policy.v1.json \
+	bash scripts/verify-copilot-console.sh evidence.spec.ts
 
 agent-contract-verify:
 	$(RUN) -T api-tools python -m unittest discover -s tests -p test_agent_boundary.py

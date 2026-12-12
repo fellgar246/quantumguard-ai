@@ -40,6 +40,7 @@ from app.evidence.contracts import (
 )
 from app.evidence.signing import (
     ArtifactCheckResult,
+    EvidenceBinding,
     MockEvidenceSigner,
     VerificationReason,
     VerificationStatus,
@@ -549,28 +550,66 @@ def sign_artifact(
         return _to_view(row, manifest, signature, principal)
 
 
+def _stored_artifact(
+    session: Session, organization_id: UUID, signed_artifact_id: UUID
+) -> RowMapping:
+    row = (
+        session.execute(
+            text("""
+            SELECT a.id, a.application_id, a.repository_id, a.snapshot_id,
+                   a.source_run_id, a.subject_kind, a.subject_object_id,
+                   a.manifest_bytes, a.manifest_sha256, a.manifest_bytes_length,
+                   a.key_id, a.provider, a.mode, a.algorithm, a.created_by, a.created_at,
+                   s.signature_bytes, s.signed_at
+            FROM quantumguard.signed_artifacts AS a
+            JOIN quantumguard.artifact_signatures AS s
+                ON (s.organization_id, s.signed_artifact_id) = (a.organization_id, a.id)
+            WHERE a.organization_id = :org AND a.id = :id
+        """),
+            {"org": organization_id, "id": signed_artifact_id},
+        )
+        .mappings()
+        .first()
+    )
+    if row is None:
+        raise not_found()
+    return row
+
+
+def _binding_for(row: RowMapping, organization_id: UUID) -> EvidenceBinding:
+    return EvidenceBinding(
+        tenant_id=organization_id,
+        manifest_id=row["id"],
+        application_id=row["application_id"],
+        repository_id=row["repository_id"],
+        snapshot_id=row["snapshot_id"],
+        source_run_id=row["source_run_id"],
+        subject_kind=row["subject_kind"],
+        subject_object_id=row["subject_object_id"],
+    )
+
+
 def read_signed_artifact(
     request: Request, *, signed_artifact_id: UUID
 ) -> SignedArtifactView:
     with authorized(request) as (session, principal):
-        row = session.execute(
-            text("""
-                SELECT a.id, a.application_id, a.repository_id, a.snapshot_id,
-                       a.source_run_id, a.manifest_bytes, a.manifest_sha256,
-                       a.manifest_bytes_length, a.key_id, a.provider, a.mode,
-                       a.algorithm, a.created_by, a.created_at,
-                       s.signature_bytes, s.signed_at
-                FROM quantumguard.signed_artifacts AS a
-                JOIN quantumguard.artifact_signatures AS s
-                    ON (s.organization_id, s.signed_artifact_id) = (a.organization_id, a.id)
-                WHERE a.organization_id = :org AND a.id = :id
-            """),
-            {"org": principal.organization_id, "id": signed_artifact_id},
-        ).mappings().first()
-        if row is None:
-            raise not_found()
-        manifest = parse_manifest(bytes(row["manifest_bytes"]))
-        signature = parse_detached_signature(bytes(row["signature_bytes"]))
+        row = _stored_artifact(session, principal.organization_id, signed_artifact_id)
+        try:
+            manifest = parse_manifest(bytes(row["manifest_bytes"]))
+            signature = parse_detached_signature(bytes(row["signature_bytes"]))
+        except ValueError:
+            raise AccessError(
+                409, "evidence_record_invalid", "Stored evidence could not be read."
+            ) from None
+        if (
+            not _binding_for(row, principal.organization_id).matches(manifest)
+            or signature.manifest_id != manifest.manifest_id
+        ):
+            raise AccessError(
+                409,
+                "manifest_record_mismatch",
+                "Manifest does not match the stored evidence record.",
+            )
         return _to_view(row, manifest, signature, principal)
 
 
@@ -668,28 +707,23 @@ def verify_stored_artifact(
     kms_signer: KmsEvidenceSigner | None = None,
 ) -> SignedArtifactVerificationView:
     with authorized(request) as (session, principal):
-        row = session.execute(
-            text("""
-                SELECT a.id, a.manifest_bytes, s.signature_bytes
-                FROM quantumguard.signed_artifacts AS a
-                JOIN quantumguard.artifact_signatures AS s
-                    ON (s.organization_id, s.signed_artifact_id) = (a.organization_id, a.id)
-                WHERE a.organization_id = :org AND a.id = :id
-            """),
-            {"org": principal.organization_id, "id": signed_artifact_id},
-        ).mappings().first()
-        if row is None:
-            raise not_found()
+        row = _stored_artifact(session, principal.organization_id, signed_artifact_id)
 
-        payload_rows = session.execute(
-            text("""
+        payload_rows = (
+            session.execute(
+                text("""
                 SELECT artifact_id, payload
                 FROM quantumguard.signed_artifact_payloads
                 WHERE organization_id = :org AND signed_artifact_id = :id
             """),
-            {"org": principal.organization_id, "id": signed_artifact_id},
-        ).mappings().all()
-        artifacts = {str(item["artifact_id"]): bytes(item["payload"]) for item in payload_rows}
+                {"org": principal.organization_id, "id": signed_artifact_id},
+            )
+            .mappings()
+            .all()
+        )
+        artifacts = {
+            str(item["artifact_id"]): bytes(item["payload"]) for item in payload_rows
+        }
 
         try:
             result = verify_signed_evidence(
@@ -699,6 +733,7 @@ def verify_stored_artifact(
                 registry=registry,
                 require_real=require_real,
                 real_verifier=kms_signer,
+                expected_binding=_binding_for(row, principal.organization_id),
             )
         except KmsProviderError as error:
             audit(

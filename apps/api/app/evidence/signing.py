@@ -11,6 +11,7 @@ import base64
 import hmac
 import json
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Literal, Protocol
@@ -22,6 +23,7 @@ from app.evidence.contracts import (
     DetachedSignature,
     EvidenceManifest,
     EvidenceRecord,
+    EvidenceSubjectKind,
     ManifestSizeError,
     SigningAlgorithm,
     SigningMode,
@@ -57,6 +59,7 @@ VerificationReason = Literal[
     "duplicate_signature_keys",
     "signature_schema_invalid",
     "manifest_id_mismatch",
+    "manifest_record_mismatch",
     "manifest_sha256_mismatch",
     "manifest_length_mismatch",
     "signer_binding_mismatch",
@@ -115,6 +118,32 @@ class SignatureVerifier(Protocol):
     def verify_bytes(
         self, key: TrustedKey, canonical_bytes: bytes, signature_bytes: bytes
     ) -> bool: ...
+
+
+@dataclass(frozen=True)
+class EvidenceBinding:
+    """Authoritative scope and source of a stored manifest."""
+
+    tenant_id: UUID
+    manifest_id: UUID
+    application_id: UUID
+    repository_id: UUID | None
+    snapshot_id: str
+    source_run_id: UUID | None
+    subject_kind: EvidenceSubjectKind
+    subject_object_id: UUID
+
+    def matches(self, manifest: EvidenceManifest) -> bool:
+        return self == EvidenceBinding(
+            tenant_id=manifest.tenant_id,
+            manifest_id=manifest.manifest_id,
+            application_id=manifest.application_id,
+            repository_id=manifest.repository_id,
+            snapshot_id=manifest.snapshot_id,
+            source_run_id=manifest.source_run_id,
+            subject_kind=manifest.subject.kind,
+            subject_object_id=manifest.subject.object_id,
+        )
 
 
 def _mock_tag(key_id: str, canonical_bytes: bytes) -> bytes:
@@ -212,6 +241,7 @@ def verify_signed_evidence(
     require_real: bool = False,
     mock_verifier: SignatureVerifier | None = None,
     real_verifier: SignatureVerifier | None = None,
+    expected_binding: EvidenceBinding | None = None,
 ) -> VerificationResult:
     """Strictly verify a signed evidence manifest, detached signature and artifacts.
 
@@ -237,6 +267,13 @@ def verify_signed_evidence(
             status="invalid",
             reason="manifest_schema_invalid",
             detail="Manifest failed strict v1 schema validation.",
+        )
+
+    if expected_binding is not None and not expected_binding.matches(manifest):
+        return _failed(
+            status="invalid",
+            reason="manifest_record_mismatch",
+            detail="Manifest does not match the stored evidence record.",
         )
 
     try:

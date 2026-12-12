@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Approval } from "../../src/approvals";
+import { signingPath } from "../../src/evidence";
 import {
   canStartRemediation, coverageReasons, diffLines, type Remediation, remediationDenials, remediationStatus,
   sameRemediationBinding,
@@ -113,6 +114,8 @@ function RemediationState({ approval, initial, onApprovalChange }: {
         {busy === "start" ? "Resuming lab patch" : "Resume lab patch"}</Button>}
       {remediation?.permissions.reassess && <Button className="primary-button" disabled={Boolean(busy)}
         onClick={() => void run("reassess")}>{busy === "reassess" ? "Reassessing" : "Reassess with rescan"}</Button>}
+      {remediation?.status === "reassessed" && session.active.role !== "viewer" &&
+        <Link href={signingPath("remediation_reassessment", remediation.id)} prefetch={false}>Sign this reassessment</Link>}
       {remediation && remediation.rescan && remediation.status !== "reassessed" &&
         <Button disabled={Boolean(busy)} onClick={() => void run("refresh")}>
           {busy === "refresh" ? "Refreshing status" : "Refresh status"}</Button>}

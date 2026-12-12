@@ -8,11 +8,12 @@ export const metadata = { title: "Signed evidence detail" };
 
 export default async function EvidenceDetailPage({ params, searchParams }: PageProps<"/evidence/[id]">) {
   const { id } = await params;
-  const { from } = await searchParams;
+  const { from, cursor } = await searchParams;
   if (!scanIdPattern.test(id)) notFound();
   return (
     <WorkspaceBoundary route="/evidence" section="Signed evidence" workspaceLanding="/evidence" restoreLocation>
-      <EvidenceDetail key={id} id={id} from={subjectFilter(from)} />
+      <EvidenceDetail key={id} id={id} from={subjectFilter(from)}
+        cursor={typeof cursor === "string" && cursor.length <= 2048 ? cursor : ""} />
     </WorkspaceBoundary>
   );
 }

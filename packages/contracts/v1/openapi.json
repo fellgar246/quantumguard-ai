@@ -6761,6 +6761,7 @@
               "duplicate_signature_keys",
               "signature_schema_invalid",
               "manifest_id_mismatch",
+              "manifest_record_mismatch",
               "manifest_sha256_mismatch",
               "manifest_length_mismatch",
               "signer_binding_mismatch",

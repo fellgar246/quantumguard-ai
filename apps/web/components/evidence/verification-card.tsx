@@ -50,6 +50,7 @@ export function SignatureVerificationCard({ artifact }: { artifact: SignedArtifa
     pending.current = controller;
     setBusy(true);
     setError(undefined);
+    setVerification(undefined);
     try {
       const result = await workspaceRequest<SignedArtifactVerification>(
         `artifacts/${artifact.id}/verify`,
@@ -86,18 +87,19 @@ export function SignatureVerificationCard({ artifact }: { artifact: SignedArtifa
 
   const mode = modePresentation(artifact.mode, artifact.provider);
   const presentation = verificationPresentation(verification);
+  const statusLabel = busy ? "Verification in progress" : error ? "Verification failed" : presentation.label;
   const checksById = new Map(verification?.artifact_checks.map((check) => [check.id, check]));
 
   return (
     <Card className="registry-card" aria-labelledby="signature-verification-heading">
-      <div className="page-heading">
+      <div className="scan-filters">
         <div>
           <h2 id="signature-verification-heading" tabIndex={-1}>Signature verification</h2>
           <p>Server-side check of canonical manifest bytes, artifact SHA-256 digests and trusted key identity.</p>
         </div>
-        <div className="badge-row">
+        <div className="copilot-status">
           <Badge className={`tone-${mode.tone}`}>{mode.label}</Badge>
-          <Badge className={`tone-${presentation.tone}`}>{presentation.label}</Badge>
+          <Badge className={`tone-${error ? "medium" : presentation.tone}`}>{statusLabel}</Badge>
         </div>
       </div>
 
@@ -107,8 +109,8 @@ export function SignatureVerificationCard({ artifact }: { artifact: SignedArtifa
         aria-live="polite"
         className="callout"
       >
-        <p><strong>{presentation.label}</strong></p>
-        <p>{presentation.summary}</p>
+        <p><strong>{statusLabel}</strong></p>
+        {!busy && !error && <p>{presentation.summary}</p>}
         {verification ? (
           <p className="muted">
             Checked <time dateTime={verification.checked_at}>{utcLabel(verification.checked_at)}</time>
@@ -124,7 +126,7 @@ export function SignatureVerificationCard({ artifact }: { artifact: SignedArtifa
         </div>
       ) : null}
 
-      <div className="filter-bar">
+      <div className="copilot-status">
         <label className="checkbox-label">
           <input
             type="checkbox"
@@ -135,7 +137,7 @@ export function SignatureVerificationCard({ artifact }: { artifact: SignedArtifa
           <span>Require real PQC signature (reject simulated)</span>
         </label>
         <Button
-          className="primary"
+          className="primary-button"
           disabled={busy || !artifact.permissions.verify}
           onClick={() => { void runVerify(); }}
         >
@@ -143,7 +145,7 @@ export function SignatureVerificationCard({ artifact }: { artifact: SignedArtifa
         </Button>
       </div>
 
-      <dl className="metadata-grid">
+      <dl className="evidence-details">
         <div>
           <dt>Trusted key identity</dt>
           <dd><code>{artifact.key_id}</code></dd>
@@ -175,14 +177,14 @@ export function SignatureVerificationCard({ artifact }: { artifact: SignedArtifa
       </dl>
 
       <h3>Covered artifacts ({artifact.artifacts.length})</h3>
-      <ul className="stack-list">
+      <ul className="inventory-observations">
         {artifact.artifacts.map((item) => {
           const check = checksById.get(item.id);
           const badgeTone = !check ? "unknown" : check.matched ? "success" : "critical";
           const badgeText = !check ? "Pending check" : check.matched ? "Digest matched" : check.reason;
           return (
             <li key={item.id} className="stack-item">
-              <div className="stack-row">
+              <div className="copilot-status">
                 <strong>{item.id}</strong>
                 <Badge className={`tone-${badgeTone}`}>{badgeText}</Badge>
               </div>

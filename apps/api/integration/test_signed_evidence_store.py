@@ -391,6 +391,89 @@ class SignedEvidenceStoreTests(ScanEvidenceTestCase):
         self.assertEqual(tampered_res.json()["reason"], "signature_invalid")
         self.assertFalse(tampered_res.json()["verified"])
 
+    def test_valid_signed_bundle_cannot_verify_under_another_record(self) -> None:
+        client, headers = self.admin_client
+        cbom_id = self._publish_cbom(client, headers)
+        sign_path = f"{ARTIFACTS_PATH}/{cbom_id}/sign"
+        original = client.post(
+            sign_path, headers=headers, json={"subject_kind": "cbom_export"}
+        )
+        other = client.post(
+            sign_path, headers=headers, json={"subject_kind": "cbom_export"}
+        )
+        self.assertEqual(original.status_code, 201, original.text)
+        self.assertEqual(other.status_code, 201, other.text)
+        original_id = UUID(original.json()["id"])
+        other_id = UUID(other.json()["id"])
+        other_result = client.post(
+            f"{ARTIFACTS_PATH}/{other_id}/verify", headers=headers, json={}
+        )
+        self.assertEqual(other_result.json()["status"], "verified_simulated")
+
+        # Emulate a misbound bundle in disposable storage. Both records cover the
+        # same CBOM bytes, so digest and signature checks alone would pass.
+        keys = {
+            "org": self.alpha.organization_id,
+            "original": original_id,
+            "other": other_id,
+        }
+        with self.owner.transaction() as session:
+            session.execute(
+                text(
+                    "ALTER TABLE quantumguard.signed_artifacts DISABLE TRIGGER signed_evidence_append_only"
+                )
+            )
+            session.execute(
+                text(
+                    "ALTER TABLE quantumguard.artifact_signatures DISABLE TRIGGER signed_evidence_append_only"
+                )
+            )
+            session.execute(
+                text("""
+                UPDATE quantumguard.signed_artifacts AS a
+                SET manifest_bytes = b.manifest_bytes, manifest_sha256 = b.manifest_sha256,
+                    manifest_bytes_length = b.manifest_bytes_length
+                FROM quantumguard.signed_artifacts AS b
+                WHERE (a.organization_id, a.id) = (:org, :original)
+                  AND (b.organization_id, b.id) = (:org, :other)
+            """),
+                keys,
+            )
+            session.execute(
+                text("""
+                UPDATE quantumguard.artifact_signatures AS a
+                SET signature_bytes = b.signature_bytes, manifest_sha256 = b.manifest_sha256
+                FROM quantumguard.artifact_signatures AS b
+                WHERE (a.organization_id, a.signed_artifact_id) = (:org, :original)
+                  AND (b.organization_id, b.signed_artifact_id) = (:org, :other)
+            """),
+                keys,
+            )
+            session.execute(
+                text(
+                    "ALTER TABLE quantumguard.signed_artifacts ENABLE TRIGGER signed_evidence_append_only"
+                )
+            )
+            session.execute(
+                text(
+                    "ALTER TABLE quantumguard.artifact_signatures ENABLE TRIGGER signed_evidence_append_only"
+                )
+            )
+
+        detail = client.get(f"{ARTIFACTS_PATH}/{original_id}", headers=headers)
+        self.assertEqual(detail.status_code, 409, detail.text)
+        self.assertEqual(detail.json()["code"], "manifest_record_mismatch")
+        result = client.post(
+            f"{ARTIFACTS_PATH}/{original_id}/verify", headers=headers, json={}
+        )
+        self.assertEqual(result.status_code, 200, result.text)
+        body = result.json()
+        self.assertEqual(body["status"], "invalid")
+        self.assertEqual(body["reason"], "manifest_record_mismatch")
+        self.assertFalse(body["verified"])
+        self.assertFalse(body["verified_pqc"])
+        self.assertIsNone(body["manifest_id"])
+
     def test_expired_cbom_returns_410_and_missing_remediation_returns_404(self) -> None:
         admin_client, admin_headers = self.admin_client
         cbom_id = self._publish_cbom(admin_client, admin_headers)

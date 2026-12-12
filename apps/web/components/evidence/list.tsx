@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   evidenceSubjectLabels,
   type EvidenceSubjectKind,
   modePresentation,
+  type SignableSubjectKind,
   type SignedArtifactPage,
   subjectKinds,
 } from "../../src/evidence";
@@ -13,10 +14,14 @@ import { utcLabel } from "../../src/scans";
 import { PageHeading } from "../layout/page-heading";
 import { Badge, Button, Card } from "../ui/primitives";
 import { RecordState, useRecord } from "../workspace/records";
+import { EvidenceSignForm } from "./sign-form";
 
-export function EvidenceList({ initialKind }: { initialKind: EvidenceSubjectKind | "" }) {
+export function EvidenceList({ initialKind, initialCursor, focusId, signKind, signId }: {
+  initialKind: EvidenceSubjectKind | ""; initialCursor: string; focusId: string;
+  signKind: SignableSubjectKind; signId: string;
+}) {
   const [kind, setKind] = useState<EvidenceSubjectKind | "">(initialKind);
-  const [cursor, setCursor] = useState<string>("");
+  const [cursor, setCursor] = useState(initialCursor);
   const [history, setHistory] = useState<string[]>([]);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -25,9 +30,17 @@ export function EvidenceList({ initialKind }: { initialKind: EvidenceSubjectKind
   if (cursor) params.set("cursor", cursor);
   const result = useRecord<SignedArtifactPage>(`artifacts?${params.toString()}`, refreshTick);
   const page = result?.value;
+  const returnLink = useRef<HTMLAnchorElement>(null);
+  const restored = useRef(false);
+  useEffect(() => {
+    if (page && returnLink.current && !restored.current) {
+      returnLink.current.focus();
+      restored.current = true;
+    }
+  }, [page]);
 
   return (
-    <div className="page-stack">
+    <div className="scan-stack signed-evidence">
       <PageHeading
         title="Signed evidence"
         description="Inspect canonical evidence manifests, key identity, provider mode and server-side signature verification."
@@ -38,8 +51,14 @@ export function EvidenceList({ initialKind }: { initialKind: EvidenceSubjectKind
         }
       />
 
+      <EvidenceSignForm initialKind={signKind} initialId={signId} onSigned={() => {
+        setCursor("");
+        setHistory([]);
+        setRefreshTick((value) => value + 1);
+      }} />
+
       <Card className="registry-card">
-        <div className="filter-bar">
+        <div className="scan-filters">
           <label htmlFor="evidence-subject-filter">Evidence type</label>
           <select
             id="evidence-subject-filter"
@@ -65,8 +84,8 @@ export function EvidenceList({ initialKind }: { initialKind: EvidenceSubjectKind
           </p>
         ) : (
           <>
-            <div className="table-wrap">
-              <table>
+            <div className="table-scroll" role="region" aria-label="Signed evidence table" tabIndex={0}>
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th scope="col">Evidence</th>
@@ -80,9 +99,10 @@ export function EvidenceList({ initialKind }: { initialKind: EvidenceSubjectKind
                 <tbody>
                   {page.items.map((item) => {
                     const mode = modePresentation(item.mode, item.provider);
-                    const href = kind
-                      ? `/evidence/${item.id}?from=${encodeURIComponent(kind)}`
-                      : `/evidence/${item.id}`;
+                    const from = new URLSearchParams();
+                    if (kind) from.set("from", kind);
+                    if (cursor) from.set("cursor", cursor);
+                    const href = `/evidence/${item.id}${from.size ? `?${from}` : ""}`;
                     return (
                       <tr key={item.id}>
                         <td>
@@ -96,7 +116,8 @@ export function EvidenceList({ initialKind }: { initialKind: EvidenceSubjectKind
                         <td>{item.manifest_bytes_length} B</td>
                         <td><time dateTime={item.signed_at}>{utcLabel(item.signed_at)}</time></td>
                         <td>
-                          <Link className="text-link" href={href} prefetch={false}>
+                          <Link className="text-link" href={href} prefetch={false}
+                            ref={item.id === focusId ? returnLink : undefined}>
                             Inspect &amp; verify
                           </Link>
                         </td>
@@ -111,7 +132,7 @@ export function EvidenceList({ initialKind }: { initialKind: EvidenceSubjectKind
               <span>{page.items.length} manifest{page.items.length === 1 ? "" : "s"} shown</span>
               <div>
                 <Button
-                  disabled={history.length === 0}
+                  disabled={!cursor}
                   onClick={() => {
                     const previous = history[history.length - 1] ?? "";
                     setHistory((items) => items.slice(0, -1));

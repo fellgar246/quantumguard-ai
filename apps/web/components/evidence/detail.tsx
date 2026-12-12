@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import {
   evidenceSubjectLabels,
   type EvidenceSubjectKind,
@@ -12,15 +13,19 @@ import { Card } from "../ui/primitives";
 import { RecordState, useRecord } from "../workspace/records";
 import { SignatureVerificationCard } from "./verification-card";
 
-export function EvidenceDetail({ id, from }: { id: string; from: EvidenceSubjectKind | "" }) {
+export function EvidenceDetail({ id, from, cursor }: { id: string; from: EvidenceSubjectKind | ""; cursor: string }) {
   const result = useRecord<SignedArtifactDetail>(`artifacts/${id}`, 0);
   const artifact = result?.value;
-  const backHref = from ? `/evidence?subject_kind=${encodeURIComponent(from)}` : "/evidence";
+  const back = new URLSearchParams({ focus_artifact: id });
+  if (from) back.set("subject_kind", from);
+  if (cursor) back.set("cursor", cursor);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
 
   return (
-    <div className="page-stack">
+    <div className="scan-stack signed-evidence">
       <p>
-        <Link className="text-link" href={backHref} prefetch={false}>
+        <Link className="text-link" href={`/evidence?${back}`} prefetch={false}>
           Back to signed evidence
         </Link>
       </p>
@@ -28,6 +33,7 @@ export function EvidenceDetail({ id, from }: { id: string; from: EvidenceSubject
       <PageHeading
         title={artifact ? evidenceSubjectLabels[artifact.subject.kind] : "Signed evidence detail"}
         description="Inspect exported object binding, provenance and run server-side verification."
+        headingRef={heading}
       />
 
       {!artifact ? (
@@ -38,7 +44,7 @@ export function EvidenceDetail({ id, from }: { id: string; from: EvidenceSubject
         <>
           <Card className="registry-card" aria-labelledby="evidence-binding-heading">
             <h2 id="evidence-binding-heading">Manifest binding &amp; provenance</h2>
-            <dl className="metadata-grid">
+            <dl className="evidence-details">
               <div>
                 <dt>Manifest ID</dt>
                 <dd><code>{artifact.id}</code></dd>

@@ -125,6 +125,12 @@ export const evidenceSubjectLabels: Record<EvidenceSubjectKind, string> = {
 };
 
 export const subjectKinds = Object.keys(evidenceSubjectLabels) as EvidenceSubjectKind[];
+export const signableSubjectKinds = ["cbom_export", "remediation_reassessment"] as const;
+export type SignableSubjectKind = typeof signableSubjectKinds[number];
+
+export function signingPath(kind: SignableSubjectKind, id: string) {
+  return `/evidence?${new URLSearchParams({ sign_kind: kind, sign_id: id })}#sign-evidence`;
+}
 
 export function subjectFilter(value: unknown): EvidenceSubjectKind | "" {
   if (typeof value === "string" && Object.hasOwn(evidenceSubjectLabels, value)) {

@@ -385,6 +385,10 @@ h1 { font-size: clamp(1.6rem, 2.3vw, 2rem); font-weight: 650; letter-spacing: -.
 .copilot-stack :is(a, h3, p, li) { overflow-wrap: anywhere; }
 .copilot-stack a { color: var(--primary); text-decoration: underline; }
 .copilot-stack h3 { font-size: .95rem; font-weight: 650; }
+.signed-evidence, .signed-evidence .registry-card { grid-template-columns: minmax(0, 1fr); }
+.signed-evidence :is(code, .checkbox-label) { overflow-wrap: anywhere; }
+.signed-evidence a { color: var(--primary); text-decoration: underline; }
+.signed-evidence .checkbox-label { min-width: 0; }
 .copilot-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .copilot-status p, .copilot-stack .evidence-details { margin: 0; }
 .copilot-text { white-space: pre-wrap; }

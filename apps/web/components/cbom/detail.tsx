@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type CBOMDocument, cbomFilename, type CBOMVersion, versionFilters } from "../../src/cbom";
+import { signingPath } from "../../src/evidence";
 import { scanLabels, utcLabel } from "../../src/scans";
 import { sessionChangeChannel, workspaceResponse } from "../../src/workspace";
 import { PageHeading } from "../layout/page-heading";
@@ -51,6 +52,7 @@ function DetailContent({ id, historyQuery }: { id: string; historyQuery: string 
           <div><dt>Artifact checksum</dt><dd><code>{version.artifact_sha256}</code></dd></div>
           <div><dt>Source scan</dt><dd><Link href={`/scans/${version.provenance.scan_id}`} prefetch={false}>View source scan</Link></dd></div>
         </dl>
+        <Link href={signingPath("cbom_export", version.id)} prefetch={false}>Sign this CBOM</Link>
       </RegistryCard></div>
       <div id="cbom-contents" tabIndex={-1}><VersionArtifact id={id} expiresAt={version.expires_at} /></div>
       <div id="cbom-compare" tabIndex={-1}><CBOMCompare target={version} /></div>
