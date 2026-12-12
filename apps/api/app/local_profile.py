@@ -34,7 +34,7 @@ def validate_runtime_profile(env: Mapping[str, str]) -> None:
         if key == "APP_ENV":
             continue
         value = env.get(key, required)
-        if key in {"AWS_ENABLED", "BEDROCK_ENABLED"}:
+        if key in {"AWS_ENABLED", "BEDROCK_ENABLED", "KMS_ENABLED", "S3_ENABLED"}:
             if value not in {"true", "false"}:
                 raise ValueError(f"Cloud-dev requires {key} to be true or false.")
         elif value != required:

@@ -8,6 +8,7 @@ export LAB_PLATFORM
 .PHONY: agent-contract-verify agent-checkpoint-verify migration-plan-verify migration-plan-persistence-verify migration-plan-api-verify copilot-console-verify
 .PHONY: approval-verify approval-persistence-verify approval-console-verify
 .PHONY: remediation-verify remediation-persistence-verify remediation-dispatch-verify remediation-console-verify
+.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -46,6 +47,9 @@ help:
 		'remediation-persistence-verify  Check claims, revalidation and append-only remediation facts in disposable PostgreSQL' \
 		'remediation-dispatch-verify  Rescan the rendered lab patch with the scanner and compare CBOMs' \
 		'remediation-console-verify  Check the remediation review with Playwright and disposable PostgreSQL' \
+		'evidence-verify    Check signed evidence manifests, key trust and simulated verification offline' \
+		'evidence-cloud-verify  Check guarded KMS ML-DSA-65 and private S3 adapters with botocore stubs offline' \
+		'evidence-persistence-verify  Check signed evidence storage, signing and verification in disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
 		'integration        Test migrations and transactions in disposable PostgreSQL' \
@@ -153,6 +157,9 @@ contracts:
 	$(RUN) -T api-tools python -m app.agents tool-result | diff - packages/contracts/v1/agent-tool-result.schema.json
 	$(RUN) -T api-tools python -m app.migration_plans schema | diff - packages/contracts/v1/migration-plan-revision.schema.json
 	$(RUN) -T api-tools python -m app.approvals schema | diff - packages/contracts/v1/approval-binding.schema.json
+	$(RUN) -T api-tools python -m app.evidence manifest-schema | diff - packages/contracts/v1/evidence-manifest.schema.json
+	$(RUN) -T api-tools python -m app.evidence signature-schema | diff - packages/contracts/v1/detached-signature.schema.json
+	$(RUN) -T api-tools python -m app.evidence trusted-key-schema | diff - packages/contracts/v1/trusted-key.schema.json
 
 migration-plan-verify:
 	$(RUN) -T api-tools python -m unittest discover -s tests -p 'test_migration_plan_*.py'
@@ -221,6 +228,20 @@ remediation-console-verify: web-image
 	QG_CONSOLE_FIXTURE_MODULE=integration.remediation_console_fixture \
 	QG_CONSOLE_POLICY_FILE=tests/fixtures/remediations/lab-policy.v1.json \
 	bash scripts/verify-copilot-console.sh remediations.spec.ts
+
+evidence-verify:
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_signed_evidence.py
+	node apps/api/tests/verify_evidence_manifest.mjs
+
+evidence-cloud-verify:
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_kms_s3_evidence.py
+
+evidence-persistence-verify:
+	@set -eu; project=qg-evidence-$$$$; \
+	trap '$(COMPOSE) -p "$$project" --profile integration down --timeout 5' EXIT; \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
+	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never api-db-test \
+		python -m unittest integration.test_signed_evidence_store
 
 agent-contract-verify:
 	$(RUN) -T api-tools python -m unittest discover -s tests -p test_agent_boundary.py

@@ -23,7 +23,7 @@ export function handleWorkspaceError(error: unknown) {
 }
 
 export function WorkspaceBoundary({ route, section, children, workspaceLanding = "/applications", restoreLocation = false }: {
-  route: string; section: string; children: ReactNode; workspaceLanding?: "/applications" | "/overview" | "/inventory" | "/tls" | "/findings" | "/copilot" | "/approvals";
+  route: string; section: string; children: ReactNode; workspaceLanding?: "/applications" | "/overview" | "/inventory" | "/tls" | "/findings" | "/copilot" | "/approvals" | "/evidence";
   restoreLocation?: boolean;
 }) {
   const [session, setSession] = useState<Session | null>(null);

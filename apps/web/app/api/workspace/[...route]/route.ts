@@ -4,13 +4,15 @@ import { cbomMediaType, cbomFilename } from "../../../../src/cbom";
 
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const routes: Record<string, RegExp> = {
-  GET: new RegExp(`^(?:auth/me|dashboard|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations|inventory|readiness(?:/history)?))?)?|scans(?:/${uuid}(?:/evidence)?)?|cboms(?:/diff|/${uuid}(?:/download)?)?|tls-scans/${uuid}|assessments/${uuid}(?:/findings(?:/sha256:[a-f0-9]{64})?)?|migration-plans/${uuid}|approvals(?:/${uuid})?|remediations(?:/${uuid})?)$`),
-  POST: new RegExp(`^(?:auth/(?:login|logout|workspace)|memberships|applications(?:/${uuid}/(?:repositories|endpoints))?|authorizations(?:/${uuid}/revoke)?|scans(?:/${uuid}/(?:cancel|cbom-versions))?|tls-scans|migration-plans(?:/${uuid}/(?:validate|repair|approval-requests))?|approvals/${uuid}/(?:decision|revoke)|remediations(?:/${uuid}/reassessment)?)$`),
+  GET: new RegExp(`^(?:auth/me|dashboard|memberships|applications(?:/${uuid}(?:/(?:repositories|endpoints|authorizations|inventory|readiness(?:/history)?))?)?|scans(?:/${uuid}(?:/evidence)?)?|cboms(?:/diff|/${uuid}(?:/download)?)?|tls-scans/${uuid}|assessments/${uuid}(?:/findings(?:/sha256:[a-f0-9]{64})?)?|migration-plans/${uuid}|approvals(?:/${uuid})?|remediations(?:/${uuid})?|artifacts(?:/${uuid})?)$`),
+  POST: new RegExp(`^(?:auth/(?:login|logout|workspace)|memberships|applications(?:/${uuid}/(?:repositories|endpoints))?|authorizations(?:/${uuid}/revoke)?|scans(?:/${uuid}/(?:cancel|cbom-versions))?|tls-scans|migration-plans(?:/${uuid}/(?:validate|repair|approval-requests))?|approvals/${uuid}/(?:decision|revoke)|remediations(?:/${uuid}/reassessment)?|artifacts/${uuid}/(?:sign|verify))$`),
   PATCH: new RegExp(`^(?:applications|memberships)/${uuid}$`),
 };
 const scanLocation = new RegExp(`^/api/v1/scans/(${uuid})$`);
 const tlsLocation = new RegExp(`^/api/v1/tls-scans/(${uuid})$`);
 const cbomLocation = new RegExp(`^/api/v1/cboms/(${uuid})$`);
+const artifactLocation = new RegExp(`^/api/v1/artifacts/(${uuid})$`);
+const artifactSign = new RegExp(`^artifacts/${uuid}/sign$`);
 const cbomPublish = new RegExp(`^scans/${uuid}/cbom-versions$`);
 const cbomDownload = new RegExp(`^cboms/(${uuid})/download$`);
 const maxBody = 16_384;
@@ -90,6 +92,10 @@ async function forward(request: NextRequest, context: RouteContext<"/api/workspa
     if (request.method === "POST" && cbomPublish.test(route) && (result.status === 200 || result.status === 201)) {
       const location = cbomLocation.exec(result.headers.get("location") ?? "");
       if (location) responseHeaders.set("Location", `/api/workspace/cboms/${location[1]}`);
+    }
+    if (request.method === "POST" && artifactSign.test(route) && result.status === 201) {
+      const location = artifactLocation.exec(result.headers.get("location") ?? "");
+      if (location) responseHeaders.set("Location", `/api/workspace/artifacts/${location[1]}`);
     }
     if (download && result.ok) {
       const disposition = `attachment; filename="${cbomFilename(download[1])}"`;

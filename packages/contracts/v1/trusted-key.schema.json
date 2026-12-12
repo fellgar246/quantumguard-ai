@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Public trust metadata for one authorized signing key.\n\nActive keys may sign and verify. Retired keys cannot sign new manifests but\nremain trusted to verify historical manifests. Revoked keys fail closed for\nboth signing and verification.",
+  "properties": {
+    "algorithm": {
+      "enum": [
+        "MOCK_HMAC_SHA256",
+        "ML_DSA_65"
+      ],
+      "title": "Algorithm",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Created At",
+      "type": "string"
+    },
+    "key_id": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:._/@-]{2,255}$",
+      "title": "Key Id",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "simulated",
+        "real"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "provider": {
+      "enum": [
+        "mock",
+        "aws_kms"
+      ],
+      "title": "Provider",
+      "type": "string"
+    },
+    "public_key_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "SHA-256 of the real public key material; must be null for mock keys.",
+      "title": "Public Key Sha256"
+    },
+    "retired_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "Z$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retired At"
+    },
+    "revoked_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "Z$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Revoked At"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "retired",
+        "revoked"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "tenant_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional organization scope; null means trusted platform-wide.",
+      "title": "Tenant Id"
+    }
+  },
+  "required": [
+    "key_id",
+    "provider",
+    "mode",
+    "algorithm",
+    "status",
+    "created_at"
+  ],
+  "title": "TrustedKey",
+  "type": "object"
+}

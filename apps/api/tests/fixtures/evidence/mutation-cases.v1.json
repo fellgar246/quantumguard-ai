@@ -1,0 +1,180 @@
+[
+  {
+    "name": "reorder-artifacts-preserves-bytes",
+    "operation": "reverse",
+    "path": ["artifacts"],
+    "changes_bytes": false
+  },
+  {
+    "name": "reorder-related-ids-preserves-bytes",
+    "operation": "reverse",
+    "path": ["subject", "related_ids"],
+    "changes_bytes": false
+  },
+  {
+    "name": "uppercase-manifest-id-preserves-bytes",
+    "operation": "set",
+    "path": ["manifest_id"],
+    "value": "10000000-0000-4000-8000-000000000B24",
+    "changes_bytes": false
+  },
+  {
+    "name": "uppercase-hex-uuid-preserves-bytes",
+    "operation": "set",
+    "path": ["tenant_id"],
+    "value": "00000000-0000-4000-8000-0000000000A1",
+    "changes_bytes": false
+  },
+  {
+    "name": "utc-offset-timestamp-preserves-bytes",
+    "operation": "set",
+    "path": ["created_at"],
+    "value": "2026-12-11T12:05:00+00:00",
+    "changes_bytes": false
+  },
+  {
+    "name": "equivalent-negative-offset-timestamp-preserves-bytes",
+    "operation": "set",
+    "path": ["created_at"],
+    "value": "2026-12-11T06:05:00-06:00",
+    "changes_bytes": false
+  },
+  {
+    "name": "omit-default-schema-version-preserves-bytes",
+    "operation": "delete",
+    "path": ["schema_version"],
+    "changes_bytes": false
+  },
+  {
+    "name": "omit-default-canonical-profile-preserves-bytes",
+    "operation": "delete",
+    "path": ["canonical_profile"],
+    "changes_bytes": false
+  },
+  {
+    "name": "change-tenant-id-alters-bytes",
+    "operation": "set",
+    "path": ["tenant_id"],
+    "value": "00000000-0000-4000-8000-000000000002",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-application-id-alters-bytes",
+    "operation": "set",
+    "path": ["application_id"],
+    "value": "00000000-0000-4000-8000-000000000011",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-repository-id-to-null-alters-bytes",
+    "operation": "set",
+    "path": ["repository_id"],
+    "value": null,
+    "changes_bytes": true
+  },
+  {
+    "name": "change-snapshot-id-alters-bytes",
+    "operation": "set",
+    "path": ["snapshot_id"],
+    "value": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-source-run-id-alters-bytes",
+    "operation": "set",
+    "path": ["source_run_id"],
+    "value": "50000000-0000-4000-8000-000000000002",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-subject-kind-alters-bytes",
+    "operation": "set",
+    "path": ["subject", "kind"],
+    "value": "cbom_diff",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-subject-object-id-alters-bytes",
+    "operation": "set",
+    "path": ["subject", "object_id"],
+    "value": "20000000-0000-4000-8000-000000000099",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-related-id-alters-bytes",
+    "operation": "set",
+    "path": ["subject", "related_ids", 0, "object_id"],
+    "value": "30000000-0000-4000-8000-000000000099",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-created-at-alters-bytes",
+    "operation": "set",
+    "path": ["created_at"],
+    "value": "2026-12-11T12:05:01Z",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-scanner-version-alters-bytes",
+    "operation": "set",
+    "path": ["provenance", "scanner_version"],
+    "value": "1.3.1",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-rule-catalog-version-alters-bytes",
+    "operation": "set",
+    "path": ["provenance", "rule_catalog_version"],
+    "value": "1.1.0",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-policy-sha256-alters-bytes",
+    "operation": "set",
+    "path": ["provenance", "policy_sha256"],
+    "value": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-signer-key-id-alters-bytes",
+    "operation": "set",
+    "path": ["signer", "key_id"],
+    "value": "mock:local-sim-retired-v1",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-artifact-id-alters-bytes",
+    "operation": "set",
+    "path": ["artifacts", 0, "id"],
+    "value": "cbom-diff-renamed",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-artifact-kind-alters-bytes",
+    "operation": "set",
+    "path": ["artifacts", 0, "kind"],
+    "value": "cbom",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-artifact-media-type-alters-bytes",
+    "operation": "set",
+    "path": ["artifacts", 0, "media_type"],
+    "value": "text/plain",
+    "changes_bytes": true
+  },
+  {
+    "name": "change-artifact-size-alters-bytes",
+    "operation": "set",
+    "path": ["artifacts", 0, "size_bytes"],
+    "value": 999,
+    "changes_bytes": true
+  },
+  {
+    "name": "change-artifact-sha256-alters-bytes",
+    "operation": "set",
+    "path": ["artifacts", 0, "sha256"],
+    "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "changes_bytes": true
+  }
+]

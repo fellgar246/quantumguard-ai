@@ -1,0 +1,14 @@
+{
+  "remediation_id": "20000000-0000-4000-8000-000000000023",
+  "approval_id": "30000000-0000-4000-8000-000000000022",
+  "from_version_id": "40000000-0000-4000-8000-000000000010",
+  "to_version_id": "40000000-0000-4000-8000-000000000011",
+  "coverage_assessment": "unknown",
+  "coverage_reasons": [
+    "scope_unverified"
+  ],
+  "added": 0,
+  "modified": 0,
+  "not_observed": 1,
+  "reassessed_at": "2026-12-11T12:00:00Z"
+}

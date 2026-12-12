@@ -1,0 +1,6 @@
+--- a/example.py
++++ b/example.py
+@@ -1,2 +1,2 @@
+-from hashlib import md5 as digest
++from hashlib import sha256 as digest
+ print(digest(b"sample").hexdigest())

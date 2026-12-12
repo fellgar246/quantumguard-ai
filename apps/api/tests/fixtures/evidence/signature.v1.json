@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "signature_profile": "quantumguard.detached-signature.v1",
+  "manifest_id": "10000000-0000-4000-8000-000000000b24",
+  "manifest_sha256": "sha256:af6054e708dec71f24116ac2164623e1374f4bc170dece2208661aeb3ae1212a",
+  "manifest_bytes_length": 1768,
+  "key_id": "mock:local-sim-active-v1",
+  "provider": "mock",
+  "mode": "simulated",
+  "algorithm": "MOCK_HMAC_SHA256",
+  "signed_at": "2026-12-11T12:05:01Z",
+  "signature_b64": "eRFYHuCBr5+lZK+6Q2B71YX447EFH/koL+xgHydMxFo="
+}

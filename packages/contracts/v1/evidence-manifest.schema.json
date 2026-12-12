@@ -1,0 +1,337 @@
+{
+  "$defs": {
+    "ArtifactDescriptor": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "cbom",
+            "cbom_diff",
+            "tls_evidence",
+            "risk_assessment",
+            "migration_plan",
+            "approval_binding",
+            "remediation_patch",
+            "remediation_reassessment"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "media_type": {
+          "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}/[a-z0-9][a-z0-9!#$&^_.+-]{0,127}$",
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "maximum": 67108864,
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "media_type",
+        "size_bytes",
+        "sha256"
+      ],
+      "title": "ArtifactDescriptor",
+      "type": "object"
+    },
+    "EvidenceProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "cbom_schema_version": {
+          "anyOf": [
+            {
+              "const": "1.7",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cbom Schema Version"
+        },
+        "policy_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Policy Sha256"
+        },
+        "policy_version": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Policy Version"
+        },
+        "rule_catalog_version": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rule Catalog Version"
+        },
+        "scanner_version": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scanner Version"
+        }
+      },
+      "title": "EvidenceProvenance",
+      "type": "object"
+    },
+    "ExportedObjectRef": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "cbom_export",
+            "cbom_diff",
+            "tls_observation",
+            "risk_assessment",
+            "migration_plan_revision",
+            "approval_record",
+            "remediation_reassessment"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "object_id": {
+          "format": "uuid",
+          "title": "Object Id",
+          "type": "string"
+        },
+        "related_ids": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RelatedObjectRef"
+          },
+          "maxItems": 16,
+          "title": "Related Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "object_id"
+      ],
+      "title": "ExportedObjectRef",
+      "type": "object"
+    },
+    "ManifestSigner": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "enum": [
+            "MOCK_HMAC_SHA256",
+            "ML_DSA_65"
+          ],
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "key_id": {
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:._/@-]{2,255}$",
+          "title": "Key Id",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "simulated",
+            "real"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "mock",
+            "aws_kms"
+          ],
+          "title": "Provider",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key_id",
+        "provider",
+        "mode",
+        "algorithm"
+      ],
+      "title": "ManifestSigner",
+      "type": "object"
+    },
+    "RelatedObjectRef": {
+      "additionalProperties": false,
+      "properties": {
+        "object_id": {
+          "format": "uuid",
+          "title": "Object Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "approval",
+            "assessment",
+            "from_cbom_version",
+            "migration_plan",
+            "remediation",
+            "rescan",
+            "scan",
+            "to_cbom_version"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "object_id"
+      ],
+      "title": "RelatedObjectRef",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "application_id": {
+      "format": "uuid",
+      "title": "Application Id",
+      "type": "string"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/ArtifactDescriptor"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "canonical_profile": {
+      "const": "quantumguard.evidence-manifest.v1",
+      "default": "quantumguard.evidence-manifest.v1",
+      "description": "Canonicalization profile covered by the detached signature.",
+      "title": "Canonical Profile",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Created At",
+      "type": "string"
+    },
+    "manifest_id": {
+      "format": "uuid",
+      "title": "Manifest Id",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/EvidenceProvenance"
+    },
+    "repository_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Repository Id"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "signer": {
+      "$ref": "#/$defs/ManifestSigner"
+    },
+    "snapshot_id": {
+      "pattern": "^(commit:[a-f0-9]{40}|sha256:[a-f0-9]{64})$",
+      "title": "Snapshot Id",
+      "type": "string"
+    },
+    "source_run_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Run Id"
+    },
+    "subject": {
+      "$ref": "#/$defs/ExportedObjectRef"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "title": "Tenant Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "manifest_id",
+    "tenant_id",
+    "application_id",
+    "snapshot_id",
+    "subject",
+    "created_at",
+    "signer",
+    "artifacts"
+  ],
+  "title": "EvidenceManifest",
+  "type": "object"
+}

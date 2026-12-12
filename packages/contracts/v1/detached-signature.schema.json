@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "algorithm": {
+      "enum": [
+        "MOCK_HMAC_SHA256",
+        "ML_DSA_65"
+      ],
+      "title": "Algorithm",
+      "type": "string"
+    },
+    "key_id": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:._/@-]{2,255}$",
+      "title": "Key Id",
+      "type": "string"
+    },
+    "manifest_bytes_length": {
+      "maximum": 4096,
+      "minimum": 1,
+      "title": "Manifest Bytes Length",
+      "type": "integer"
+    },
+    "manifest_id": {
+      "format": "uuid",
+      "title": "Manifest Id",
+      "type": "string"
+    },
+    "manifest_sha256": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "simulated",
+        "real"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "provider": {
+      "enum": [
+        "mock",
+        "aws_kms"
+      ],
+      "title": "Provider",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "signature_b64": {
+      "title": "Signature B64",
+      "type": "string"
+    },
+    "signature_profile": {
+      "const": "quantumguard.detached-signature.v1",
+      "default": "quantumguard.detached-signature.v1",
+      "description": "Detached signature envelope bound to canonical manifest bytes.",
+      "title": "Signature Profile",
+      "type": "string"
+    },
+    "signed_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Signed At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "manifest_id",
+    "manifest_sha256",
+    "manifest_bytes_length",
+    "key_id",
+    "provider",
+    "mode",
+    "algorithm",
+    "signed_at",
+    "signature_b64"
+  ],
+  "title": "DetachedSignature",
+  "type": "object"
+}

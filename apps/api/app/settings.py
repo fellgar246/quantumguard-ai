@@ -18,6 +18,7 @@ from pydantic import (
 from sqlalchemy import URL
 
 from app.integrations.bedrock_config import BedrockSettings
+from app.integrations.kms_s3_config import KmsSettings, S3EvidenceSettings
 from app.local_profile import validate_runtime_profile
 
 DbIdentifier = Annotated[str, Field(pattern=r"^[a-zA-Z_][a-zA-Z0-9_]{0,62}$")]
@@ -35,8 +36,13 @@ class Settings(BaseModel):
     aws_enabled: bool = False
     bedrock_enabled: bool = False
     bedrock: BedrockSettings | None = None
+    kms_enabled: bool = False
+    kms: KmsSettings | None = None
+    s3_enabled: bool = False
+    s3_evidence: S3EvidenceSettings | None = None
     migration_plan_policy_file: Path | None = None
     remediation_lab_root: Path | None = None
+    evidence_trusted_keys_file: Path | None = None
 
     @field_validator("browser_origin")
     @classmethod
@@ -59,6 +65,12 @@ class Settings(BaseModel):
         aws_enabled = values.get("AWS_ENABLED") == "true"
         bedrock_enabled = values.get("BEDROCK_ENABLED") == "true"
         bedrock = BedrockSettings.from_env(values) if aws_enabled and bedrock_enabled else None
+        kms_enabled = values.get("KMS_ENABLED") == "true"
+        kms = KmsSettings.from_env(values) if aws_enabled and kms_enabled else None
+        s3_enabled = values.get("S3_ENABLED") == "true"
+        s3_evidence = (
+            S3EvidenceSettings.from_env(values) if aws_enabled and s3_enabled else None
+        )
         try:
             return cls.model_validate(
                 {
@@ -73,8 +85,13 @@ class Settings(BaseModel):
                     "aws_enabled": aws_enabled,
                     "bedrock_enabled": bedrock_enabled,
                     "bedrock": bedrock,
+                    "kms_enabled": kms_enabled,
+                    "kms": kms,
+                    "s3_enabled": s3_enabled,
+                    "s3_evidence": s3_evidence,
                     "migration_plan_policy_file": values.get("QG_MIGRATION_PLAN_POLICY_FILE") or None,
                     "remediation_lab_root": values.get("QG_REMEDIATION_LAB_ROOT") or None,
+                    "evidence_trusted_keys_file": values.get("QG_EVIDENCE_TRUSTED_KEYS_FILE") or None,
                 }
             )
         except ValidationError as error:

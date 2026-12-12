@@ -22,7 +22,14 @@ from app.cbom_versions import router as cbom_versions_router
 from app.contracts import API_PREFIX, CORRELATION_HEADER
 from app.dashboard import router as dashboard_router
 from app.database import Database
+from app.evidence.routes import router as evidence_router
+from app.evidence.trust import (
+    TrustedKeyRegistry,
+    default_trusted_key_registry,
+    load_trusted_keys,
+)
 from app.health import router as health_router
+from app.integrations.kms_signer import KmsEvidenceSigner
 from app.inventory import router as inventory_router
 from app.knowledge.routes import router as knowledge_router
 from app.members import router as members_router
@@ -85,6 +92,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         except (OSError, ValueError, RecursionError):
             logger.warning("migration_plan_policy_unavailable")
+    if settings.evidence_trusted_keys_file is not None:
+        try:
+            app.state.evidence_trusted_keys = load_trusted_keys(
+                settings.evidence_trusted_keys_file
+            )
+        except (OSError, ValueError):
+            logger.warning("evidence_trusted_keys_unavailable")
+            app.state.evidence_trusted_keys = TrustedKeyRegistry(())
+    else:
+        app.state.evidence_trusted_keys = default_trusted_key_registry()
+    app.state.evidence_kms_signer = (
+        KmsEvidenceSigner(settings.kms) if settings.kms is not None else None
+    )
     app.include_router(health_router)
     app.include_router(auth_router, responses=problem_contract(401, 403, 404, 409, 422, 429))
     app.include_router(assets_router, responses=problem_contract(401, 403, 404, 409, 422))
@@ -112,6 +132,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(
         remediations_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 500, 503)
+    )
+    app.include_router(
+        evidence_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 500, 503)
     )
 
     @app.middleware("http")

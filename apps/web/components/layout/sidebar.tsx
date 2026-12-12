@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, Boxes, ClipboardCheck, ClipboardList, FileText, LayoutDashboard, LockKeyhole, LogIn, Network, ScanLine, Settings, ShieldCheck, TriangleAlert } from "lucide-react";
+import { BookOpen, Boxes, ClipboardCheck, ClipboardList, FileCheck2, FileText, LayoutDashboard, LockKeyhole, LogIn, Network, ScanLine, Settings, ShieldCheck, TriangleAlert } from "lucide-react";
 
 const groups = [
   { label: "Workspace", items: [
@@ -16,6 +16,7 @@ const groups = [
   ] },
   { label: "Governance", items: [
     { label: "Approvals", icon: ClipboardCheck },
+    { label: "Signed evidence", icon: FileCheck2 },
   ] },
 ];
 
@@ -37,6 +38,7 @@ export function SidebarNav({ activeRoute, authenticated = false, scansAvailable 
                 : label === "Findings" && scansAvailable ? "/findings"
                 : label === "Migration Copilot" && scansAvailable ? "/copilot"
                 : label === "Approvals" && scansAvailable ? "/approvals"
+                : label === "Signed evidence" && scansAvailable ? "/evidence"
                 : label === "CBOM explorer" && scansAvailable ? "/cbom" : undefined);
               return (
               <li key={label}>
