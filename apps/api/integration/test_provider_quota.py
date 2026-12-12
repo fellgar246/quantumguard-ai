@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
+from app.access import context_value
 from app.integrations.provider_contract import (
     InvocationEstimate,
     MeteredUsage,
@@ -395,13 +396,34 @@ class ProviderQuotaTests(ScanPersistenceTestCase):
             self.assertFalse(session.scalar(SETTLE, counts | {"cost": 0}))
             self.assertFalse(session.scalar(SETTLE, counts | {"ticket": uuid4()}))
         self.assertEqual(self.rows()[0]["estimated_cost_microusd"], 3)
+        # The runtime role reads the ledger and policies only for the active
+        # organization (0028_audit_and_usage_reads) and can never write them.
+        visible = """
+            SELECT (SELECT count(*) FROM quantumguard.provider_quota_policies),
+                   (SELECT count(*) FROM quantumguard.provider_quota_policies
+                    WHERE organization_id IS NULL),
+                   (SELECT count(*) FROM quantumguard.provider_invocations)
+        """
+        for scope, expected in (
+            (None, (0, 0, 0)),
+            (org, (1, 0, 1)),
+            (self.beta.organization_id, (0, 0, 0)),
+        ):
+            with self.subTest(scope=scope), self.runtime.transaction() as session:
+                if scope is not None:
+                    context_value(session, "organization", scope)
+                self.assertEqual(tuple(session.execute(text(visible)).one()), expected)
         for statement in (
-            "SELECT * FROM quantumguard.provider_quota_policies",
-            "SELECT * FROM quantumguard.provider_invocations",
+            "UPDATE quantumguard.provider_quota_policies SET daily_calls = 99",
+            "DELETE FROM quantumguard.provider_quota_policies",
+            "UPDATE quantumguard.provider_invocations SET estimated_cost_microusd = 0",
+            "DELETE FROM quantumguard.provider_invocations",
         ):
             with (
+                self.subTest(statement=statement),
                 self.assertRaises(DBAPIError) as denied,
                 self.runtime.transaction() as session,
             ):
+                context_value(session, "organization", org)
                 session.execute(text(statement))
             self.assertEqual(getattr(denied.exception.orig, "sqlstate", None), "42501")
