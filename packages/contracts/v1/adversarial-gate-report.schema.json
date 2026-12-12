@@ -1,0 +1,182 @@
+{
+  "$defs": {
+    "AdversarialCaseOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "boundary": {
+          "title": "Boundary",
+          "type": "string"
+        },
+        "control_id": {
+          "enum": [
+            "SEC-001",
+            "SEC-002",
+            "SEC-003",
+            "SEC-004",
+            "SEC-005",
+            "SEC-006",
+            "SEC-007",
+            "SEC-008",
+            "SEC-009",
+            "SEC-010",
+            "SEC-011",
+            "SEC-012",
+            "SEC-013",
+            "SEC-014"
+          ],
+          "title": "Control Id",
+          "type": "string"
+        },
+        "critical_gate": {
+          "title": "Critical Gate",
+          "type": "boolean"
+        },
+        "expected_code": {
+          "title": "Expected Code",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "observed_code": {
+          "title": "Observed Code",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "sanitized_reason": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Sanitized Reason",
+          "type": "string"
+        },
+        "scope": {
+          "title": "Scope",
+          "type": "string"
+        },
+        "stride": {
+          "enum": [
+            "spoofing",
+            "tampering",
+            "repudiation",
+            "information_disclosure",
+            "denial_of_service",
+            "elevation_of_privilege"
+          ],
+          "title": "Stride",
+          "type": "string"
+        },
+        "unexpected_effect": {
+          "title": "Unexpected Effect",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "control_id",
+        "stride",
+        "boundary",
+        "scope",
+        "critical_gate",
+        "passed",
+        "unexpected_effect",
+        "expected_code",
+        "observed_code",
+        "sanitized_reason"
+      ],
+      "title": "AdversarialCaseOutcome",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "blocked_as_expected": {
+      "title": "Blocked As Expected",
+      "type": "integer"
+    },
+    "controls_covered": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Controls Covered",
+      "type": "array"
+    },
+    "critical_failures": {
+      "title": "Critical Failures",
+      "type": "integer"
+    },
+    "failed_cases": {
+      "title": "Failed Cases",
+      "type": "integer"
+    },
+    "missing_controls": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Controls",
+      "type": "array"
+    },
+    "release_gate": {
+      "enum": [
+        "passed",
+        "blocked"
+      ],
+      "title": "Release Gate",
+      "type": "string"
+    },
+    "report_profile": {
+      "const": "quantumguard.adversarial-gate-report.v1",
+      "default": "quantumguard.adversarial-gate-report.v1",
+      "title": "Report Profile",
+      "type": "string"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/AdversarialCaseOutcome"
+      },
+      "title": "Results",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "suite_id": {
+      "title": "Suite Id",
+      "type": "string"
+    },
+    "suite_version": {
+      "title": "Suite Version",
+      "type": "string"
+    },
+    "total_cases": {
+      "title": "Total Cases",
+      "type": "integer"
+    },
+    "unexpected_effects": {
+      "title": "Unexpected Effects",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "suite_id",
+    "suite_version",
+    "release_gate",
+    "controls_covered",
+    "missing_controls",
+    "total_cases",
+    "blocked_as_expected",
+    "failed_cases",
+    "critical_failures",
+    "unexpected_effects",
+    "results"
+  ],
+  "title": "AdversarialGateReport",
+  "type": "object"
+}

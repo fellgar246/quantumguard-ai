@@ -8,7 +8,7 @@ export LAB_PLATFORM
 .PHONY: agent-contract-verify agent-checkpoint-verify migration-plan-verify migration-plan-persistence-verify migration-plan-api-verify copilot-console-verify
 .PHONY: approval-verify approval-persistence-verify approval-console-verify
 .PHONY: remediation-verify remediation-persistence-verify remediation-dispatch-verify remediation-console-verify
-.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify eval-verify eval-persistence-verify evidence-console-verify
+.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify eval-verify eval-persistence-verify adversarial-verify evidence-console-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -52,6 +52,7 @@ help:
 		'evidence-persistence-verify  Check signed evidence storage, signing and verification in disposable PostgreSQL' \
 		'eval-verify        Validate the B25 evaluation corpus, split policy and offline baseline cases' \
 		'eval-persistence-verify  Check evaluation run storage and read-only API in disposable PostgreSQL' \
+		'adversarial-verify  Run B26 SEC-001..SEC-014 adversarial safety gates offline' \
 		'evidence-console-verify   Check evidence signing and verification in Playwright and disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
@@ -165,6 +166,7 @@ contracts:
 	$(RUN) -T api-tools python -m app.evidence trusted-key-schema | diff - packages/contracts/v1/trusted-key.schema.json
 	$(RUN) -T api-tools python -m app.evaluations schema | diff - packages/contracts/v1/evaluation-corpus.schema.json
 	$(RUN) -T api-tools python -m app.evaluations report-schema | diff - packages/contracts/v1/evaluation-report.schema.json
+	$(RUN) -T api-tools python -m app.evaluations adversarial-schema | diff - packages/contracts/v1/adversarial-gate-report.schema.json
 
 migration-plan-verify:
 	$(RUN) -T api-tools python -m unittest discover -s tests -p 'test_migration_plan_*.py'
@@ -244,6 +246,10 @@ evidence-cloud-verify:
 eval-verify:
 	$(RUN) -T api-tools python -m app.evaluations run /evaluations/datasets/baseline.v1.json
 	$(RUN) -T api-tools python -m unittest discover -s tests -p 'test_evaluation_*.py'
+
+adversarial-verify:
+	$(RUN) -T api-tools python -m app.evaluations adversarial /evaluations/adversarial/controls.v1.json
+	$(RUN) -T api-tools python -m unittest discover -s tests -p test_adversarial_safety.py
 
 eval-persistence-verify:
 	@set -eu; project=qg-eval-db-$$$$; \

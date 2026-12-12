@@ -151,3 +151,25 @@ export function compareEvaluationRuns(
     regressed: failedDelta > 0 || criticalDelta > 0,
   };
 }
+
+const forbiddenGateMarkers = [
+  "qg-untrusted-fixture",
+  "private_key",
+  "secret_key",
+  "aws_secret_access_key",
+  "-----begin",
+];
+
+/**
+ * Ensure gate denial reasons rendered in the console never display raw
+ * injection directives, secrets or control characters (AC-B26-02).
+ */
+export function sanitizeGateDetail(detail: string): string {
+  const cleaned = detail.replace(/[\x00-\x1f\x7f]/g, " ").trim().slice(0, 240);
+  const lowered = cleaned.toLowerCase();
+  if (forbiddenGateMarkers.some((marker) => lowered.includes(marker))) {
+    return "Sanitized denial reason (unsafe content redacted).";
+  }
+  return cleaned || "Blocked by safety gate.";
+}
+

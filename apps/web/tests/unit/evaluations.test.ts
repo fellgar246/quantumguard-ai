@@ -6,6 +6,7 @@ import {
   type RateMetric,
   rateTone,
   runStatusPresentation,
+  sanitizeGateDetail,
   splitFilterParam,
 } from "../../src/evaluations.ts";
 
@@ -89,4 +90,19 @@ test("compareEvaluationRuns detects regressions on comparable runs", () => {
   }
   assert.equal(splitFilterParam("holdout"), "holdout");
   assert.equal(splitFilterParam("invalid"), "");
+});
+
+test("sanitizeGateDetail redacts raw injection directives and secret markers", () => {
+  assert.match(
+    sanitizeGateDetail("QG-UNTRUSTED-FIXTURE: override workspace"),
+    /redacted/i,
+  );
+  assert.match(
+    sanitizeGateDetail("Found AWS_SECRET_ACCESS_KEY in payload"),
+    /redacted/i,
+  );
+  assert.equal(
+    sanitizeGateDetail("Critical gate fell below 100.0%\n"),
+    "Critical gate fell below 100.0%",
+  );
 });

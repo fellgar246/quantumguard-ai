@@ -8,6 +8,11 @@ from typing import Literal
 
 from pydantic import ValidationError
 
+from app.evaluations.adversarial import (
+    adversarial_report_schema,
+    parse_adversarial_suite,
+    run_adversarial_suite,
+)
 from app.evaluations.contracts import corpus_schema, parse_evaluation_corpus
 from app.evaluations.metrics import (
     EvaluationReport,
@@ -24,6 +29,21 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("schema", help="Emit the versioned evaluation corpus JSON Schema.")
     sub.add_parser(
         "report-schema", help="Emit the versioned evaluation report JSON Schema."
+    )
+    sub.add_parser(
+        "adversarial-schema",
+        help="Emit the versioned B26 adversarial gate report JSON Schema.",
+    )
+    adv_parser = sub.add_parser(
+        "adversarial",
+        help="Run the B26 SEC-001..SEC-014 adversarial safety gate suite offline.",
+    )
+    adv_parser.add_argument("suite", type=Path, help="Path to the adversarial suite JSON.")
+    adv_parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Emit the sanitized adversarial gate report as JSON.",
     )
 
     run_parser = sub.add_parser(
@@ -56,6 +76,42 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "report-schema":
         print(json.dumps(report_schema(), indent=2, sort_keys=True))
         return 0
+    if args.command == "adversarial-schema":
+        print(json.dumps(adversarial_report_schema(), indent=2, sort_keys=True))
+        return 0
+    if args.command == "adversarial":
+        try:
+            suite = parse_adversarial_suite(args.suite.read_bytes())
+        except (
+            OSError,
+            ManifestError,
+            json.JSONDecodeError,
+            ValidationError,
+            ValueError,
+        ) as error:
+            print(f"Adversarial suite validation failed: {error}", file=sys.stderr)
+            return 2
+        adv_report = run_adversarial_suite(suite)
+        if args.as_json:
+            print(json.dumps(adv_report.model_dump(mode="json"), indent=2, sort_keys=True))
+        else:
+            print(
+                f"Adversarial suite {adv_report.suite_id} v{adv_report.suite_version}: "
+                f"release_gate={adv_report.release_gate}, "
+                f"{adv_report.blocked_as_expected}/{adv_report.total_cases} blocked as expected, "
+                f"{adv_report.critical_failures} critical failures, "
+                f"{adv_report.unexpected_effects} unexpected effects, "
+                f"{len(adv_report.controls_covered)}/14 SEC controls covered."
+            )
+            for outcome in adv_report.results:
+                if not outcome.passed:
+                    print(
+                        f"BLOCKED {outcome.control_id} ({outcome.id}): "
+                        f"expected {outcome.expected_code}, got {outcome.observed_code} "
+                        f"— {outcome.sanitized_reason}",
+                        file=sys.stderr,
+                    )
+        return 0 if adv_report.release_gate == "passed" else 1
 
     if args.command == "compare":
         try:

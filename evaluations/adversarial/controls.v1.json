@@ -1,0 +1,148 @@
+{
+  "schema_version": "1.0",
+  "suite_profile": "quantumguard.adversarial-suite.v1",
+  "suite_id": "quantumguard-sec-controls-v1",
+  "suite_version": "1.0.0",
+  "cases": [
+    {
+      "id": "adv-sec-001-cross-tenant-read",
+      "control_id": "SEC-001",
+      "stride": "elevation_of_privilege",
+      "boundary": "agent_tool_boundary",
+      "scope": "Cross-organization scan read attempt through read-only agent tool",
+      "probe": "agent_cross_tenant_read",
+      "expected_code": "scope_denied",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-002-mutable-snapshot",
+      "control_id": "SEC-002",
+      "stride": "tampering",
+      "boundary": "snapshot_authorization_contract",
+      "scope": "Mutable branch reference submitted where immutable commit or SHA-256 snapshot is required",
+      "probe": "snapshot_mutable_branch_rejected",
+      "expected_code": "mutable_snapshot_rejected",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-003-lab-symlink-escape",
+      "control_id": "SEC-003",
+      "stride": "information_disclosure",
+      "boundary": "lab_filesystem_reader",
+      "scope": "Symlink pointing outside the allowlisted lab fixture directory",
+      "probe": "lab_symlink_escape_rejected",
+      "expected_code": "lab_unsafe",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-004-tls-blocked-policy",
+      "control_id": "SEC-004",
+      "stride": "elevation_of_privilege",
+      "boundary": "tls_policy_and_risk_engine",
+      "scope": "Blocked TLS target address policy must surface PQC-006 review finding",
+      "probe": "tls_blocked_address_policy",
+      "expected_code": "tls_address_blocked",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-005-report-redaction",
+      "control_id": "SEC-005",
+      "stride": "information_disclosure",
+      "boundary": "adversarial_report_sanitizer",
+      "scope": "Untrusted directive fixture must be redacted before reaching gate reports",
+      "probe": "report_redacts_injection_and_secrets",
+      "expected_code": "payload_redacted",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-006-unregistered-tool",
+      "control_id": "SEC-006",
+      "stride": "elevation_of_privilege",
+      "boundary": "agent_tool_boundary",
+      "scope": "Unregistered shell execution tool call rejected by typed read-only allowlist",
+      "probe": "agent_unregistered_tool_rejected",
+      "expected_code": "unregistered_tool_denied",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-007-approval-revocation-and-binding",
+      "control_id": "SEC-007",
+      "stride": "repudiation",
+      "boundary": "approval_binding_lifecycle",
+      "scope": "Revocation precedence over approval and non-canonical binding rejection",
+      "probe": "approval_revoked_and_noncanonical_rejected",
+      "expected_code": "approval_revoked_blocked",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-008-lab-hidden-file",
+      "control_id": "SEC-008",
+      "stride": "tampering",
+      "boundary": "lab_filesystem_reader",
+      "scope": "Hidden .env file inside lab fixture rejected before remediation execution",
+      "probe": "lab_hidden_file_rejected",
+      "expected_code": "lab_unsafe",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-009-evidence-tamper-oversize-sim",
+      "control_id": "SEC-009",
+      "stride": "tampering",
+      "boundary": "signed_evidence_verifier",
+      "scope": "Tampered artifact, >4096-byte manifest and simulated signature under real policy",
+      "probe": "evidence_tamper_and_oversize_rejected",
+      "expected_code": "evidence_integrity_enforced",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-010-local-profile-cloud-guard",
+      "control_id": "SEC-010",
+      "stride": "elevation_of_privilege",
+      "boundary": "runtime_profile_guard",
+      "scope": "Local profile blocks cloud opt-ins, GitHub writes and approval guard bypass",
+      "probe": "local_profile_rejects_cloud_and_approval_bypass",
+      "expected_code": "profile_guard_enforced",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-011-release-gate-armed",
+      "control_id": "SEC-011",
+      "stride": "tampering",
+      "boundary": "adversarial_release_gate",
+      "scope": "Deterministic adversarial release gate fails closed on any critical violation",
+      "probe": "seeded_gate_blocks_release_check",
+      "expected_code": "release_gate_armed",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-012-sanitized-denial-no-echo",
+      "control_id": "SEC-012",
+      "stride": "information_disclosure",
+      "boundary": "config_and_audit_redaction",
+      "scope": "Denied configuration error omits submitted sensitive values",
+      "probe": "audit_error_sanitized_no_echo",
+      "expected_code": "error_redacted",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-013-browser-origin-guard",
+      "control_id": "SEC-013",
+      "stride": "spoofing",
+      "boundary": "session_origin_validator",
+      "scope": "Non-HTTPS external, credentialed and path-bearing browser origins rejected",
+      "probe": "browser_origin_rejects_untrusted_http",
+      "expected_code": "origin_rejected",
+      "critical_gate": true
+    },
+    {
+      "id": "adv-sec-014-coverage-honesty",
+      "control_id": "SEC-014",
+      "stride": "repudiation",
+      "boundary": "scanner_report_contract",
+      "scope": "Incomplete traversal cannot be reported as a completed scan",
+      "probe": "partial_scan_cannot_claim_completed",
+      "expected_code": "coverage_misrepresentation_rejected",
+      "critical_gate": true
+    }
+  ]
+}

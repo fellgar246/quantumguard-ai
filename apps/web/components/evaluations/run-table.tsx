@@ -9,6 +9,7 @@ import {
   providerModeLabels,
   type ProviderModeFilter,
   runStatusPresentation,
+  sanitizeGateDetail,
   type SplitFilter,
 } from "../../src/evaluations";
 import { utcLabel } from "../../src/scans";
@@ -235,8 +236,53 @@ export function EvaluationRunTable({ initialSplit }: { initialSplit: SplitFilter
       </Card>
 
       {detail ? (
-        <Card className="registry-card">
-          <h2>Per-language scanner breakdown</h2>
+        <>
+          <Card className="registry-card" aria-labelledby="safety-gates-heading">
+            <h2 id="safety-gates-heading">Safety &amp; quality gate outcomes</h2>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Gate</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Measured</th>
+                    <th scope="col">Threshold</th>
+                    <th scope="col">Sanitized detail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detail.report.gates.map((gate) => (
+                    <tr key={gate.gate_id}>
+                      <td><code>{gate.gate_id}</code></td>
+                      <td>
+                        <Badge
+                          className={
+                            gate.status === "passed"
+                              ? "tone-success"
+                              : gate.status === "failed"
+                                ? "tone-critical"
+                                : "tone-unknown"
+                          }
+                        >
+                          {gate.status === "passed"
+                            ? "Passed"
+                            : gate.status === "failed"
+                              ? "Failed gate"
+                              : "N/A"}
+                        </Badge>
+                      </td>
+                      <td>{gate.measured}</td>
+                      <td>{gate.threshold}</td>
+                      <td>{sanitizeGateDetail(gate.detail)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <Card className="registry-card">
+            <h2>Per-language scanner breakdown</h2>
           <p className="muted">{detail.report.target_note}</p>
           <p className="muted">
             Partial coverage cases: {detail.report.scanner_metrics.partial_cases}
@@ -270,7 +316,8 @@ export function EvaluationRunTable({ initialSplit }: { initialSplit: SplitFilter
               </tbody>
             </table>
           </div>
-        </Card>
+          </Card>
+        </>
       ) : null}
     </div>
   );
