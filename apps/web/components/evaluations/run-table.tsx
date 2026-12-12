@@ -149,8 +149,8 @@ export function EvaluationRunTable({ initialSplit }: { initialSplit: SplitFilter
           </p>
         ) : (
           <>
-            <div className="table-wrap">
-              <table>
+            <div className="table-scroll" role="region" aria-label="Evaluation runs table" tabIndex={0}>
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th scope="col">Compare</th>
@@ -239,8 +239,8 @@ export function EvaluationRunTable({ initialSplit }: { initialSplit: SplitFilter
         <>
           <Card className="registry-card" aria-labelledby="safety-gates-heading">
             <h2 id="safety-gates-heading">Safety &amp; quality gate outcomes</h2>
-            <div className="table-wrap">
-              <table>
+            <div className="table-scroll" role="region" aria-label="Safety and quality gates table" tabIndex={0}>
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th scope="col">Gate</th>
@@ -288,8 +288,8 @@ export function EvaluationRunTable({ initialSplit }: { initialSplit: SplitFilter
             Partial coverage cases: {detail.report.scanner_metrics.partial_cases}
             {" · "}Unsupported cases: {detail.report.scanner_metrics.unsupported_cases}
           </p>
-          <div className="table-wrap">
-            <table>
+          <div className="table-scroll" role="region" aria-label="Per-language scanner breakdown table" tabIndex={0}>
+            <table className="data-table">
               <thead>
                 <tr>
                   <th scope="col">Language</th>

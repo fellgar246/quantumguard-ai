@@ -8,7 +8,7 @@ export LAB_PLATFORM
 .PHONY: agent-contract-verify agent-checkpoint-verify migration-plan-verify migration-plan-persistence-verify migration-plan-api-verify copilot-console-verify
 .PHONY: approval-verify approval-persistence-verify approval-console-verify
 .PHONY: remediation-verify remediation-persistence-verify remediation-dispatch-verify remediation-console-verify
-.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify eval-verify eval-persistence-verify adversarial-verify observability-verify infra-verify release-verify evidence-console-verify
+.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify eval-verify eval-persistence-verify adversarial-verify observability-verify infra-verify release-verify evidence-console-verify governance-console-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -284,6 +284,10 @@ evidence-console-verify: web-image
 	QG_CONSOLE_FIXTURE_MODULE=integration.evidence_console_fixture \
 	QG_CONSOLE_POLICY_FILE=tests/fixtures/remediations/lab-policy.v1.json \
 	bash scripts/verify-copilot-console.sh evidence.spec.ts
+
+governance-console-verify: web-image
+	QG_CONSOLE_FIXTURE_MODULE=integration.governance_console_fixture \
+	bash scripts/verify-copilot-console.sh governance.spec.ts
 
 agent-contract-verify:
 	$(RUN) -T api-tools python -m unittest discover -s tests -p test_agent_boundary.py

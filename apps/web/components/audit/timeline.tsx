@@ -99,8 +99,8 @@ export function AuditEventTimeline({
         ) : (
           <>
             <p className="muted">Audit retention: {page.audit_retention_days} days (append-only UTC).</p>
-            <div className="table-wrap">
-              <table>
+            <div className="table-scroll" role="region" aria-label="Audit events table" tabIndex={0}>
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th scope="col">UTC timestamp</th>

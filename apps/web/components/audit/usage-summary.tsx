@@ -58,8 +58,8 @@ export function UsageSummary({ refreshTick }: { refreshTick: number }) {
           {summary.buckets.length === 0 ? (
             <p className="empty-state">No provider invocations recorded in the current UTC month.</p>
           ) : (
-            <div className="table-wrap">
-              <table>
+            <div className="table-scroll" role="region" aria-label="Provider usage summary table" tabIndex={0}>
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th scope="col">Provider</th>
