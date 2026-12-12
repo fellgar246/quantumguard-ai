@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars (do not commit) for an operator-approved cloud-dev plan.
+aws_region             = "us-east-1"
+environment            = "cloud-dev"
+expiration_date        = "2026-12-31"
+evidence_bucket_name   = "quantumguard-evidence-000000000000-us-east-1"
+evidence_prefix        = "evidence"
+admin_principal_arn    = "arn:aws:iam::000000000000:role/quantumguard-kms-admin"
+operator_principal_arn = "arn:aws:iam::000000000000:role/quantumguard-operator"
+enable_bedrock         = false
+enable_sqs             = false
+monthly_budget_usd     = 10
+alert_emails           = ["operator@example.com"]
+log_retention_days     = 14

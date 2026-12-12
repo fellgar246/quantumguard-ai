@@ -11,3 +11,12 @@
 __pycache__/
 .mypy_cache/
 .ruff_cache/
+
+# Terraform state, caches, plans and local variable files
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.hcl
+*.tfplan

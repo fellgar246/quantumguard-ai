@@ -28,7 +28,7 @@ jobs:
       - name: Fetch pinned dependencies
         run: make bootstrap
       - name: Check source and run tests
-        run: make lint typecheck test contracts scanner-verify evidence-verify evidence-cloud-verify eval-verify adversarial-verify
+        run: make lint typecheck test contracts scanner-verify evidence-verify evidence-cloud-verify eval-verify adversarial-verify infra-verify
       - name: Verify the synthetic TLS lab
         env:
           LAB_PLATFORM: linux/${{ matrix.arch }}

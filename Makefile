@@ -8,7 +8,7 @@ export LAB_PLATFORM
 .PHONY: agent-contract-verify agent-checkpoint-verify migration-plan-verify migration-plan-persistence-verify migration-plan-api-verify copilot-console-verify
 .PHONY: approval-verify approval-persistence-verify approval-console-verify
 .PHONY: remediation-verify remediation-persistence-verify remediation-dispatch-verify remediation-console-verify
-.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify eval-verify eval-persistence-verify adversarial-verify observability-verify evidence-console-verify
+.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify eval-verify eval-persistence-verify adversarial-verify observability-verify infra-verify evidence-console-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -259,6 +259,10 @@ observability-verify:
 	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
 	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never api-db-test \
 		python -m unittest integration.test_audit_and_usage_api integration.test_postgresql
+
+infra-verify:
+	$(RUN) -T --volume "$(CURDIR):/repo:ro" -e QG_REPO_ROOT=/repo api-tools python /repo/scripts/verify-infra-policy.py --repo-root /repo
+	$(RUN) -T --volume "$(CURDIR):/repo:ro" -e QG_REPO_ROOT=/repo api-tools python -m unittest discover -s tests -p test_infra_policy.py
 
 eval-persistence-verify:
 	@set -eu; project=qg-eval-db-$$$$; \
