@@ -163,3 +163,31 @@ docker compose run --rm --no-deps scan-retention "$ORG_ID" --cbom
 ```
 
 The artifact deadline defaults to 30 days and is fixed at first publication. A zero-day policy disables new version storage. `--cbom` purges expired content and then removes expiry markers whose replay-protection windows have ended. The scan evidence and audit purge commands have their own deadlines and targets.
+
+## Signed evidence, evaluations, safety gates and observability
+
+All governance, evaluation, safety, observability and IaC policy checks run locally without AWS credentials or external network access:
+
+```sh
+make release-verify
+```
+
+Individual verification targets:
+
+- **Signed evidence (B24):** `make evidence-verify`, `make evidence-cloud-verify` (Stubber tests for opt-in AWS KMS `ML_DSA_65` / S3), and `make evidence-persistence-verify`. Console routes: `/evidence` and `/evidence/[id]` (simulated signatures are explicitly labeled `Simulated` and rejected when real verification is required).
+- **Evaluation harness (B25):** `make eval-verify` (deterministic corpus split, TP/FP/FN/TN precision/recall by language, `N/A` zero-denominator handling, comparability checks and seeded regression failures) and `make eval-persistence-verify`. Console route: `/evaluations`.
+- **Adversarial safety gates (B26):** `make adversarial-verify` runs negative probes for `SEC-001` through `SEC-014` and fails closed on any critical regression.
+- **Observability, audit & usage (B27):** `make observability-verify` validates sanitized JSON telemetry, tenant-scoped read-only RLS on `audit_events`, `provider_invocations` and `provider_quota_policies`, and `GET /api/v1/audit-events` + `GET /api/v1/usage-summary`. Console route: `/audit`.
+- **Optional AWS Terraform (B28):** `make infra-verify` validates pinned Terraform modules under `infra/terraform/`, private encrypted S3, least-privilege IAM/OIDC, `ML_DSA_65` KMS key policy, budget thresholds, absence of always-on compute/network/database stacks, and rejection of noncompliant fixtures. See [AWS deployment and teardown runbook](docs/aws-deployment-runbook.md) and [Release checklist](docs/release-checklist.md).
+
+## Verification status and known limitations
+
+| Capability | Status | Scope and limitations |
+|---|---|---|
+| Local scanner, CycloneDX 1.7 CBOM, CBOM diff, risk engine & readiness | `verified_local` | Real static scanner and PostgreSQL RLS on synthetic fixtures; unsupported constructs and parse errors are reported explicitly (`partial` / `unknown`). |
+| Hybrid TLS laboratory (`X25519` & `X25519MLKEM768`) | `verified_local` | Loopback-only OpenSSL 3.5.10 + Go 1.26.11 lab; no external network scanning by default. |
+| Copilot LangGraph workflow, plan validation, human approval & lab remediation | `verified_local` | Uses deterministic local mock provider and local `labs/legacy-python-app` patch/reassessment; live GitHub App draft PRs remain disabled (`GITHUB_WRITE_ENABLED=false`). |
+| Signed evidence manifests & console verification | `verified_local` | Canonical v1 manifest, simulated signer, PostgreSQL persistence, KMS/S3 Stubber adapters and Playwright console checks verified locally; live AWS KMS `ML_DSA_65` signing is not yet verified live. |
+| Evaluation harness, adversarial safety gates (`SEC-001`..`SEC-014`), audit/usage API & CI gates | `verified_local` | Offline baseline corpus (17 cases, 6 groups) and 14 negative security probes verified locally; corpus expansion toward 100–150 scenarios is tracked for future iterations. |
+| Optional AWS Bedrock, KMS `ML_DSA_65`, S3 & Terraform `cloud-dev` apply/teardown | `not_verified_live` | Requires explicit operator account, region, budget and approval; `AWS_ENABLED=false` by default (zero local cloud spend). |
+| Manual screen-reader pass (VoiceOver / NVDA) | `not_verified_live` | Automated Playwright accessibility and keyboard checks run in CI; manual assistive-technology verification remains a documented follow-up. |
