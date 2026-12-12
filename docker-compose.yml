@@ -54,6 +54,7 @@ services:
       - ./apps/api:/workspace:ro
       - ./packages/risk-rules:/risk-rules:ro
       - ./labs:/labs:ro
+      - ./evaluations:/evaluations:ro
     network_mode: none
     environment: *api-environment
     command: ["python", "-m", "unittest", "discover", "-s", "tests"]
@@ -156,6 +157,7 @@ services:
       - ./apps/api:/workspace:ro
       - ./packages/risk-rules:/risk-rules:ro
       - ./labs:/labs:ro
+      - ./evaluations:/evaluations:ro
     environment:
       <<: *api-environment
       QG_REMEDIATION_LAB_ROOT: /labs

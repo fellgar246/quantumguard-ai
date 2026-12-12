@@ -25,7 +25,8 @@ COMPATIBILITY_REVISION = "0022_library_compatibility"
 PLAN_REVISION = "0023_migration_plans"
 APPROVAL_REVISION = "0024_plan_approvals"
 REMEDIATION_REVISION = "0025_lab_remediations"
-HEAD_REVISION = "0026_signed_evidence"
+EVIDENCE_REVISION = "0026_signed_evidence"
+HEAD_REVISION = "0027_evaluation_runs"
 
 
 class PostgreSQLTests(TestCase):
@@ -74,6 +75,7 @@ class PostgreSQLTests(TestCase):
             "signed_artifacts",
             "signed_artifact_payloads",
             "artifact_signatures",
+            "evaluation_runs",
         ):
             self.assertIsNotNone(self.scalar(f"SELECT to_regclass('quantumguard.{table}')"))
 
@@ -101,6 +103,10 @@ class PostgreSQLTests(TestCase):
             SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'quantumguard'
                 AND table_name = 'risk_assessments' AND column_name = 'readiness_measurement')
         """))
+        command.downgrade(self.config, EVIDENCE_REVISION)
+        self.assertEqual(self.current_revision(), EVIDENCE_REVISION)
+        self.assertIsNone(self.scalar("SELECT to_regclass('quantumguard.evaluation_runs')"))
+        self.assertIsNotNone(self.scalar("SELECT to_regclass('quantumguard.signed_artifacts')"))
         command.downgrade(self.config, REMEDIATION_REVISION)
         self.assertEqual(self.current_revision(), REMEDIATION_REVISION)
         for table in ("signed_artifacts", "signed_artifact_payloads", "artifact_signatures"):

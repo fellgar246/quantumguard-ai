@@ -8,7 +8,7 @@ export LAB_PLATFORM
 .PHONY: agent-contract-verify agent-checkpoint-verify migration-plan-verify migration-plan-persistence-verify migration-plan-api-verify copilot-console-verify
 .PHONY: approval-verify approval-persistence-verify approval-console-verify
 .PHONY: remediation-verify remediation-persistence-verify remediation-dispatch-verify remediation-console-verify
-.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify evidence-console-verify
+.PHONY: evidence-verify evidence-cloud-verify evidence-persistence-verify eval-verify eval-persistence-verify evidence-console-verify
 
 help:
 	@printf '%s\n' 'bootstrap          Fetch pinned images, dependencies and security data' \
@@ -50,6 +50,8 @@ help:
 		'evidence-verify    Check signed evidence manifests, key trust and simulated verification offline' \
 		'evidence-cloud-verify  Check guarded KMS ML-DSA-65 and private S3 adapters with botocore stubs offline' \
 		'evidence-persistence-verify  Check signed evidence storage, signing and verification in disposable PostgreSQL' \
+		'eval-verify        Validate the B25 evaluation corpus, split policy and offline baseline cases' \
+		'eval-persistence-verify  Check evaluation run storage and read-only API in disposable PostgreSQL' \
 		'evidence-console-verify   Check evidence signing and verification in Playwright and disposable PostgreSQL' \
 		'smoke              Check the running web console, API and migrated database' \
 		'contracts          Verify the checked-in OpenAPI contract' \
@@ -161,6 +163,8 @@ contracts:
 	$(RUN) -T api-tools python -m app.evidence manifest-schema | diff - packages/contracts/v1/evidence-manifest.schema.json
 	$(RUN) -T api-tools python -m app.evidence signature-schema | diff - packages/contracts/v1/detached-signature.schema.json
 	$(RUN) -T api-tools python -m app.evidence trusted-key-schema | diff - packages/contracts/v1/trusted-key.schema.json
+	$(RUN) -T api-tools python -m app.evaluations schema | diff - packages/contracts/v1/evaluation-corpus.schema.json
+	$(RUN) -T api-tools python -m app.evaluations report-schema | diff - packages/contracts/v1/evaluation-report.schema.json
 
 migration-plan-verify:
 	$(RUN) -T api-tools python -m unittest discover -s tests -p 'test_migration_plan_*.py'
@@ -236,6 +240,17 @@ evidence-verify:
 
 evidence-cloud-verify:
 	$(RUN) -T api-tools python -m unittest discover -s tests -p test_kms_s3_evidence.py
+
+eval-verify:
+	$(RUN) -T api-tools python -m app.evaluations run /evaluations/datasets/baseline.v1.json
+	$(RUN) -T api-tools python -m unittest discover -s tests -p 'test_evaluation_*.py'
+
+eval-persistence-verify:
+	@set -eu; project=qg-eval-db-$$$$; \
+	trap '$(COMPOSE) -p "$$project" --profile integration down --timeout 5' EXIT; \
+	$(COMPOSE) -p "$$project" --profile integration up --detach --wait --wait-timeout 90 --pull never db-test; \
+	$(COMPOSE) -p "$$project" --profile integration run -T --rm --no-deps --pull never api-db-test \
+		python -m unittest integration.test_evaluation_runs_store integration.test_postgresql
 
 evidence-persistence-verify:
 	@set -eu; project=qg-evidence-$$$$; \

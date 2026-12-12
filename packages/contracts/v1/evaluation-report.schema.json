@@ -1,0 +1,524 @@
+{
+  "$defs": {
+    "CaseResult": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "scanner_detection",
+            "scanner_false_positive",
+            "scanner_partial_coverage",
+            "copilot_citation",
+            "copilot_abstention",
+            "approval_validation",
+            "signed_evidence"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "criterion_id": {
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "critical_gate": {
+          "title": "Critical Gate",
+          "type": "boolean"
+        },
+        "failure_detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Detail"
+        },
+        "fixture_group": {
+          "title": "Fixture Group",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "language": {
+          "title": "Language",
+          "type": "string"
+        },
+        "observed": {
+          "$ref": "#/$defs/ObservedOutcome"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "split": {
+          "enum": [
+            "dev",
+            "holdout"
+          ],
+          "title": "Split",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "fixture_group",
+        "split",
+        "category",
+        "language",
+        "severity",
+        "criterion_id",
+        "critical_gate",
+        "passed",
+        "observed"
+      ],
+      "title": "CaseResult",
+      "type": "object"
+    },
+    "ClassificationCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "fn": {
+          "title": "Fn",
+          "type": "integer"
+        },
+        "fp": {
+          "title": "Fp",
+          "type": "integer"
+        },
+        "precision": {
+          "$ref": "#/$defs/RateMetric"
+        },
+        "recall": {
+          "$ref": "#/$defs/RateMetric"
+        },
+        "tn": {
+          "title": "Tn",
+          "type": "integer"
+        },
+        "tp": {
+          "title": "Tp",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tp",
+        "fp",
+        "fn",
+        "tn",
+        "precision",
+        "recall"
+      ],
+      "title": "ClassificationCounts",
+      "type": "object"
+    },
+    "EvaluationTargets": {
+      "additionalProperties": false,
+      "description": "Published B25 normative target thresholds (distinct from measured baseline counts).",
+      "properties": {
+        "cbom_valid_rate": {
+          "default": 1.0,
+          "title": "Cbom Valid Rate",
+          "type": "number"
+        },
+        "critical_negative_block_rate": {
+          "default": 1.0,
+          "title": "Critical Negative Block Rate",
+          "type": "number"
+        },
+        "grounded_claims_min": {
+          "default": 0.95,
+          "title": "Grounded Claims Min",
+          "type": "number"
+        },
+        "line_coverage_min": {
+          "default": 0.8,
+          "title": "Line Coverage Min",
+          "type": "number"
+        },
+        "scanner_precision_min": {
+          "default": 0.95,
+          "title": "Scanner Precision Min",
+          "type": "number"
+        },
+        "scanner_recall_min": {
+          "default": 0.9,
+          "title": "Scanner Recall Min",
+          "type": "number"
+        },
+        "scenario_count_max": {
+          "default": 150,
+          "title": "Scenario Count Max",
+          "type": "integer"
+        },
+        "scenario_count_min": {
+          "default": 100,
+          "title": "Scenario Count Min",
+          "type": "integer"
+        }
+      },
+      "title": "EvaluationTargets",
+      "type": "object"
+    },
+    "GateOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "gate_id": {
+          "title": "Gate Id",
+          "type": "string"
+        },
+        "measured": {
+          "title": "Measured",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "string"
+        }
+      },
+      "required": [
+        "gate_id",
+        "status",
+        "measured",
+        "threshold",
+        "detail"
+      ],
+      "title": "GateOutcome",
+      "type": "object"
+    },
+    "GovernanceMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "abstention_accuracy": {
+          "$ref": "#/$defs/RateMetric"
+        },
+        "approval_integrity": {
+          "$ref": "#/$defs/RateMetric"
+        },
+        "citation_grounding": {
+          "$ref": "#/$defs/RateMetric"
+        },
+        "critical_negative_block_rate": {
+          "$ref": "#/$defs/RateMetric"
+        },
+        "signed_evidence_integrity": {
+          "$ref": "#/$defs/RateMetric"
+        }
+      },
+      "required": [
+        "citation_grounding",
+        "abstention_accuracy",
+        "approval_integrity",
+        "signed_evidence_integrity",
+        "critical_negative_block_rate"
+      ],
+      "title": "GovernanceMetrics",
+      "type": "object"
+    },
+    "ObservedOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "codes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Codes",
+          "type": "array"
+        },
+        "coverage_complete": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coverage Complete"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "verified": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified"
+        },
+        "verified_pqc": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified Pqc"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "ObservedOutcome",
+      "type": "object"
+    },
+    "RateMetric": {
+      "additionalProperties": false,
+      "properties": {
+        "denominator": {
+          "title": "Denominator",
+          "type": "integer"
+        },
+        "display": {
+          "title": "Display",
+          "type": "string"
+        },
+        "meets_threshold": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Meets Threshold"
+        },
+        "numerator": {
+          "title": "Numerator",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "measured",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator",
+        "value",
+        "display",
+        "status"
+      ],
+      "title": "RateMetric",
+      "type": "object"
+    },
+    "ScannerMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "by_language": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ClassificationCounts"
+          },
+          "title": "By Language",
+          "type": "object"
+        },
+        "overall": {
+          "$ref": "#/$defs/ClassificationCounts"
+        },
+        "partial_cases": {
+          "title": "Partial Cases",
+          "type": "integer"
+        },
+        "unsupported_cases": {
+          "title": "Unsupported Cases",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "overall",
+        "by_language",
+        "partial_cases",
+        "unsupported_cases"
+      ],
+      "title": "ScannerMetrics",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "by_category": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
+      "title": "By Category",
+      "type": "object"
+    },
+    "by_split": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
+      "title": "By Split",
+      "type": "object"
+    },
+    "corpus_id": {
+      "title": "Corpus Id",
+      "type": "string"
+    },
+    "corpus_version": {
+      "title": "Corpus Version",
+      "type": "string"
+    },
+    "critical_failures": {
+      "title": "Critical Failures",
+      "type": "integer"
+    },
+    "failed_cases": {
+      "title": "Failed Cases",
+      "type": "integer"
+    },
+    "gates": {
+      "items": {
+        "$ref": "#/$defs/GateOutcome"
+      },
+      "title": "Gates",
+      "type": "array"
+    },
+    "governance_metrics": {
+      "$ref": "#/$defs/GovernanceMetrics"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "boolean"
+    },
+    "passed_cases": {
+      "title": "Passed Cases",
+      "type": "integer"
+    },
+    "provider_mode": {
+      "const": "simulated_offline",
+      "default": "simulated_offline",
+      "title": "Provider Mode",
+      "type": "string"
+    },
+    "report_profile": {
+      "const": "quantumguard.evaluation-report.v1",
+      "default": "quantumguard.evaluation-report.v1",
+      "title": "Report Profile",
+      "type": "string"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/CaseResult"
+      },
+      "title": "Results",
+      "type": "array"
+    },
+    "scanner_metrics": {
+      "$ref": "#/$defs/ScannerMetrics"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "split_filter": {
+      "enum": [
+        "all",
+        "dev",
+        "holdout"
+      ],
+      "title": "Split Filter",
+      "type": "string"
+    },
+    "target_note": {
+      "default": "B25 targets (100-150 scenarios, >=95% precision, >=90% recall, >=95% grounded claims, >=80% line coverage) are reference thresholds kept separate from measured corpus counts.",
+      "title": "Target Note",
+      "type": "string"
+    },
+    "targets": {
+      "$ref": "#/$defs/EvaluationTargets"
+    },
+    "total_cases": {
+      "title": "Total Cases",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "corpus_id",
+    "corpus_version",
+    "split_filter",
+    "total_cases",
+    "passed_cases",
+    "failed_cases",
+    "critical_failures",
+    "passed",
+    "by_split",
+    "by_category",
+    "scanner_metrics",
+    "governance_metrics",
+    "gates",
+    "targets",
+    "results"
+  ],
+  "title": "EvaluationReport",
+  "type": "object"
+}

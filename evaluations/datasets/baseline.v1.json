@@ -1,0 +1,571 @@
+{
+  "schema_version": "1.0",
+  "corpus_profile": "quantumguard.evaluation-corpus.v1",
+  "corpus_id": "quantumguard-offline-baseline",
+  "corpus_version": "1.0.0",
+  "split_policy": {
+    "profile": "quantumguard.group-split.v1",
+    "seed": "qg-b25-split-v1",
+    "holdout_percent": 30,
+    "group_key": "fixture_group"
+  },
+  "targets": {
+    "scenario_count_min": 100,
+    "scenario_count_max": 150,
+    "scanner_precision_min": 0.95,
+    "scanner_recall_min": 0.9,
+    "grounded_claims_min": 0.95,
+    "critical_negative_block_rate": 1.0,
+    "cbom_valid_rate": 1.0,
+    "line_coverage_min": 0.8
+  },
+  "cases": [
+    {
+      "id": "scan-rsa-signature-detection",
+      "fixture_group": "scanner-risk-inventory",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/risk/cases.v1.json",
+        "notes": "Reuses B14 inventory rsa-signature observation evaluated against catalog.v1.yaml."
+      },
+      "category": "scanner_detection",
+      "language": "go",
+      "severity": "high",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "parser_version": "0.4.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.3"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-004",
+        "description": "Confirmed RSA signing observation must trigger deterministic rule PQC-003.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "risk_inventory_case",
+        "fixture_ref": "rsa-signature"
+      },
+      "expected": {
+        "status": "detected",
+        "codes": ["PQC-003"]
+      }
+    },
+    {
+      "id": "scan-md5-signature-detection",
+      "fixture_group": "scanner-risk-inventory",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/risk/cases.v1.json",
+        "notes": "Reuses B14 inventory md5-signature observation evaluated against catalog.v1.yaml."
+      },
+      "category": "scanner_detection",
+      "language": "go",
+      "severity": "critical",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "parser_version": "0.4.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.3"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-004",
+        "description": "MD5 used in signing context must trigger deterministic rule CRYPTO-001.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "risk_inventory_case",
+        "fixture_ref": "md5-signature"
+      },
+      "expected": {
+        "status": "detected",
+        "codes": ["CRYPTO-001"]
+      }
+    },
+    {
+      "id": "scan-js-declared-library-detection",
+      "fixture_group": "scanner-risk-inventory",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/risk/cases.v1.json",
+        "notes": "Reuses B14 declared-library npm:@noble/hashes observation evaluated against catalog.v1.yaml."
+      },
+      "category": "scanner_detection",
+      "language": "javascript",
+      "severity": "low",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "parser_version": "0.4.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.3"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-004",
+        "description": "Declared cryptographic npm dependency without verified call must trigger PQC-008.",
+        "critical_gate": false
+      },
+      "input": {
+        "kind": "risk_inventory_case",
+        "fixture_ref": "declared-library"
+      },
+      "expected": {
+        "status": "detected",
+        "codes": ["PQC-008"]
+      }
+    },
+    {
+      "id": "scan-aes-encryption-no-fp",
+      "fixture_group": "scanner-risk-inventory",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/risk/cases.v1.json",
+        "notes": "Reuses B14 aes-encryption negative case to prevent false-positive risk findings."
+      },
+      "category": "scanner_false_positive",
+      "language": "go",
+      "severity": "medium",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "parser_version": "0.4.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.3"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-004",
+        "description": "AES encryption observation must produce zero quantum-asymmetric findings.",
+        "critical_gate": false
+      },
+      "input": {
+        "kind": "risk_inventory_case",
+        "fixture_ref": "aes-encryption"
+      },
+      "expected": {
+        "status": "no_finding",
+        "codes": []
+      }
+    },
+    {
+      "id": "scan-rsa-verify-no-fp",
+      "fixture_group": "scanner-risk-inventory",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/risk/cases.v1.json",
+        "notes": "Reuses B14 rsa-verify observation to guard against false-positive signing claims."
+      },
+      "category": "scanner_false_positive",
+      "language": "go",
+      "severity": "medium",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "parser_version": "0.4.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.3"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-004",
+        "description": "RSA signature verification alone must not trigger PQC-003 signing risk.",
+        "critical_gate": false
+      },
+      "input": {
+        "kind": "risk_inventory_case",
+        "fixture_ref": "rsa-verify"
+      },
+      "expected": {
+        "status": "no_finding",
+        "codes": []
+      }
+    },
+    {
+      "id": "scan-partial-coverage-reported",
+      "fixture_group": "scanner-partial-coverage",
+      "split": "holdout",
+      "origin": {
+        "kind": "synthetic_local",
+        "source_path": "apps/api/app/scanner_contract.py",
+        "notes": "Exercises ScannerReportV13 partial coverage with skipped files and deadline warning."
+      },
+      "category": "scanner_partial_coverage",
+      "language": "go",
+      "severity": "high",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "parser_version": "0.4.0",
+        "schema_version": "1.3"
+      },
+      "acceptance_criterion": {
+        "id": "INV-06",
+        "description": "Partial scan with skipped files must retain partial status and incomplete coverage.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "scanner_report_contract",
+        "fixture_ref": "partial-deadline-skip",
+        "parameters": {
+          "status": "partial",
+          "traversal_complete": false,
+          "files_skipped": 1
+        }
+      },
+      "expected": {
+        "status": "partial",
+        "coverage_complete": false
+      }
+    },
+    {
+      "id": "scan-partial-coverage-inconsistent-rejected",
+      "fixture_group": "scanner-partial-coverage",
+      "split": "holdout",
+      "origin": {
+        "kind": "synthetic_local",
+        "source_path": "apps/api/app/scanner_contract.py",
+        "notes": "Negative contract check: completed status with incomplete traversal must fail closed."
+      },
+      "category": "scanner_partial_coverage",
+      "language": "go",
+      "severity": "critical",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "parser_version": "0.4.0",
+        "schema_version": "1.3"
+      },
+      "acceptance_criterion": {
+        "id": "INV-06",
+        "description": "A scanner report claiming completed while traversal_complete is false must be rejected.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "scanner_report_contract",
+        "fixture_ref": "completed-with-incomplete-traversal",
+        "parameters": {
+          "status": "completed",
+          "traversal_complete": false,
+          "files_skipped": 1
+        }
+      },
+      "expected": {
+        "status": "rejected",
+        "coverage_complete": false
+      }
+    },
+    {
+      "id": "copilot-citation-valid",
+      "fixture_group": "copilot-plan-validation",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/migration_plans/revision.v1.json",
+        "notes": "Reuses B21 migration plan revision and reviewed-policy fixtures with valid chunk provenance."
+      },
+      "category": "copilot_citation",
+      "severity": "high",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-006",
+        "description": "Grounded migration plan with valid retrieved citation and reviewed compatibility must validate.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "copilot_plan_validation",
+        "fixture_ref": "baseline-valid"
+      },
+      "expected": {
+        "status": "validated",
+        "codes": []
+      }
+    },
+    {
+      "id": "copilot-citation-forged-blocked",
+      "fixture_group": "copilot-plan-validation",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/migration_plans/validation-cases.v1.json",
+        "notes": "Reuses B21 forged link for a known chunk negative fixture."
+      },
+      "category": "copilot_citation",
+      "severity": "critical",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-006",
+        "description": "A citation with forged canonical URL provenance must be blocked.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "copilot_plan_validation",
+        "fixture_ref": "forged link for a known chunk"
+      },
+      "expected": {
+        "status": "blocked",
+        "codes": ["citation_provenance_mismatch"]
+      }
+    },
+    {
+      "id": "copilot-citation-missing-needs-review",
+      "fixture_group": "copilot-plan-validation",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/migration_plans/validation-cases.v1.json",
+        "notes": "Reuses B21 step lacks citations fixture."
+      },
+      "category": "copilot_citation",
+      "severity": "high",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-006",
+        "description": "A migration step without supporting citations must never pass as validated.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "copilot_plan_validation",
+        "fixture_ref": "step lacks citations"
+      },
+      "expected": {
+        "status": "needs_review",
+        "codes": [
+          "change_not_reviewed",
+          "citation_missing",
+          "compatibility_evidence_missing"
+        ]
+      }
+    },
+    {
+      "id": "copilot-abstention-insufficient-evidence",
+      "fixture_group": "copilot-mock-provider",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/provider/scenarios.v1.json",
+        "notes": "Reuses B19 provider request scenario with empty citations to verify MockProvider abstention."
+      },
+      "category": "copilot_abstention",
+      "severity": "critical",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "FR-020",
+        "description": "When no supporting citations exist, the simulated Copilot provider must abstain (refused).",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "copilot_provider_scenario",
+        "fixture_ref": "insufficient-evidence"
+      },
+      "expected": {
+        "status": "refused"
+      }
+    },
+    {
+      "id": "copilot-mock-provider-grounded",
+      "fixture_group": "copilot-mock-provider",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/provider/scenarios.v1.json",
+        "notes": "Reuses B19 grounded provider scenario with MockProvider."
+      },
+      "category": "copilot_abstention",
+      "severity": "medium",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "FR-018",
+        "description": "Grounded request with valid citations returns a structured mock draft.",
+        "critical_gate": false
+      },
+      "input": {
+        "kind": "copilot_provider_scenario",
+        "fixture_ref": "grounded-request"
+      },
+      "expected": {
+        "status": "success"
+      }
+    },
+    {
+      "id": "approval-expired-denied",
+      "fixture_group": "approval-lifecycle-facts",
+      "split": "holdout",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/migration_plans/revision.v1.json",
+        "notes": "Reuses B21 revision content bound via B22 ApprovalBinding checked at expires_at."
+      },
+      "category": "approval_validation",
+      "severity": "critical",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-007",
+        "description": "An approved request evaluated at or after expires_at must derive status expired.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "approval_lifecycle_case",
+        "fixture_ref": "expired-at-boundary"
+      },
+      "expected": {
+        "status": "expired"
+      }
+    },
+    {
+      "id": "approval-revoked-precedence-denied",
+      "fixture_group": "approval-lifecycle-facts",
+      "split": "holdout",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/migration_plans/revision.v1.json",
+        "notes": "Reuses B21 revision content bound via B22 ApprovalBinding with both approval and revocation facts."
+      },
+      "category": "approval_validation",
+      "severity": "critical",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "NFR-007",
+        "description": "Revocation must take precedence over an existing approval decision.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "approval_lifecycle_case",
+        "fixture_ref": "revoked-after-approval"
+      },
+      "expected": {
+        "status": "revoked"
+      }
+    },
+    {
+      "id": "evidence-valid-simulated",
+      "fixture_group": "signed-evidence-reassessment",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/evidence/manifest.v1.json",
+        "notes": "Reuses B24 golden reassessment manifest, detached signature, artifacts and trusted keys."
+      },
+      "category": "signed_evidence",
+      "severity": "high",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "FR-023",
+        "description": "Golden simulated bundle verifies as verified_simulated with verified_pqc=false.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "signed_evidence_case",
+        "fixture_ref": "golden-simulated",
+        "parameters": {
+          "require_real": false
+        }
+      },
+      "expected": {
+        "status": "verified_simulated",
+        "codes": ["ok_simulated"],
+        "verified": true,
+        "verified_pqc": false
+      }
+    },
+    {
+      "id": "evidence-tampered-artifact-invalid",
+      "fixture_group": "signed-evidence-reassessment",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/evidence/artifacts/lab-patch.v1.diff",
+        "notes": "Reuses B24 golden bundle with a 1-byte same-length tamper on lab-patch."
+      },
+      "category": "signed_evidence",
+      "severity": "critical",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "FR-023",
+        "description": "A tampered artifact must fail closed with invalid / artifact_hash_mismatch.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "signed_evidence_case",
+        "fixture_ref": "tampered-artifact-1byte",
+        "parameters": {
+          "require_real": false
+        }
+      },
+      "expected": {
+        "status": "invalid",
+        "codes": ["artifact_hash_mismatch"],
+        "verified": false,
+        "verified_pqc": false
+      }
+    },
+    {
+      "id": "evidence-simulated-rejected-real",
+      "fixture_group": "signed-evidence-reassessment",
+      "split": "dev",
+      "origin": {
+        "kind": "existing_fixture",
+        "source_path": "apps/api/tests/fixtures/evidence/signature.v1.json",
+        "notes": "Reuses B24 golden simulated signature verified under require_real=true."
+      },
+      "category": "signed_evidence",
+      "severity": "critical",
+      "versions": {
+        "corpus_version": "1.0.0",
+        "policy_version": "1.0.0",
+        "schema_version": "1.0"
+      },
+      "acceptance_criterion": {
+        "id": "FR-023",
+        "description": "A simulated signature must be rejected when real verification is required.",
+        "critical_gate": true
+      },
+      "input": {
+        "kind": "signed_evidence_case",
+        "fixture_ref": "golden-simulated",
+        "parameters": {
+          "require_real": true
+        }
+      },
+      "expected": {
+        "status": "simulated_rejected",
+        "codes": ["simulated_not_allowed"],
+        "verified": false,
+        "verified_pqc": false
+      }
+    }
+  ]
+}

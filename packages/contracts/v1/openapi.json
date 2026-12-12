@@ -1905,6 +1905,88 @@
         "title": "CBOMVersion",
         "type": "object"
       },
+      "CaseResult": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "scanner_detection",
+              "scanner_false_positive",
+              "scanner_partial_coverage",
+              "copilot_citation",
+              "copilot_abstention",
+              "approval_validation",
+              "signed_evidence"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "criterion_id": {
+            "title": "Criterion Id",
+            "type": "string"
+          },
+          "critical_gate": {
+            "title": "Critical Gate",
+            "type": "boolean"
+          },
+          "failure_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Detail"
+          },
+          "fixture_group": {
+            "title": "Fixture Group",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "observed": {
+            "$ref": "#/components/schemas/ObservedOutcome"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "split": {
+            "enum": [
+              "dev",
+              "holdout"
+            ],
+            "title": "Split",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fixture_group",
+          "split",
+          "category",
+          "language",
+          "severity",
+          "criterion_id",
+          "critical_gate",
+          "passed",
+          "observed"
+        ],
+        "title": "CaseResult",
+        "type": "object"
+      },
       "CatalogSelection": {
         "additionalProperties": false,
         "properties": {
@@ -2128,6 +2210,43 @@
             "$ref": "#/components/schemas/JSONAnchor"
           }
         ]
+      },
+      "ClassificationCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "fn": {
+            "title": "Fn",
+            "type": "integer"
+          },
+          "fp": {
+            "title": "Fp",
+            "type": "integer"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "recall": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "tn": {
+            "title": "Tn",
+            "type": "integer"
+          },
+          "tp": {
+            "title": "Tp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tp",
+          "fp",
+          "fn",
+          "tn",
+          "precision",
+          "recall"
+        ],
+        "title": "ClassificationCounts",
+        "type": "object"
       },
       "CompatibilityCheck": {
         "additionalProperties": false,
@@ -2732,6 +2851,367 @@
         "title": "EndpointScope",
         "type": "object"
       },
+      "EvaluationReport": {
+        "additionalProperties": false,
+        "properties": {
+          "by_category": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "By Category",
+            "type": "object"
+          },
+          "by_split": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "By Split",
+            "type": "object"
+          },
+          "corpus_id": {
+            "title": "Corpus Id",
+            "type": "string"
+          },
+          "corpus_version": {
+            "title": "Corpus Version",
+            "type": "string"
+          },
+          "critical_failures": {
+            "title": "Critical Failures",
+            "type": "integer"
+          },
+          "failed_cases": {
+            "title": "Failed Cases",
+            "type": "integer"
+          },
+          "gates": {
+            "items": {
+              "$ref": "#/components/schemas/GateOutcome"
+            },
+            "title": "Gates",
+            "type": "array"
+          },
+          "governance_metrics": {
+            "$ref": "#/components/schemas/GovernanceMetrics"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "passed_cases": {
+            "title": "Passed Cases",
+            "type": "integer"
+          },
+          "provider_mode": {
+            "const": "simulated_offline",
+            "default": "simulated_offline",
+            "title": "Provider Mode",
+            "type": "string"
+          },
+          "report_profile": {
+            "const": "quantumguard.evaluation-report.v1",
+            "default": "quantumguard.evaluation-report.v1",
+            "title": "Report Profile",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CaseResult"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "scanner_metrics": {
+            "$ref": "#/components/schemas/ScannerMetrics"
+          },
+          "schema_version": {
+            "const": "1.0",
+            "default": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "split_filter": {
+            "enum": [
+              "all",
+              "dev",
+              "holdout"
+            ],
+            "title": "Split Filter",
+            "type": "string"
+          },
+          "target_note": {
+            "default": "B25 targets (100-150 scenarios, >=95% precision, >=90% recall, >=95% grounded claims, >=80% line coverage) are reference thresholds kept separate from measured corpus counts.",
+            "title": "Target Note",
+            "type": "string"
+          },
+          "targets": {
+            "$ref": "#/components/schemas/EvaluationTargets"
+          },
+          "total_cases": {
+            "title": "Total Cases",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corpus_id",
+          "corpus_version",
+          "split_filter",
+          "total_cases",
+          "passed_cases",
+          "failed_cases",
+          "critical_failures",
+          "passed",
+          "by_split",
+          "by_category",
+          "scanner_metrics",
+          "governance_metrics",
+          "gates",
+          "targets",
+          "results"
+        ],
+        "title": "EvaluationReport",
+        "type": "object"
+      },
+      "EvaluationRunDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "recorded_by": {
+            "format": "uuid",
+            "title": "Recorded By",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/EvaluationReport"
+          },
+          "report_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Report Sha256",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "report_sha256",
+          "recorded_by",
+          "recorded_at",
+          "report"
+        ],
+        "title": "EvaluationRunDetail",
+        "type": "object"
+      },
+      "EvaluationRunPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationRunSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "EvaluationRunPage",
+        "type": "object"
+      },
+      "EvaluationRunSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "citation_grounding": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "corpus_id": {
+            "title": "Corpus Id",
+            "type": "string"
+          },
+          "corpus_version": {
+            "title": "Corpus Version",
+            "type": "string"
+          },
+          "critical_failures": {
+            "title": "Critical Failures",
+            "type": "integer"
+          },
+          "critical_negative_block_rate": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "failed_cases": {
+            "title": "Failed Cases",
+            "type": "integer"
+          },
+          "gates": {
+            "items": {
+              "$ref": "#/components/schemas/GateOutcome"
+            },
+            "title": "Gates",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "passed_cases": {
+            "title": "Passed Cases",
+            "type": "integer"
+          },
+          "provider_mode": {
+            "enum": [
+              "simulated_offline",
+              "live_bedrock"
+            ],
+            "title": "Provider Mode",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "pattern": "Z$",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "report_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Report Sha256",
+            "type": "string"
+          },
+          "scanner_precision": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "scanner_recall": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "split_filter": {
+            "enum": [
+              "all",
+              "dev",
+              "holdout"
+            ],
+            "title": "Split Filter",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_cases": {
+            "title": "Total Cases",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "corpus_id",
+          "corpus_version",
+          "split_filter",
+          "provider_mode",
+          "status",
+          "total_cases",
+          "passed_cases",
+          "failed_cases",
+          "critical_failures",
+          "report_sha256",
+          "recorded_at",
+          "scanner_precision",
+          "scanner_recall",
+          "citation_grounding",
+          "critical_negative_block_rate",
+          "gates"
+        ],
+        "title": "EvaluationRunSummary",
+        "type": "object"
+      },
+      "EvaluationTargets": {
+        "additionalProperties": false,
+        "description": "Published B25 normative target thresholds (distinct from measured baseline counts).",
+        "properties": {
+          "cbom_valid_rate": {
+            "default": 1.0,
+            "title": "Cbom Valid Rate",
+            "type": "number"
+          },
+          "critical_negative_block_rate": {
+            "default": 1.0,
+            "title": "Critical Negative Block Rate",
+            "type": "number"
+          },
+          "grounded_claims_min": {
+            "default": 0.95,
+            "title": "Grounded Claims Min",
+            "type": "number"
+          },
+          "line_coverage_min": {
+            "default": 0.8,
+            "title": "Line Coverage Min",
+            "type": "number"
+          },
+          "scanner_precision_min": {
+            "default": 0.95,
+            "title": "Scanner Precision Min",
+            "type": "number"
+          },
+          "scanner_recall_min": {
+            "default": 0.9,
+            "title": "Scanner Recall Min",
+            "type": "number"
+          },
+          "scenario_count_max": {
+            "default": 150,
+            "title": "Scenario Count Max",
+            "type": "integer"
+          },
+          "scenario_count_min": {
+            "default": 100,
+            "title": "Scenario Count Min",
+            "type": "integer"
+          }
+        },
+        "title": "EvaluationTargets",
+        "type": "object"
+      },
       "EvidenceCounts": {
         "additionalProperties": false,
         "properties": {
@@ -3166,6 +3646,45 @@
         "title": "FormatCoverage",
         "type": "object"
       },
+      "GateOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "gate_id": {
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "measured": {
+            "title": "Measured",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed",
+              "not_applicable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gate_id",
+          "status",
+          "measured",
+          "threshold",
+          "detail"
+        ],
+        "title": "GateOutcome",
+        "type": "object"
+      },
       "GenerateMigrationPlanRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3179,6 +3698,35 @@
           "source_run_id"
         ],
         "title": "GenerateMigrationPlanRequest",
+        "type": "object"
+      },
+      "GovernanceMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "abstention_accuracy": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "approval_integrity": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "citation_grounding": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "critical_negative_block_rate": {
+            "$ref": "#/components/schemas/RateMetric"
+          },
+          "signed_evidence_integrity": {
+            "$ref": "#/components/schemas/RateMetric"
+          }
+        },
+        "required": [
+          "citation_grounding",
+          "abstention_accuracy",
+          "approval_integrity",
+          "signed_evidence_integrity",
+          "critical_negative_block_rate"
+        ],
+        "title": "GovernanceMetrics",
         "type": "object"
       },
       "InventoryCoverage": {
@@ -4304,6 +4852,61 @@
         "title": "NotApplicable",
         "type": "object"
       },
+      "ObservedOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "codes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "coverage_complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Complete"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "verified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified"
+          },
+          "verified_pqc": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Pqc"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ObservedOutcome",
+        "type": "object"
+      },
       "PDFAnchor": {
         "additionalProperties": false,
         "properties": {
@@ -4859,6 +5462,73 @@
           "model_id"
         ],
         "title": "ProviderIdentity",
+        "type": "object"
+      },
+      "RateMetric": {
+        "additionalProperties": false,
+        "properties": {
+          "denominator": {
+            "title": "Denominator",
+            "type": "integer"
+          },
+          "display": {
+            "title": "Display",
+            "type": "string"
+          },
+          "meets_threshold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meets Threshold"
+          },
+          "numerator": {
+            "title": "Numerator",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "measured",
+              "not_applicable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "numerator",
+          "denominator",
+          "value",
+          "display",
+          "status"
+        ],
+        "title": "RateMetric",
         "type": "object"
       },
       "ReadinessAssessment": {
@@ -6402,6 +7072,37 @@
           "evidence_expires_at"
         ],
         "title": "ScanSummary",
+        "type": "object"
+      },
+      "ScannerMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "by_language": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ClassificationCounts"
+            },
+            "title": "By Language",
+            "type": "object"
+          },
+          "overall": {
+            "$ref": "#/components/schemas/ClassificationCounts"
+          },
+          "partial_cases": {
+            "title": "Partial Cases",
+            "type": "integer"
+          },
+          "unsupported_cases": {
+            "title": "Unsupported Cases",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "overall",
+          "by_language",
+          "partial_cases",
+          "unsupported_cases"
+        ],
+        "title": "ScannerMetrics",
         "type": "object"
       },
       "Section": {
@@ -12664,6 +13365,339 @@
         "summary": "Read the active workspace's recorded readiness overview",
         "tags": [
           "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/evaluation-runs": {
+      "get": {
+        "operationId": "listEvaluationRuns",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corpus_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corpus Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "corpus_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corpus Version"
+            }
+          },
+          {
+            "in": "query",
+            "name": "split_filter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "all",
+                    "dev",
+                    "holdout"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Split Filter"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider_mode",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "simulated_offline",
+                    "live_bedrock"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Mode"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRunPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "List recorded evaluation runs in the active organization (read-only)",
+        "tags": [
+          "Evaluations"
+        ]
+      }
+    },
+    "/api/v1/evaluation-runs/{id}": {
+      "get": {
+        "operationId": "readEvaluationRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-QG-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRunDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "LocalSession": []
+          },
+          {
+            "SecureSession": []
+          }
+        ],
+        "summary": "Read one recorded evaluation run report and per-case outcomes",
+        "tags": [
+          "Evaluations"
         ]
       }
     },

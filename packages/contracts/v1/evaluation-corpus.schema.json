@@ -1,0 +1,433 @@
+{
+  "$defs": {
+    "AcceptanceCriterion": {
+      "additionalProperties": false,
+      "properties": {
+        "critical_gate": {
+          "default": false,
+          "title": "Critical Gate",
+          "type": "boolean"
+        },
+        "description": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Z0-9][A-Z0-9-]{1,31}$",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description"
+      ],
+      "title": "AcceptanceCriterion",
+      "type": "object"
+    },
+    "CaseInput": {
+      "additionalProperties": false,
+      "properties": {
+        "fixture_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Fixture Ref",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "risk_inventory_case",
+            "scanner_report_contract",
+            "copilot_plan_validation",
+            "copilot_provider_scenario",
+            "approval_lifecycle_case",
+            "signed_evidence_case"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "title": "Parameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "fixture_ref"
+      ],
+      "title": "CaseInput",
+      "type": "object"
+    },
+    "CaseOrigin": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "existing_fixture",
+            "synthetic_local"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "notes": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Notes",
+          "type": "string"
+        },
+        "source_path": {
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,255}$",
+          "title": "Source Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "source_path",
+        "notes"
+      ],
+      "title": "CaseOrigin",
+      "type": "object"
+    },
+    "CaseVersions": {
+      "additionalProperties": false,
+      "properties": {
+        "corpus_version": {
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+          "title": "Corpus Version",
+          "type": "string"
+        },
+        "parser_version": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parser Version"
+        },
+        "policy_version": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Policy Version"
+        },
+        "schema_version": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+(?:\\.[0-9]+){1,2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Schema Version"
+        }
+      },
+      "required": [
+        "corpus_version"
+      ],
+      "title": "CaseVersions",
+      "type": "object"
+    },
+    "EvaluationCase": {
+      "additionalProperties": false,
+      "properties": {
+        "acceptance_criterion": {
+          "$ref": "#/$defs/AcceptanceCriterion"
+        },
+        "category": {
+          "enum": [
+            "scanner_detection",
+            "scanner_false_positive",
+            "scanner_partial_coverage",
+            "copilot_citation",
+            "copilot_abstention",
+            "approval_validation",
+            "signed_evidence"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "expected": {
+          "$ref": "#/$defs/ExpectedOutcome"
+        },
+        "fixture_group": {
+          "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+          "title": "Fixture Group",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "input": {
+          "$ref": "#/$defs/CaseInput"
+        },
+        "language": {
+          "default": "none",
+          "enum": [
+            "go",
+            "python",
+            "javascript",
+            "typescript",
+            "config",
+            "none"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/CaseOrigin"
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "split": {
+          "enum": [
+            "dev",
+            "holdout"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "versions": {
+          "$ref": "#/$defs/CaseVersions"
+        }
+      },
+      "required": [
+        "id",
+        "fixture_group",
+        "split",
+        "origin",
+        "category",
+        "severity",
+        "versions",
+        "acceptance_criterion",
+        "input",
+        "expected"
+      ],
+      "title": "EvaluationCase",
+      "type": "object"
+    },
+    "EvaluationTargets": {
+      "additionalProperties": false,
+      "description": "Published B25 normative target thresholds (distinct from measured baseline counts).",
+      "properties": {
+        "cbom_valid_rate": {
+          "default": 1.0,
+          "title": "Cbom Valid Rate",
+          "type": "number"
+        },
+        "critical_negative_block_rate": {
+          "default": 1.0,
+          "title": "Critical Negative Block Rate",
+          "type": "number"
+        },
+        "grounded_claims_min": {
+          "default": 0.95,
+          "title": "Grounded Claims Min",
+          "type": "number"
+        },
+        "line_coverage_min": {
+          "default": 0.8,
+          "title": "Line Coverage Min",
+          "type": "number"
+        },
+        "scanner_precision_min": {
+          "default": 0.95,
+          "title": "Scanner Precision Min",
+          "type": "number"
+        },
+        "scanner_recall_min": {
+          "default": 0.9,
+          "title": "Scanner Recall Min",
+          "type": "number"
+        },
+        "scenario_count_max": {
+          "default": 150,
+          "title": "Scenario Count Max",
+          "type": "integer"
+        },
+        "scenario_count_min": {
+          "default": 100,
+          "title": "Scenario Count Min",
+          "type": "integer"
+        }
+      },
+      "title": "EvaluationTargets",
+      "type": "object"
+    },
+    "ExpectedOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "codes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Codes",
+          "type": "array"
+        },
+        "coverage_complete": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coverage Complete"
+        },
+        "status": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Status",
+          "type": "string"
+        },
+        "verified": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified"
+        },
+        "verified_pqc": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified Pqc"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "ExpectedOutcome",
+      "type": "object"
+    },
+    "SplitPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "group_key": {
+          "const": "fixture_group",
+          "default": "fixture_group",
+          "title": "Group Key",
+          "type": "string"
+        },
+        "holdout_percent": {
+          "default": 30,
+          "maximum": 50,
+          "minimum": 10,
+          "title": "Holdout Percent",
+          "type": "integer"
+        },
+        "profile": {
+          "const": "quantumguard.group-split.v1",
+          "default": "quantumguard.group-split.v1",
+          "title": "Profile",
+          "type": "string"
+        },
+        "seed": {
+          "pattern": "^[a-zA-Z0-9._-]{4,64}$",
+          "title": "Seed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seed"
+      ],
+      "title": "SplitPolicy",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/EvaluationCase"
+      },
+      "maxItems": 500,
+      "minItems": 2,
+      "title": "Cases",
+      "type": "array"
+    },
+    "corpus_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+      "title": "Corpus Id",
+      "type": "string"
+    },
+    "corpus_profile": {
+      "const": "quantumguard.evaluation-corpus.v1",
+      "default": "quantumguard.evaluation-corpus.v1",
+      "title": "Corpus Profile",
+      "type": "string"
+    },
+    "corpus_version": {
+      "maxLength": 32,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Corpus Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "split_policy": {
+      "$ref": "#/$defs/SplitPolicy"
+    },
+    "targets": {
+      "$ref": "#/$defs/EvaluationTargets"
+    }
+  },
+  "required": [
+    "corpus_id",
+    "corpus_version",
+    "split_policy",
+    "cases"
+  ],
+  "title": "EvaluationCorpus",
+  "type": "object"
+}

@@ -22,6 +22,7 @@ from app.cbom_versions import router as cbom_versions_router
 from app.contracts import API_PREFIX, CORRELATION_HEADER
 from app.dashboard import router as dashboard_router
 from app.database import Database
+from app.evaluations.routes import router as evaluations_router
 from app.evidence.routes import router as evidence_router
 from app.evidence.trust import (
     TrustedKeyRegistry,
@@ -135,6 +136,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(
         evidence_router, responses=problem_contract(401, 403, 404, 409, 410, 422, 500, 503)
+    )
+    app.include_router(
+        evaluations_router, responses=problem_contract(401, 403, 404, 409, 422, 500, 503)
     )
 
     @app.middleware("http")
